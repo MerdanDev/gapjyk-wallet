@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
@@ -33,6 +34,36 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   final categoryTextController = TextEditingController();
   final ReceiptScannerService _scanner = ReceiptScannerService();
   bool _scanning = false;
+
+  /// The transaction's editable time (stored as `updatedAt`). Defaults to now
+  /// for a new entry, or the existing value when editing.
+  late DateTime _when;
+
+  /// Opens the Material date picker then the time picker, combining both into
+  /// [_when]. Cancelling either step leaves the current value unchanged.
+  Future<void> _pickWhen() async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _when,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+    );
+    if (date == null || !mounted) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(_when),
+    );
+    if (!mounted) return;
+    setState(() {
+      _when = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time?.hour ?? _when.hour,
+        time?.minute ?? _when.minute,
+      );
+    });
+  }
 
   /// Explains that scanning is beta and how to take a good-quality photo.
   Future<void> _showScanInfo() async {
@@ -155,6 +186,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                 amount: widget.isMinus ? amount * -1 : amount,
                 description: description.isNotEmpty ? description : null,
                 category: category,
+                updatedAt: _when,
               ),
             );
       } else {
@@ -163,6 +195,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                 amount: widget.isMinus ? amount * -1 : amount,
                 description: description.isNotEmpty ? description : null,
                 category: category,
+                updatedAt: _when,
               ),
             );
       }
@@ -183,6 +216,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
     if (widget.value?.description != null) {
       descriptionController.text = widget.value!.description!;
     }
+    _when = widget.value?.updatedAt ?? DateTime.now();
     super.initState();
   }
 
@@ -397,6 +431,28 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                       .toList(),
                 );
               },
+            ),
+            const SizedBox(height: 20),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                context.l10n.dateTime,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _pickWhen,
+              icon: const Icon(Icons.event),
+              label: Text(
+                DateFormat.yMMMd(Localizations.localeOf(context).languageCode)
+                    .add_jm()
+                    .format(_when),
+              ),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                alignment: Alignment.centerLeft,
+              ),
             ),
             const SizedBox(height: 20),
             TextField(

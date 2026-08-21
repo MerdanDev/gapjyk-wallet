@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
@@ -15,6 +16,10 @@ class IncomeExpenseWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final symbol = context.watch<CurrencyCubit>().state;
+    final theme = Theme.of(context);
+    final when = DateFormat.yMMMd(Localizations.localeOf(context).languageCode)
+        .add_jm()
+        .format(element.updatedAt);
     return Dismissible(
       key: Key(element.uuid),
       background: ColoredBox(
@@ -62,12 +67,22 @@ class IncomeExpenseWidget extends StatelessWidget {
             ),
           ],
         ),
-        subtitle: element.description != null
-            ? Text(
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              when,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            if (element.description != null)
+              Text(
                 element.description!,
                 maxLines: 3,
-              )
-            : null,
+              ),
+          ],
+        ),
         trailing: IconButton(
           onPressed: () {
             showDialog<void>(

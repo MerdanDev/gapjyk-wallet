@@ -243,6 +243,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get description => 'Description';
 
   @override
+  String get dateTime => 'Date & time';
+
+  @override
   String get edit => 'Edit';
 
   @override

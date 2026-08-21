@@ -242,6 +242,9 @@ class AppLocalizationsTk extends AppLocalizations {
   String get description => 'Düşündiriş';
 
   @override
+  String get dateTime => 'Sene we wagt';
+
+  @override
   String get edit => 'Üýtgetmek';
 
   @override

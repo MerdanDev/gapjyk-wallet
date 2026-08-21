@@ -244,6 +244,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get description => 'Description';
 
   @override
+  String get dateTime => 'Дата и время';
+
+  @override
   String get edit => 'Изменить';
 
   @override

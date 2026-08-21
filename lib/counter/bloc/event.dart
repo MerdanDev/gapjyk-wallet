@@ -12,12 +12,16 @@ class IncomeExpenseEvent extends CounterEvent {
     required this.amount,
     this.category,
     this.description,
+    this.updatedAt,
   }) : uuid = const Uuid().v1();
 
   final String uuid;
   final double amount;
   final String? description;
   final CounterCategory? category;
+
+  /// Optional user-picked timestamp. When null the handler stamps `now`.
+  final DateTime? updatedAt;
   @override
   List<Object?> get props => [uuid];
 }
@@ -28,12 +32,16 @@ class UpdateIncomeExpenseEvent extends CounterEvent {
     this.amount,
     this.category,
     this.description,
+    this.updatedAt,
   });
 
   final String uuid;
   final double? amount;
   final String? description;
   final CounterCategory? category;
+
+  /// Optional user-picked timestamp. When null the handler stamps `now`.
+  final DateTime? updatedAt;
   @override
   List<Object?> get props => [uuid];
 }

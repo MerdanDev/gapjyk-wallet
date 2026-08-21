@@ -544,6 +544,12 @@ abstract class AppLocalizations {
   /// **'Description'**
   String get description;
 
+  /// No description provided for @dateTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Date & time'**
+  String get dateTime;
+
   /// No description provided for @edit.
   ///
   /// In en, this message translates to:

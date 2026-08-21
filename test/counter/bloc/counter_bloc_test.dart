@@ -44,5 +44,43 @@ void main() {
 
       expect(bloc.state.dateFilter, equals(DateFilter.month));
     });
+
+    test('IncomeExpenseEvent honors a user-picked updatedAt', () async {
+      final bloc = CounterBloc();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final picked = DateTime(2020, 3, 4, 9, 30);
+      bloc.add(IncomeExpenseEvent(amount: 1, updatedAt: picked));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final entry = bloc.data.last;
+      expect(entry.updatedAt, equals(picked));
+      // createdAt is stamped now, not the picked time.
+      expect(entry.createdAt.isAfter(picked), isTrue);
+    });
+
+    test('UpdateIncomeExpenseEvent sets updatedAt and leaves createdAt',
+        () async {
+      final bloc = CounterBloc();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      bloc.add(IncomeExpenseEvent(amount: 2));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final created = bloc.data.last;
+
+      final picked = DateTime(2019, 1, 2, 8);
+      bloc.add(
+        UpdateIncomeExpenseEvent(
+          uuid: created.uuid,
+          amount: 2,
+          updatedAt: picked,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final updated = bloc.data.firstWhere((e) => e.uuid == created.uuid);
+      expect(updated.updatedAt, equals(picked));
+      expect(updated.createdAt, equals(created.createdAt));
+    });
   });
 }

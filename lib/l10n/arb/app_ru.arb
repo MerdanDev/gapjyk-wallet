@@ -110,6 +110,7 @@
   "deleteMessageContent": "Вы уверены, что хотите удалить это сообщение?",
   "deleteTitle": "Вы хотите удалить",
   "description": "Description",
+  "dateTime": "Дата и время",
   "edit": "Изменить",
   "editProfile": "Изменить профиль",
   "emailShort": "Почта",

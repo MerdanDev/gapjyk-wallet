@@ -86,7 +86,8 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
           category: category,
           description: event.description,
           createdAt: now,
-          updatedAt: now,
+          // User-editable "time" maps to updatedAt; falls back to now.
+          updatedAt: event.updatedAt ?? now,
         ),
       );
 
@@ -118,7 +119,8 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
               amount: event.amount,
               category: event.category,
               description: event.description,
-              updatedAt: now,
+              // Edited "time" is updatedAt; createdAt is left untouched.
+              updatedAt: event.updatedAt ?? now,
             ),
           );
 
