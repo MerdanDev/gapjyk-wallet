@@ -1,3 +1,5 @@
+import 'dart:math' show pi;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
@@ -200,10 +202,11 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
 
   @override
   Widget build(BuildContext context) {
-    // Budget progress is shown as one horizontal bar per category — clearer to
-    // track than concentric rings, where equal percentages look unequal because
-    // inner rings are shorter. Categories with spending but no budget are
-    // listed below with an "add budget" action so a limit can be set here.
+    // Budget progress is shown as concentric Apple-Watch-style rings (largest
+    // budget outermost), with a tappable legend below. Categories with spending
+    // but no budget are listed under an "add budget" action so a limit can be
+    // set here. Rings and legend are custom-painted (no syncfusion) so they
+    // stay tappable-to-edit and fully themeable.
     final budgeted = <CounterCategory>[];
     final unbudgeted = <CounterCategory>[];
 
@@ -233,24 +236,38 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
       );
     }
 
+    final symbol = CurrencyCubit.instance.state;
+    // Largest budget outermost so the most prominent ring is the biggest limit.
+    final slices = [
+      for (final c in budgeted)
+        _BudgetSlice(
+          category: c,
+          spent: _spentFor(c),
+          limit: BudgetCubit.instance.budgetFor(c.uuid)!.limit,
+        ),
+    ]..sort((a, b) => b.limit.compareTo(a.limit));
+
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       children: [
-        if (budgeted.isNotEmpty) ...[
-          _OverallBudgetSummary(
-            totalSpent: budgeted.fold<double>(0, (s, c) => s + _spentFor(c)),
-            totalLimit: budgeted.fold<double>(
-              0,
-              (s, c) => s + BudgetCubit.instance.budgetFor(c.uuid)!.limit,
-            ),
-          ),
+        if (slices.isNotEmpty) ...[
           const SizedBox(height: 8),
-          for (final c in budgeted)
-            _BudgetProgressTile(
-              category: c,
-              spent: _spentFor(c),
-              budget: BudgetCubit.instance.budgetFor(c.uuid),
-              onTap: () => _edit(c, BudgetCubit.instance.budgetFor(c.uuid)),
+          _BudgetRings(
+            slices: slices,
+            totalSpent: slices.fold<double>(0, (s, e) => s + e.spent),
+            totalLimit: slices.fold<double>(0, (s, e) => s + e.limit),
+            onEdit: (c) => _edit(c, BudgetCubit.instance.budgetFor(c.uuid)),
+          ),
+          const SizedBox(height: 16),
+          for (var i = 0; i < slices.length; i++)
+            _BudgetLegendRow(
+              slice: slices[i],
+              color: budgetSliceColor(slices[i].category, i),
+              symbol: symbol,
+              onTap: () => _edit(
+                slices[i].category,
+                BudgetCubit.instance.budgetFor(slices[i].category.uuid),
+              ),
             ),
         ],
         if (unbudgeted.isNotEmpty) ...[
@@ -265,167 +282,228 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
             ),
           ),
           for (final c in unbudgeted)
-            _BudgetProgressTile(
-              category: c,
-              spent: _spentFor(c),
-              budget: null,
-              onTap: () => _edit(c, null),
-            ),
+            _AddBudgetRow(category: c, onTap: () => _edit(c, null)),
         ],
       ],
     );
   }
 }
 
-/// A compact card showing the combined budget usage across every budgeted
-/// category for the month — an at-a-glance overview above the category rows.
-class _OverallBudgetSummary extends StatelessWidget {
-  const _OverallBudgetSummary({
-    required this.totalSpent,
-    required this.totalLimit,
-  });
+/// Palette for category rings with no colour of their own. Distinct, readable
+/// hues that survive light and dark.
+const List<Color> _budgetRingPalette = [
+  Color(0xFF2196F3),
+  Color(0xFF4CAF50),
+  Color(0xFFFF9800),
+  Color(0xFF9C27B0),
+  Color(0xFF00BCD4),
+  Color(0xFFE91E63),
+];
 
-  final double totalSpent;
-  final double totalLimit;
-
-  @override
-  Widget build(BuildContext context) {
-    final cls = Theme.of(context).colorScheme;
-    final symbol = CurrencyCubit.instance.state;
-    final ratio = totalLimit <= 0 ? 0.0 : totalSpent / totalLimit;
-    final over = totalSpent > totalLimit;
-    final color = over
-        ? cls.error
-        : ratio >= 0.8
-            ? Colors.orange
-            : cls.primary;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cls.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.l10n.budgets,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              Text(
-                '${(ratio * 100).round()}%',
-                style: TextStyle(
-                  color: over ? cls.error : cls.onSurfaceVariant,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: ratio.clamp(0.0, 1.0),
-              minHeight: 10,
-              backgroundColor: cls.surface,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            context.l10n.budgetSpentOfLimit(
-              formatAmount(totalSpent, symbol),
-              formatAmount(totalLimit, symbol),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+/// The ring/legend colour for [category] at [index]: its own colour when set,
+/// otherwise a palette entry so every ring is visually distinct.
+Color budgetSliceColor(CounterCategory category, int index) {
+  final code = category.colorCode;
+  if (code != null) return Color(code);
+  return _budgetRingPalette[index % _budgetRingPalette.length];
 }
 
-/// One tappable row of the budget tracker. With a [budget] it shows a progress
-/// bar (spent vs limit, colour-coded by how close to the limit); without one it
-/// invites the user to set a limit for [category].
-class _BudgetProgressTile extends StatelessWidget {
-  const _BudgetProgressTile({
+/// One category's monthly budget usage.
+class _BudgetSlice {
+  _BudgetSlice({
     required this.category,
     required this.spent,
-    required this.budget,
-    required this.onTap,
+    required this.limit,
   });
 
   final CounterCategory category;
   final double spent;
-  final CategoryBudget? budget;
+  final double limit;
+
+  double get ratio => limit <= 0 ? 0 : spent / limit;
+  bool get over => spent > limit;
+}
+
+/// Shared geometry so the painter and tap hit-testing agree on where each
+/// concentric ring sits.
+class _RingGeometry {
+  _RingGeometry(this.side, this.count);
+
+  final double side;
+  final int count;
+
+  double get maxRadius => side / 2 - 6;
+  double get stroke => ((maxRadius * 0.62) / count).clamp(6.0, 20.0);
+  double get gap => stroke * 0.4;
+
+  double outerRadius(int i) => maxRadius - i * (stroke + gap);
+  double centerRadius(int i) => outerRadius(i) - stroke / 2;
+}
+
+/// Concentric Apple-Watch-style rings — one arc per budgeted category, largest
+/// budget outermost, with the combined percentage in the centre. Tapping a ring
+/// opens that category's budget editor.
+class _BudgetRings extends StatelessWidget {
+  const _BudgetRings({
+    required this.slices,
+    required this.totalSpent,
+    required this.totalLimit,
+    required this.onEdit,
+  });
+
+  final List<_BudgetSlice> slices;
+  final double totalSpent;
+  final double totalLimit;
+  final ValueChanged<CounterCategory> onEdit;
+
+  /// Beyond this the rings get too thin to read; extra categories still appear
+  /// in the legend below.
+  static const int _maxRings = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final cls = Theme.of(context).colorScheme;
+    final ringSlices = slices.take(_maxRings).toList();
+    final ratio = totalLimit <= 0 ? 0.0 : totalSpent / totalLimit;
+    final over = totalSpent > totalLimit;
+
+    final rings = [
+      for (var i = 0; i < ringSlices.length; i++)
+        _RingSpec(
+          ratio: ringSlices[i].ratio.clamp(0.0, 1.0),
+          color: ringSlices[i].over
+              ? cls.error
+              : budgetSliceColor(ringSlices[i].category, i),
+        ),
+    ];
+
+    return Center(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final side = constraints.maxWidth.clamp(0.0, 280.0);
+          return SizedBox(
+            width: side,
+            height: side,
+            child: GestureDetector(
+              onTapUp: (details) {
+                final idx =
+                    _ringHit(details.localPosition, side, ringSlices.length);
+                if (idx != null) onEdit(ringSlices[idx].category);
+              },
+              child: CustomPaint(
+                painter: _BudgetRingsPainter(
+                  rings: rings,
+                  trackColor: cls.surfaceContainerHighest,
+                ),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${(ratio * 100).round()}%',
+                        style: TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                          color: over ? cls.error : cls.onSurface,
+                        ),
+                      ),
+                      Text(
+                        context.l10n.budgets,
+                        style: TextStyle(color: cls.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// The ring index under [p], or null when the tap missed every band.
+  int? _ringHit(Offset p, double side, int count) {
+    final geo = _RingGeometry(side, count);
+    final distance = (p - Offset(side / 2, side / 2)).distance;
+    for (var i = 0; i < count; i++) {
+      final outer = geo.outerRadius(i);
+      if (distance <= outer && distance >= outer - geo.stroke) return i;
+    }
+    return null;
+  }
+}
+
+class _RingSpec {
+  const _RingSpec({required this.ratio, required this.color});
+
+  final double ratio;
+  final Color color;
+}
+
+class _BudgetRingsPainter extends CustomPainter {
+  _BudgetRingsPainter({required this.rings, required this.trackColor});
+
+  final List<_RingSpec> rings;
+  final Color trackColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final geo = _RingGeometry(size.shortestSide, rings.length);
+    final center = Offset(size.width / 2, size.height / 2);
+
+    for (var i = 0; i < rings.length; i++) {
+      final rect = Rect.fromCircle(center: center, radius: geo.centerRadius(i));
+      final track = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = geo.stroke
+        ..color = trackColor;
+      canvas.drawArc(rect, 0, 2 * pi, false, track);
+
+      final sweep = 2 * pi * rings[i].ratio;
+      if (sweep > 0) {
+        final progress = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = geo.stroke
+          ..strokeCap = StrokeCap.round
+          ..color = rings[i].color;
+        // Start at 12 o'clock and sweep clockwise, like a watch ring.
+        canvas.drawArc(rect, -pi / 2, sweep, false, progress);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _BudgetRingsPainter old) =>
+      old.rings != rings || old.trackColor != trackColor;
+}
+
+/// A tappable legend row: the ring's colour, the category, its percentage and
+/// remaining/over amount. Tapping opens the budget editor.
+class _BudgetLegendRow extends StatelessWidget {
+  const _BudgetLegendRow({
+    required this.slice,
+    required this.color,
+    required this.symbol,
+    required this.onTap,
+  });
+
+  final _BudgetSlice slice;
+  final Color color;
+  final String symbol;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final cls = Theme.of(context).colorScheme;
-    final symbol = CurrencyCubit.instance.state;
-
-    final leading = CircleAvatar(
-      radius: 18,
-      backgroundColor: category.colorCode != null
-          ? Color(category.colorCode!).withValues(alpha: 0.15)
-          : cls.surfaceContainerHighest,
-      child: CategoryIcon(
-        iconCode: category.iconCode ?? 0,
-        colorCode: category.colorCode,
-        size: 20,
-      ),
-    );
-
-    if (budget == null) {
-      return InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              leading,
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(category.name),
-                    Text(
-                      context.l10n.noLimitSet,
-                      style: TextStyle(color: cls.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.add_circle_outline, color: cls.primary),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final limit = budget!.limit;
-    final ratio = limit <= 0 ? 0.0 : spent / limit;
-    final over = spent > limit;
-    final Color barColor;
-    if (over) {
-      barColor = cls.error;
-    } else if (ratio >= 0.8) {
-      barColor = Colors.orange;
-    } else {
-      barColor = cls.primary;
-    }
-
-    final remainingLabel = over
-        ? context.l10n.budgetOverAmount(formatAmount(spent - limit, symbol))
-        : context.l10n
-            .budgetRemainingAmount(formatAmount(limit - spent, symbol));
+    final over = slice.over;
+    final dotColor = over ? cls.error : color;
+    final label = over
+        ? context.l10n
+            .budgetOverAmount(formatAmount(slice.spent - slice.limit, symbol))
+        : context.l10n.budgetRemainingAmount(
+            formatAmount(slice.limit - slice.spent, symbol),
+          );
 
     return InkWell(
       onTap: onTap,
@@ -434,17 +512,31 @@ class _BudgetProgressTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            leading,
-            const SizedBox(width: 12),
+            Container(
+              width: 14,
+              height: 14,
+              margin: const EdgeInsets.only(top: 2),
+              decoration:
+                  BoxDecoration(color: dotColor, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 10),
+            if (slice.category.iconCode != null) ...[
+              CategoryIcon(
+                iconCode: slice.category.iconCode!,
+                colorCode: slice.category.colorCode,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(category.name)),
+                      Expanded(child: Text(slice.category.name)),
                       Text(
-                        '${(ratio * 100).round()}%',
+                        '${(slice.ratio * 100).round()}%',
                         style: TextStyle(
                           color: over ? cls.error : cls.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
@@ -452,39 +544,65 @@ class _BudgetProgressTile extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: ratio.clamp(0.0, 1.0),
-                      minHeight: 8,
-                      backgroundColor: cls.surfaceContainerHighest,
-                      color: barColor,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          context.l10n.budgetSpentOfLimit(
-                            formatAmount(spent, symbol),
-                            formatAmount(limit, symbol),
-                          ),
-                          style: TextStyle(color: cls.onSurfaceVariant),
-                        ),
-                      ),
-                      Text(
-                        remainingLabel,
-                        style: TextStyle(
-                          color: over ? cls.error : cls.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    '${context.l10n.budgetSpentOfLimit(
+                      formatAmount(slice.spent, symbol),
+                      formatAmount(slice.limit, symbol),
+                    )}  •  $label',
+                    style: TextStyle(color: cls.onSurfaceVariant, fontSize: 12),
                   ),
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A category with spending but no budget yet — invites setting a limit.
+class _AddBudgetRow extends StatelessWidget {
+  const _AddBudgetRow({required this.category, required this.onTap});
+
+  final CounterCategory category;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cls = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: category.colorCode != null
+                  ? Color(category.colorCode!).withValues(alpha: 0.15)
+                  : cls.surfaceContainerHighest,
+              child: CategoryIcon(
+                iconCode: category.iconCode ?? 0,
+                colorCode: category.colorCode,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(category.name),
+                  Text(
+                    context.l10n.noLimitSet,
+                    style: TextStyle(color: cls.onSurfaceVariant),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.add_circle_outline, color: cls.primary),
           ],
         ),
       ),
