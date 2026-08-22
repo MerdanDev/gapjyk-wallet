@@ -1,6 +1,6 @@
 name: wallet
 description: A Very Good Project created by Very Good CLI.
-version: 2.2.0+15
+version: 2.3.0+16
 publish_to: none
 
 environment:
