@@ -25,12 +25,18 @@ class BackupData {
     this.categories = const [],
     this.budgets = const [],
     this.entries = const [],
+    this.skippedRows = 0,
   });
 
   final String? currency;
   final List<CounterCategory> categories;
   final List<CategoryBudget> budgets;
   final List<IncomeExpense> entries;
+
+  /// Rows that couldn't be read (e.g. a blank amount or date in a hand-edited
+  /// sheet) and were left out, so the caller can tell the user. One bad row
+  /// no longer aborts the whole restore.
+  final int skippedRows;
 }
 
 /// Serialises a complete backup to `.xlsx` bytes. Transactions reference their
@@ -136,10 +142,13 @@ BackupData decodeBackup(List<int> bytes) {
 }
 
 BackupData _decodeWorkbook(Excel excel) {
+  var skipped = 0;
+
   final categories = <CounterCategory>[];
   for (final row in _dataRows(excel, _sheetCategories, 'uuid')) {
     final uuid = _text(row, 0);
     if (uuid == null || uuid.isEmpty) continue;
+    final (createdAt, updatedAt) = _datePair(_date(row, 5), _date(row, 6));
     categories.add(
       CounterCategory(
         uuid: uuid,
@@ -147,8 +156,10 @@ BackupData _decodeWorkbook(Excel excel) {
         type: CategoryType.fromString(_text(row, 2) ?? 'expense'),
         iconCode: _int(row, 3),
         colorCode: _int(row, 4),
-        createdAt: _date(row, 5),
-        updatedAt: _date(row, 6),
+        // A category is worth keeping even without dates; the epoch makes it
+        // lose any merge against a dated local copy.
+        createdAt: createdAt ?? _unknownDate,
+        updatedAt: updatedAt ?? _unknownDate,
       ),
     );
   }
@@ -158,16 +169,25 @@ BackupData _decodeWorkbook(Excel excel) {
   for (final row in _dataRows(excel, _sheetTransactions, 'uuid')) {
     final uuid = _text(row, 0);
     if (uuid == null || uuid.isEmpty) continue;
+    final amount = _num(row, 1);
+    final (createdAt, updatedAt) = _datePair(_date(row, 4), _date(row, 5));
+    // Without an amount or any date there is nothing meaningful to restore
+    // (an amount used to default to 0, and a blank date threw for the whole
+    // file).
+    if (amount == null || createdAt == null || updatedAt == null) {
+      skipped++;
+      continue;
+    }
     final description = _text(row, 2);
     entries.add(
       IncomeExpense(
         uuid: uuid,
-        amount: _num(row, 1) ?? 0,
+        amount: amount,
         description:
             (description == null || description.isEmpty) ? null : description,
         category: byUuid[_text(row, 3)],
-        createdAt: _date(row, 4),
-        updatedAt: _date(row, 5),
+        createdAt: createdAt,
+        updatedAt: updatedAt,
       ),
     );
   }
@@ -176,12 +196,18 @@ BackupData _decodeWorkbook(Excel excel) {
   for (final row in _dataRows(excel, _sheetBudgets, 'categoryUuid')) {
     final uuid = _text(row, 0);
     if (uuid == null || uuid.isEmpty) continue;
+    final limit = _num(row, 1);
+    if (limit == null) {
+      skipped++;
+      continue;
+    }
+    final (createdAt, updatedAt) = _datePair(_date(row, 2), _date(row, 3));
     budgets.add(
       CategoryBudget(
         categoryUuid: uuid,
-        limit: _num(row, 1) ?? 0,
-        createdAt: _date(row, 2),
-        updatedAt: _date(row, 3),
+        limit: limit,
+        createdAt: createdAt ?? _unknownDate,
+        updatedAt: updatedAt ?? _unknownDate,
       ),
     );
   }
@@ -196,18 +222,30 @@ BackupData _decodeWorkbook(Excel excel) {
     categories: categories,
     budgets: budgets,
     entries: entries,
+    skippedRows: skipped,
   );
 }
 
 BackupData _decodeLegacyCsv(String content) {
   // Legacy CSV: one IncomeExpense per line. Blank lines are skipped so a
-  // trailing newline (or a stray blank) doesn't abort the whole restore.
+  // trailing newline (or a stray blank) doesn't abort the whole restore, and
+  // a malformed line is skipped and counted rather than failing the file.
   final entries = <IncomeExpense>[];
+  var skipped = 0;
   for (final line in const LineSplitter().convert(content)) {
     if (line.trim().isEmpty) continue;
-    entries.add(IncomeExpense.fromList(line.split(',')));
+    try {
+      entries.add(IncomeExpense.fromList(line.split(',')));
+    } on Object {
+      skipped++;
+    }
   }
-  return BackupData(entries: entries);
+  // Nothing readable at all: this isn't a backup, so fail rather than report
+  // an empty "successful" restore.
+  if (entries.isEmpty && skipped > 0) {
+    throw const FormatException('Not a backup file');
+  }
+  return BackupData(entries: entries, skippedRows: skipped);
 }
 
 /// Rows of [sheetName] with the header stripped. The first row is dropped only
@@ -252,4 +290,24 @@ int? _int(List<Data?> row, int i) {
   };
 }
 
-DateTime _date(List<Data?> row, int i) => DateTime.parse(_text(row, i)!);
+/// Stand-in for a category or budget date missing from a hand-edited sheet.
+final DateTime _unknownDate = DateTime.fromMillisecondsSinceEpoch(0);
+
+/// Reads a date written as ISO-8601 text — or, after the workbook was re-saved
+/// in Excel / Google Sheets, a real date cell. Date cells are read as local
+/// time: their text form is UTC, which would shift the entry's time. Returns
+/// null when the cell is blank or unreadable.
+DateTime? _date(List<Data?> row, int i) {
+  final v = i < row.length ? row[i]?.value : null;
+  return switch (v) {
+    DateTimeCellValue() => v.asDateTimeLocal(),
+    DateCellValue() => v.asDateTimeLocal(),
+    TextCellValue() => DateTime.tryParse(v.value.toString().trim()),
+    _ => null,
+  };
+}
+
+/// Fills a missing createdAt / updatedAt from the other, so one blank cell
+/// doesn't lose the row.
+(DateTime?, DateTime?) _datePair(DateTime? createdAt, DateTime? updatedAt) =>
+    (createdAt ?? updatedAt, updatedAt ?? createdAt);

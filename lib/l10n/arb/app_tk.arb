@@ -289,5 +289,6 @@
   "budgetAlertWarnTitle": "«{category}» býujet duýduryşy",
   "budgetAlertWarnBody": "«{category}» býujetiniň {limit} çäginden {spent} harçladyňyz.",
   "invalidAmount": "Dogry mukdar giriziň",
-  "reminderInPast": "Geljekdäki wagty saýlaň"
+  "reminderInPast": "Geljekdäki wagty saýlaň",
+  "restoreSkippedRows": "Dikeldildi, ýöne okalyp bilinmedik {count} setir taşlandy."
 }

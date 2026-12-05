@@ -804,4 +804,9 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get reminderInPast => 'Geljekdäki wagty saýlaň';
+
+  @override
+  String restoreSkippedRows(int count) {
+    return 'Dikeldildi, ýöne okalyp bilinmedik $count setir taşlandy.';
+  }
 }

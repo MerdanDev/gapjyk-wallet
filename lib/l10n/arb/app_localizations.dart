@@ -1593,6 +1593,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a time in the future'**
   String get reminderInPast;
+
+  /// No description provided for @restoreSkippedRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored, but {count} unreadable rows were skipped.'**
+  String restoreSkippedRows(int count);
 }
 
 class _AppLocalizationsDelegate

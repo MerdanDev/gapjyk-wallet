@@ -807,4 +807,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reminderInPast => 'Pick a time in the future';
+
+  @override
+  String restoreSkippedRows(int count) {
+    return 'Restored, but $count unreadable rows were skipped.';
+  }
 }

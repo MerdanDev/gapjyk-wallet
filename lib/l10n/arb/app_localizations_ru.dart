@@ -811,4 +811,9 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get reminderInPast => 'Выберите время в будущем';
+
+  @override
+  String restoreSkippedRows(int count) {
+    return 'Восстановлено, но пропущено нечитаемых строк: $count.';
+  }
 }

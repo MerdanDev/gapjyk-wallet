@@ -1,7 +1,7 @@
 import 'dart:developer';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/durable_backup_channel.dart';
@@ -69,10 +69,18 @@ class BackupService {
       );
       final fileName = '$_prefix${_dateStamp(DateTime.now())}$_suffix';
 
+      // The private copy is what "restore latest" reads, so it alone marks a
+      // successful backup. The durable copy is attempted separately: when it
+      // failed (e.g. Downloads unwritable) the private copy was already saved
+      // but the "last backup" time went stale.
       await _writePrivate(fileName, bytes);
-      await _writeDurable(fileName, bytes);
-
       await SingletonSharedPreference.setLastAutoBackupAt(DateTime.now());
+
+      try {
+        await writeDurable(fileName, bytes);
+      } on Object catch (error, stack) {
+        log('Durable backup copy failed: $error', stackTrace: stack);
+      }
     } on Object catch (error, stack) {
       log('Automatic backup failed: $error', stackTrace: stack);
     } finally {
@@ -99,6 +107,12 @@ class BackupService {
     await File('${dir.path}/$fileName').writeAsBytes(bytes);
     _pruneDir(dir);
   }
+
+  /// Writes the durable (survives-uninstall) copy. Replaceable so tests can
+  /// simulate a failure, which the host platform otherwise never reaches.
+  @visibleForTesting
+  late Future<void> Function(String fileName, Uint8List bytes) writeDurable =
+      _writeDurable;
 
   Future<void> _writeDurable(String fileName, Uint8List bytes) async {
     if (Platform.isAndroid) {

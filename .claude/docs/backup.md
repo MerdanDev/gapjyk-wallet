@@ -11,6 +11,11 @@ onboarding/settings backup UI.
 - Settings → "Back up" builds bytes from the four singletons and hands them to
   `FilePicker.saveFile`; "Restore back up" reads a file and applies via
   `_applyBackup` (shared with auto-restore).
+- **Decoding is lenient per row**: a row with no amount or no date at all is
+  skipped and counted in `BackupData.skippedRows` (the restore snackbar reports
+  it); one missing date is filled from the other; real date cells (a workbook
+  re-saved in Excel/Sheets) are read as local time. A file with nothing
+  readable still throws. Restore **merges** into existing data (no replace).
 
 ## Automatic backup
 - `lib/core/backup_service.dart` — `BackupService.instance`. `backupNow()`
@@ -38,8 +43,11 @@ onboarding/settings backup UI.
   call `BackupService.instance.setEnabled(value: true)`, which flips the pref
   and takes an immediate backup. On Android 10+ MediaStore needs no runtime
   permission; on API ≤28 the durable write relies on the manifest's
-  `WRITE_EXTERNAL_STORAGE` (maxSdk 28) and silently degrades to private-only if
-  denied.
+  `WRITE_EXTERNAL_STORAGE` (maxSdk 28), which is **never requested at
+  runtime**, so on Android 6–9 the durable copy fails (logged) and only the
+  private copy is kept.
+- `lastAutoBackupAt` is set once the private copy is written; the durable copy
+  is attempted afterwards and its failure doesn't affect the timestamp.
 
 ## Startup order (hardened)
 `bootstrap.dart` runs only the first-frame essentials before `runApp` —

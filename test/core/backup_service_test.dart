@@ -66,6 +66,21 @@ void main() {
       expect(restored.entries.map((e) => e.uuid), contains('test-entry'));
     });
 
+    test('a failing durable copy still records the private backup', () async {
+      final service = BackupService.instance;
+      final original = service.writeDurable;
+      addTearDown(() => service.writeDurable = original);
+      service.writeDurable = (_, __) async => throw Exception('no Downloads');
+
+      await service.backupNow();
+
+      // Regression: the timestamp was only written after both copies, so a
+      // durable failure left "last backup" stale though the private copy (the
+      // one "restore latest" reads) was saved.
+      expect(backupsDir.listSync().whereType<File>(), hasLength(1));
+      expect(service.lastBackupAt, isNotNull);
+    });
+
     test('does nothing when the store is empty', () async {
       CounterBloc.instance.data.clear();
 

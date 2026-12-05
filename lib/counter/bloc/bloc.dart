@@ -233,7 +233,10 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
 
     on<RestoreBackUp>(
       (event, emit) {
-        for (final item in event.list) {
+        // An entry whose category isn't in the backup (e.g. a row edited by
+        // hand) gets the fallback category, like everywhere else in the app.
+        final incoming = _withDefaultCategories(event.list);
+        for (final item in incoming) {
           final elements = data.where((e) => e.uuid == item.uuid);
           final compare = elements.firstOrNull?.updatedAt.compareTo(
             item.updatedAt,
@@ -257,7 +260,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         // data.addAll(event.list);
 
         final categoryList = <CounterCategory>{};
-        for (final item in event.list) {
+        for (final item in incoming) {
           if (item.category != null) {
             categoryList.add(item.category!);
           }

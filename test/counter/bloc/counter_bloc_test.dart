@@ -355,6 +355,29 @@ void main() {
     });
   });
 
+  test('a restored entry without a category gets the fallback', () async {
+    final bloc = CounterBloc();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    // E.g. a hand-edited backup row whose category isn't on its sheet.
+    bloc.add(
+      RestoreBackUp(
+        list: [
+          IncomeExpense(
+            uuid: 'orphan',
+            amount: -4,
+            createdAt: DateTime(2024),
+            updatedAt: DateTime(2024),
+          ),
+        ],
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    final restored = bloc.data.firstWhere((e) => e.uuid == 'orphan');
+    expect(restored.category?.uuid, equals(kDefaultExpenseCategoryUuid));
+  });
+
   group('DateFilter.fromString', () {
     test('round-trips every value by name', () {
       for (final filter in DateFilter.values) {
