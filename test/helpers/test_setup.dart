@@ -35,10 +35,9 @@ Future<void> initTestPreferences([
 /// CI runs `very_good test --optimization`, which merges every test file into
 /// one isolate, so [CounterBloc] is shared process-wide and keeps whatever an
 /// earlier test left in it — while [initTestPreferences] wipes the store
-/// underneath. The two then disagree, and `CounterDataView` calls
-/// `CounterCubit.calculate()` because `state.data` is non-empty, which reduces
-/// an empty repository list and throws `Bad state: No element`. Re-running
-/// [InitEvent] re-reads the fresh preferences so the two agree again.
+/// underneath. The two then disagree, and tests see a previous test's entries
+/// and balance. Re-running [InitEvent] re-reads the fresh preferences so the
+/// two agree again.
 ///
 /// Ordering is also randomized, so this must run per-test (`setUp`), not once
 /// per file (`setUpAll`) — tests from other files interleave.

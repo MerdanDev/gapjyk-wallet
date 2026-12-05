@@ -304,12 +304,14 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   String searchQuery = '';
 
   /// Builds the standard post-mutation state: the master list run through the
-  /// active date and search filters, with loading complete.
+  /// active date and search filters, plus the all-time balance, with loading
+  /// complete.
   CounterState _loaded() => CounterState(
         data: [...filterByDate()],
         dateFilter: dateFilter,
         loading: false,
         searchQuery: searchQuery,
+        balance: data.fold(0, (sum, e) => sum + e.amount),
       );
 
   /// Returns [items] with every uncategorised entry assigned the

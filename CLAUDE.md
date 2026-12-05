@@ -45,8 +45,8 @@ lib/
   of a 91MB GitHub APK, but the bundle uploaded to Play must keep it or Chromebooks and x86
   devices can no longer install.
 - `lib/counter/` kept its Very Good CLI name but is the **core transactions feature**
-  (`CounterBloc` singleton holds every entry), not dead scaffold. Only `CounterCubit`'s
-  `increment`/`decrement` are scaffold leftovers.
+  (`CounterBloc` singleton holds every entry), not dead scaffold. Only `CounterCubit` is a
+  scaffold leftover; the balance is `CounterState.balance`.
 - OCR uses `flutter_tesseract_ocr`, which needs trained-data assets bundled — check `assets/`
   and platform setup before touching the scan flow.
 - CI (`.github/workflows/main.yaml`) enforces `very_good_analysis` + coverage. Test suite was
