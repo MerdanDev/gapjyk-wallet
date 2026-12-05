@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 import 'package:wallet/core/currency_cubit.dart';
@@ -99,7 +100,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       CounterRepository.setIncomeExpenseList(data);
       if (countsTowardBudget) {
         unawaited(
-          maybeNotifyBudgetThreshold(
+          budgetNotifier(
             category: category,
             spentBefore: spentBefore,
             spentAfter: spentBefore + event.amount.abs(),
@@ -121,20 +122,23 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         final description = event.description == null
             ? element.description
             : (event.description!.trim().isEmpty ? null : event.description);
-        data
-          ..removeAt(index)
-          ..insert(
-            index,
-            IncomeExpense(
-              uuid: element.uuid,
-              amount: event.amount ?? element.amount,
-              category: event.category ?? element.category,
-              description: description,
-              createdAt: element.createdAt,
-              // Edited "time" is updatedAt; createdAt is left untouched.
-              updatedAt: event.updatedAt ?? now,
-            ),
-          );
+        final category = event.category ?? element.category;
+        _withBudgetCheck(category, () {
+          data
+            ..removeAt(index)
+            ..insert(
+              index,
+              IncomeExpense(
+                uuid: element.uuid,
+                amount: event.amount ?? element.amount,
+                category: category,
+                description: description,
+                createdAt: element.createdAt,
+                // Edited "time" is updatedAt; createdAt is left untouched.
+                updatedAt: event.updatedAt ?? now,
+              ),
+            );
+        });
 
         CounterRepository.setIncomeExpenseList(data);
         emit(_loaded());
@@ -143,20 +147,23 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
 
     on<SelectUpdateCategory>(
       (event, emit) {
-        for (final uuid in event.uuids) {
-          final element = data.firstWhere(
-            (element) => element.uuid == uuid,
-          );
-          final index = data.indexWhere((element) => element.uuid == uuid);
-          data
-            ..removeAt(index)
-            ..insert(
-              index,
-              // updatedAt is the transaction's picked time, so recategorizing
-              // must leave it alone or the entry would jump to today.
-              element.copyWith(category: event.category),
+        _withBudgetCheck(event.category, () {
+          for (final uuid in event.uuids) {
+            final element = data.firstWhere(
+              (element) => element.uuid == uuid,
             );
-        }
+            final index = data.indexWhere((element) => element.uuid == uuid);
+            data
+              ..removeAt(index)
+              ..insert(
+                index,
+                // updatedAt is the transaction's picked time, so
+                // recategorizing must leave it alone or the entry would jump
+                // to today.
+                element.copyWith(category: event.category),
+              );
+          }
+        });
 
         CounterRepository.setIncomeExpenseList(data);
         emit(_loaded());
@@ -341,6 +348,36 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
 
   /// Fraction of the limit that raises the "approaching" alert.
   static const double _budgetWarnRatio = 0.8;
+
+  /// Raises the budget alert, if any, for a change in a category's
+  /// month-to-date spend. Swappable so tests can observe alerts without the
+  /// notification plugin.
+  @visibleForTesting
+  static Future<void> Function({
+    required CounterCategory category,
+    required double spentBefore,
+    required double spentAfter,
+  }) budgetNotifier = maybeNotifyBudgetThreshold;
+
+  /// Runs [mutate], then alerts if it pushed [category]'s spend this month
+  /// across a budget threshold. Used by edits and recategorizing, which can
+  /// raise a category's spend just like adding an entry can.
+  void _withBudgetCheck(CounterCategory? category, void Function() mutate) {
+    final before =
+        category == null ? 0.0 : BudgetCubit.spentThisMonth(category.uuid);
+    mutate();
+    if (category == null) return;
+    final after = BudgetCubit.spentThisMonth(category.uuid);
+    if (after > before) {
+      unawaited(
+        budgetNotifier(
+          category: category,
+          spentBefore: before,
+          spentAfter: after,
+        ),
+      );
+    }
+  }
 
   /// The master list narrowed by the active date filter and search query,
   /// newest first by each entry's picked time ([IncomeExpense.occurredAt]).

@@ -3,6 +3,7 @@ import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
+import 'package:wallet/counter/domain/default_categories.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 
 import '../../helpers/helpers.dart';
@@ -268,6 +269,89 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(bloc.data.last.description, equals('coffee'));
+    });
+  });
+
+  // Regression: only adding an entry checked budget thresholds, so pushing a
+  // category over its limit by editing or recategorizing never alerted.
+  group('budget alerts on edits', () {
+    final alerts = <(String, double, double)>[];
+    const categoryUuid = kDefaultExpenseCategoryUuid;
+
+    setUp(() {
+      alerts.clear();
+      CounterBloc.budgetNotifier = ({
+        required category,
+        required spentBefore,
+        required spentAfter,
+      }) async {
+        alerts.add((category.uuid, spentBefore, spentAfter));
+      };
+      BudgetCubit.instance.setBudget(categoryUuid: categoryUuid, limit: 100);
+    });
+
+    tearDown(() {
+      CounterBloc.budgetNotifier = maybeNotifyBudgetThreshold;
+      BudgetCubit.instance.removeBudget(categoryUuid);
+    });
+
+    test('raising an amount reports the change in spend', () async {
+      final bloc = CounterBloc()..add(IncomeExpenseEvent(amount: -50));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final entry = bloc.data.last;
+      expect(entry.category?.uuid, equals(categoryUuid));
+      alerts.clear();
+
+      bloc.add(
+        UpdateIncomeExpenseEvent(
+          uuid: entry.uuid,
+          amount: -90,
+          updatedAt: entry.updatedAt,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(alerts, equals([(categoryUuid, 50.0, 90.0)]));
+    });
+
+    test('moving an expense into the category reports it', () async {
+      final elsewhere = CounterCategory(
+        uuid: 'elsewhere',
+        name: 'Elsewhere',
+        type: CategoryType.expense,
+        createdAt: DateTime(2024),
+        updatedAt: DateTime(2024),
+      );
+      final bloc = CounterBloc()
+        ..add(IncomeExpenseEvent(amount: -90, category: elsewhere));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final entry = bloc.data.last;
+      alerts.clear();
+
+      bloc.add(
+        SelectUpdateCategory(
+          uuids: [entry.uuid],
+          category: defaultCategoryFor(
+            CategoryType.expense,
+            const <CounterCategory>[],
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(alerts, equals([(categoryUuid, 0.0, 90.0)]));
+    });
+
+    test('lowering an amount does not alert', () async {
+      final bloc = CounterBloc()..add(IncomeExpenseEvent(amount: -90));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final entry = bloc.data.last;
+      alerts.clear();
+
+      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, amount: -10));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(alerts, isEmpty);
     });
   });
 
