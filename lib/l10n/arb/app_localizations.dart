@@ -1581,6 +1581,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve used {spent} of your {limit} {category} budget.'**
   String budgetAlertWarnBody(String category, String spent, String limit);
+
+  /// No description provided for @invalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount'**
+  String get invalidAmount;
+
+  /// No description provided for @reminderInPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time in the future'**
+  String get reminderInPast;
 }
 
 class _AppLocalizationsDelegate

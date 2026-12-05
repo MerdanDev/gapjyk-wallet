@@ -798,4 +798,10 @@ class AppLocalizationsTk extends AppLocalizations {
   String budgetAlertWarnBody(String category, String spent, String limit) {
     return '«$category» býujetiniň $limit çäginden $spent harçladyňyz.';
   }
+
+  @override
+  String get invalidAmount => 'Dogry mukdar giriziň';
+
+  @override
+  String get reminderInPast => 'Geljekdäki wagty saýlaň';
 }

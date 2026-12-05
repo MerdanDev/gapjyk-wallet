@@ -8,7 +8,8 @@ import 'package:wallet/l10n/l10n.dart';
 
 /// Prompts the user for [category]'s monthly limit and persists it via
 /// [BudgetCubit]. Pre-fills the field from [existing] when editing. A blank or
-/// zero value clears the budget (the cubit treats `<= 0` as "remove").
+/// zero value clears the budget (the cubit treats `<= 0` as "remove"); input
+/// that doesn't parse keeps the dialog open with an error instead.
 ///
 /// Shared by the Budgets page and the charts page so both edit budgets the
 /// same way.
@@ -23,49 +24,84 @@ Future<void> showBudgetEditor(
   final result = await showDialog<double>(
     context: context,
     builder: (context) {
-      return AlertDialog(
-        title: Text(category.name),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp('[0-9.]')),
-          ],
-          decoration: InputDecoration(
-            labelText: context.l10n.monthlyLimit,
-            border: const OutlineInputBorder(),
-            suffixText: CurrencyCubit.instance.state,
-          ),
-        ),
-        actions: [
-          if (existing != null)
-            TextButton(
-              // 0 (promoted to 0.0 in this double context) clears the budget.
-              onPressed: () => Navigator.pop<double>(context, 0),
-              child: Text(
-                context.l10n.removeBudget,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+      String? error;
+      return StatefulBuilder(
+        builder: (context, setState) {
+          void submit() {
+            final value = parseBudgetLimit(controller.text);
+            if (value == null) {
+              setState(() => error = context.l10n.invalidAmount);
+              return;
+            }
+            Navigator.pop<double>(context, value);
+          }
+
+          return AlertDialog(
+            title: Text(category.name),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              // Comma too: ru/tk keyboards offer it as the decimal key.
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp('[0-9.,]')),
+              ],
+              onChanged: (_) {
+                if (error != null) setState(() => error = null);
+              },
+              onSubmitted: (_) => submit(),
+              decoration: InputDecoration(
+                labelText: context.l10n.monthlyLimit,
+                border: const OutlineInputBorder(),
+                suffixText: CurrencyCubit.instance.state,
+                errorText: error,
               ),
             ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final value = double.tryParse(controller.text.trim());
-              Navigator.pop<double>(context, value ?? 0);
-            },
-            child: Text(context.l10n.save),
-          ),
-        ],
+            actions: [
+              if (existing != null)
+                TextButton(
+                  // 0 (promoted to 0.0 in this double context) clears the
+                  // budget.
+                  onPressed: () => Navigator.pop<double>(context, 0),
+                  child: Text(
+                    context.l10n.removeBudget,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error),
+                  ),
+                ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(context.l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: submit,
+                child: Text(context.l10n.save),
+              ),
+            ],
+          );
+        },
       );
     },
   );
   if (result == null) return;
   // A zero/blank limit clears the budget; the cubit treats <= 0 as "remove".
   BudgetCubit.instance.setBudget(categoryUuid: category.uuid, limit: result);
+}
+
+/// Parses the budget field. Blank means 0 (clear the budget); `,` is accepted
+/// as the decimal separator. Returns null for input that isn't a single
+/// number, e.g. `1.2.3` — which used to fall back to 0 and silently delete the
+/// existing budget.
+@visibleForTesting
+double? parseBudgetLimit(String input) {
+  final text = input.trim().replaceAll(',', '.');
+  if (text.isEmpty) return 0;
+  final value = double.tryParse(text);
+  if (value == null || value.isNaN || value.isInfinite || value < 0) {
+    return null;
+  }
+  return value;
 }
 
 /// Renders a limit without a trailing `.0`, so editing shows `50` not `50.0`.

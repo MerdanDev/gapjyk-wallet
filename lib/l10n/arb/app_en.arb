@@ -331,5 +331,7 @@
       "spent": { "type": "String" },
       "limit": { "type": "String" }
     }
-  }
+  },
+  "invalidAmount": "Enter a valid amount",
+  "reminderInPast": "Pick a time in the future"
 }
