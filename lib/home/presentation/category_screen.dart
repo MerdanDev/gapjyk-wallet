@@ -101,7 +101,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
                       : null,
                   title: Text(category.name),
                   subtitle: Text(
-                    category.type.name,
+                    category.type == CategoryType.income
+                        ? context.l10n.income
+                        : context.l10n.expense,
                     style: TextStyle(
                       color: category.type == CategoryType.income
                           ? Colors.green
