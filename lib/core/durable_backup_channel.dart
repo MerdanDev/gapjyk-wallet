@@ -19,6 +19,14 @@ class DurableBackupChannel {
     });
   }
 
+  /// Whether the durable copy can be written, asking the user for storage
+  /// permission first where Android needs it (API 23–28). True on newer
+  /// versions, which write through MediaStore without a permission.
+  static Future<bool> ensureStoragePermission() async {
+    return await _channel.invokeMethod<bool>('ensureStoragePermission') ??
+        false;
+  }
+
   /// Keeps only the newest [keep] `Gapjyk` backups in Downloads.
   static Future<void> pruneDownloads(int keep) {
     return _channel.invokeMethod<void>('pruneDownloads', {'keep': keep});

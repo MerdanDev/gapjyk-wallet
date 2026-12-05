@@ -42,10 +42,11 @@ onboarding/settings backup UI.
 - Enable flow: onboarding `_BackupPage` and the Settings `SwitchListTile` both
   call `BackupService.instance.setEnabled(value: true)`, which flips the pref
   and takes an immediate backup. On Android 10+ MediaStore needs no runtime
-  permission; on API ≤28 the durable write relies on the manifest's
-  `WRITE_EXTERNAL_STORAGE` (maxSdk 28), which is **never requested at
-  runtime**, so on Android 6–9 the durable copy fails (logged) and only the
-  private copy is kept.
+  permission; on API 23–28 the durable write needs `WRITE_EXTERNAL_STORAGE`
+  (manifest maxSdk 28), requested at runtime by `setEnabled(true)` through the
+  channel's `ensureStoragePermission`. If denied, the durable write fails
+  (logged) and only the private copy is kept. Prune only touches
+  `gapjyk-backup-*.xlsx` files in `Download/Gapjyk/`.
 - `lastAutoBackupAt` is set once the private copy is written; the durable copy
   is attempted afterwards and its failure doesn't affect the timestamp.
 

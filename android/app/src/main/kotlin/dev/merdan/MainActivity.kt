@@ -1,7 +1,9 @@
 package dev.merdan.wallet
 
+import android.Manifest
 import android.content.ContentUris
 import android.content.ContentValues
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -15,8 +17,9 @@ import java.io.File
  * durable, survives-uninstall backups into the public Downloads folder.
  *
  * On API >= 29 this goes through MediaStore (no storage permission needed); on
- * API <= 28 it writes the file directly (the manifest declares
- * WRITE_EXTERNAL_STORAGE with maxSdkVersion=28). Backups land in
+ * API <= 28 it writes the file directly, which needs WRITE_EXTERNAL_STORAGE
+ * (declared with maxSdkVersion=28) granted at runtime on API 23-28 — see
+ * [ensureStoragePermission], called when the user turns backups on. Backups land in
  * Download/Gapjyk/ with date-based names, so lexical-descending order is
  * newest-first — which is how [pruneDownloads] keeps only the most recent files.
  */
@@ -28,6 +31,15 @@ class MainActivity : FlutterActivity() {
     private val relativeDir = Environment.DIRECTORY_DOWNLOADS + "/Gapjyk"
     private val mimeXlsx =
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+    /** Matches BackupService's file names; pruning touches nothing else. */
+    private val backupPrefix = "gapjyk-backup-"
+    private val backupSuffix = ".xlsx"
+
+    private val storagePermissionRequest = 4242
+
+    /** Reply for an in-flight storage permission request, if any. */
+    private var pendingPermissionResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -42,6 +54,7 @@ class MainActivity : FlutterActivity() {
                         val bytes = call.argument<ByteArray>("bytes")!!
                         result.success(writeDownload(fileName, bytes))
                     }
+                    "ensureStoragePermission" -> ensureStoragePermission(result)
                     "pruneDownloads" -> {
                         pruneDownloads(call.argument<Int>("keep") ?: 14)
                         result.success(null)
@@ -52,6 +65,44 @@ class MainActivity : FlutterActivity() {
                 result.error("backup_error", e.message, null)
             }
         }
+    }
+
+    /**
+     * Replies true when the durable copy can be written: always on API >= 29
+     * (MediaStore) and API < 23 (granted at install); otherwise once
+     * WRITE_EXTERNAL_STORAGE is granted, prompting the user if needed. It used
+     * to be declared but never requested, so on Android 6-9 every durable
+     * write failed.
+     */
+    private fun ensureStoragePermission(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            result.success(true)
+            return
+        }
+        // A newer request supersedes one still waiting on the dialog.
+        pendingPermissionResult?.success(false)
+        pendingPermissionResult = result
+        requestPermissions(
+            arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+            storagePermissionRequest,
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != storagePermissionRequest) return
+        val granted = grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED
+        pendingPermissionResult?.success(granted)
+        pendingPermissionResult = null
     }
 
     /**
@@ -109,8 +160,9 @@ class MainActivity : FlutterActivity() {
             val resolver = contentResolver
             val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
             val projection = arrayOf(MediaStore.Downloads._ID)
-            val selection = "${MediaStore.Downloads.RELATIVE_PATH}=?"
-            val args = arrayOf("$relativeDir/")
+            val selection = "${MediaStore.Downloads.RELATIVE_PATH}=? AND " +
+                "${MediaStore.Downloads.DISPLAY_NAME} LIKE ?"
+            val args = arrayOf("$relativeDir/", "$backupPrefix%$backupSuffix")
             val sort = "${MediaStore.Downloads.DISPLAY_NAME} DESC"
             val ids = mutableListOf<Long>()
             resolver.query(collection, projection, selection, args, sort)
@@ -134,7 +186,13 @@ class MainActivity : FlutterActivity() {
             ),
             "Gapjyk",
         )
-        val files = dir.listFiles()?.sortedByDescending { it.name } ?: return
+        // Only our backups: anything else the user keeps in the folder stays.
+        val files = dir.listFiles()
+            ?.filter {
+                it.isFile && it.name.startsWith(backupPrefix) &&
+                    it.name.endsWith(backupSuffix)
+            }
+            ?.sortedByDescending { it.name } ?: return
         files.drop(keep).forEach { it.delete() }
     }
 }

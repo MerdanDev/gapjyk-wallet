@@ -43,10 +43,32 @@ class BackupService {
 
   /// Turns automatic backup on or off. Enabling triggers an immediate backup so
   /// the user has one straight away and can see it land.
+  ///
+  /// Enabling is also when storage permission is requested (Android 6–9
+  /// only), since the user just asked for backups. If it's denied, backups
+  /// still run and keep the private copy; the durable write fails and is
+  /// logged.
   Future<void> setEnabled({required bool value}) async {
     await SingletonSharedPreference.setAutoBackupEnabled(value: value);
-    if (value) await backupNow();
+    if (value) {
+      try {
+        await requestDurableAccess();
+      } on Object catch (error, stack) {
+        log('Storage permission request failed: $error', stackTrace: stack);
+      }
+      await backupNow();
+    }
   }
+
+  /// Requests what the durable copy needs: storage permission on Android
+  /// 6–9, nothing elsewhere. Replaceable so tests can observe the call, which
+  /// the host platform never reaches.
+  @visibleForTesting
+  Future<void> Function() requestDurableAccess = () async {
+    if (Platform.isAndroid) {
+      await DurableBackupChannel.ensureStoragePermission();
+    }
+  };
 
   /// Writes a snapshot to both locations. No-op when disabled or when there is
   /// nothing worth backing up (no transactions) — the latter guard stops an

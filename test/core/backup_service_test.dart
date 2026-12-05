@@ -81,6 +81,35 @@ void main() {
       expect(service.lastBackupAt, isNotNull);
     });
 
+    test('turning backups on requests storage access, then backs up', () async {
+      final service = BackupService.instance;
+      final original = service.requestDurableAccess;
+      addTearDown(() => service.requestDurableAccess = original);
+      var requests = 0;
+      service.requestDurableAccess = () async => requests++;
+
+      await service.setEnabled(value: false);
+      expect(requests, 0);
+
+      await service.setEnabled(value: true);
+
+      // Regression: the Android 6-9 storage permission was declared but never
+      // requested, so the durable copy always failed there.
+      expect(requests, 1);
+      expect(backupsDir.listSync().whereType<File>(), hasLength(1));
+    });
+
+    test('a failed permission request still takes the backup', () async {
+      final service = BackupService.instance;
+      final original = service.requestDurableAccess;
+      addTearDown(() => service.requestDurableAccess = original);
+      service.requestDurableAccess = () async => throw Exception('denied');
+
+      await service.setEnabled(value: true);
+
+      expect(backupsDir.listSync().whereType<File>(), hasLength(1));
+    });
+
     test('does nothing when the store is empty', () async {
       CounterBloc.instance.data.clear();
 
