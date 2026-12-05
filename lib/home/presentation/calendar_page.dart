@@ -31,6 +31,15 @@ class _CalendarPageState extends State<CalendarPage> {
 
   @override
   void initState() {
+    super.initState();
+    _syncEvents();
+  }
+
+  /// Rebuilds the grid's events from the bloc's master list. The controller is
+  /// a separate copy of the data, so it must be refreshed on every change —
+  /// otherwise adding a record, or moving one to another date from the day
+  /// screen pushed on top of this page, leaves the grid showing stale days.
+  void _syncEvents() {
     final events = CounterBloc.instance.data
         .map(
           // The cell renders its own net figure and category dots, so the
@@ -39,13 +48,20 @@ class _CalendarPageState extends State<CalendarPage> {
             title: e.category?.name ?? e.amount.toStringAsFixed(0),
             description: e.description,
             event: e,
-            date: e.createdAt,
+            date: e.occurredAt,
             color: eventColor(e),
           ),
         )
         .toList();
-    _controller.addAll(events);
-    super.initState();
+    _controller
+      ..removeWhere((_) => true)
+      ..addAll(events);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 
   @override
@@ -62,88 +78,100 @@ class _CalendarPageState extends State<CalendarPage> {
     var minMonth = now;
     var maxMonth = now;
     for (final e in CounterBloc.instance.data) {
-      final m = monthOf(e.createdAt);
+      final m = monthOf(e.occurredAt);
       if (m.isBefore(minMonth)) minMonth = m;
       if (m.isAfter(maxMonth)) maxMonth = m;
     }
 
-    return Scaffold(
-      body: MonthView<IncomeExpense>(
-        key: _monthViewKey,
-        controller: _controller,
-        minMonth: minMonth,
-        maxMonth: maxMonth,
-        // Let the grid breathe over the full height and keep only a hairline
-        // separator, so the month reads as an open Material grid rather than a
-        // dense boxed table.
-        useAvailableVerticalSpace: true,
-        borderSize: 0.5,
-        borderColor: cls.outlineVariant.withValues(alpha: 0.4),
-        headerBuilder: (date) {
-          // Hide an arrow once the edge month is reached, so there's nothing to
-          // tap toward a month without records.
-          final canGoBack = monthOf(date).isAfter(minMonth);
-          final canGoForward = monthOf(date).isBefore(maxMonth);
-          return MonthPageHeader(
-            date: date,
-            onPreviousMonth: () => _monthViewKey.currentState?.previousPage(),
-            onNextMonth: () => _monthViewKey.currentState?.nextPage(),
-            headerStyle: HeaderStyle(
-              decoration: BoxDecoration(color: cls.surface),
-              titleAlign: TextAlign.left,
-              headerPadding: !canGoBack
-                  ? const EdgeInsets.only(left: 56)
-                  : EdgeInsets.zero,
-              headerTextStyle: TextStyle(
-                color: cls.onSurface,
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
+    return BlocListener<CounterBloc, CounterState>(
+      bloc: CounterBloc.instance,
+      // setState also recomputes the min/max month range above, so a record
+      // moved to an earlier month stays reachable.
+      listener: (context, state) => setState(_syncEvents),
+      child: Scaffold(
+        body: MonthView<IncomeExpense>(
+          key: _monthViewKey,
+          controller: _controller,
+          minMonth: minMonth,
+          // MonthView asserts min < max, so a single-month range (no records
+          // outside this month) would trip it. Passing the max month's last
+          // day keeps the same page count while satisfying the assert.
+          maxMonth: DateTime(maxMonth.year, maxMonth.month + 1, 0),
+          // Let the grid breathe over the full height and keep only a hairline
+          // separator, so the month reads as an open Material grid rather than
+          // a dense boxed table.
+          useAvailableVerticalSpace: true,
+          borderSize: 0.5,
+          borderColor: cls.outlineVariant.withValues(alpha: 0.4),
+          headerBuilder: (date) {
+            // Hide an arrow once the edge month is reached, so there's nothing
+            // to tap toward a month without records.
+            final canGoBack = monthOf(date).isAfter(minMonth);
+            final canGoForward = monthOf(date).isBefore(maxMonth);
+            return MonthPageHeader(
+              date: date,
+              onPreviousMonth: () => _monthViewKey.currentState?.previousPage(),
+              onNextMonth: () => _monthViewKey.currentState?.nextPage(),
+              headerStyle: HeaderStyle(
+                decoration: BoxDecoration(color: cls.surface),
+                titleAlign: TextAlign.left,
+                headerPadding: !canGoBack
+                    ? const EdgeInsets.only(left: 56)
+                    : EdgeInsets.zero,
+                headerTextStyle: TextStyle(
+                  color: cls.onSurface,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                ),
+                // A null config hides the arrow at the edge of the record
+                // range.
+                leftIconConfig: canGoBack
+                    ? IconDataConfig(color: cls.onSurfaceVariant)
+                    : null,
+                rightIconConfig: canGoForward
+                    ? IconDataConfig(color: cls.onSurfaceVariant)
+                    : null,
               ),
-              // A null config hides the arrow at the edge of the record range.
-              leftIconConfig: canGoBack
-                  ? IconDataConfig(color: cls.onSurfaceVariant)
-                  : null,
-              rightIconConfig: canGoForward
-                  ? IconDataConfig(color: cls.onSurfaceVariant)
-                  : null,
-            ),
-            dateStringBuilder: (date, {secondaryDate}) {
-              return '${DateFormat('MMMM', locale).format(date)} ${date.year}';
-            },
-          );
-        },
-        onCellTap: (events, date) {
-          Navigator.of(context).push(
-            MaterialPageRoute<CalendarDayScreen>(
-              builder: (context) => CalendarDayScreen(date: date),
-            ),
-          );
-        },
-        weekDayBuilder: (dayIndex) => WeekDayTile(
-          dayIndex: dayIndex,
-          backgroundColor: cls.surface,
-          // Drop the boxed grid on the weekday row; the labels read as a clean
-          // caption over the grid, per Material's calendar guidance.
-          displayBorder: false,
-          textStyle: TextStyle(
-            color: cls.onSurfaceVariant,
-            fontWeight: FontWeight.w500,
-          ),
-          weekDayStringBuilder: (weekDay) {
-            // The grid starts on Monday, so column 0 is Monday. 2024-01-01 was
-            // a Monday, which keeps the label aligned with the actual column.
-            final date = DateTime(2024, 1, weekDay + 1);
-            return DateFormat.E(locale).format(date);
+              dateStringBuilder: (date, {secondaryDate}) {
+                final month = DateFormat('MMMM', locale).format(date);
+                return '$month ${date.year}';
+              },
+            );
           },
-          // WeekDayTile doesn't have a borderColor parameter
-        ),
-        cellBuilder: (date, events, isToday, isInMonth, hideDaysNotInMonth) =>
-            _DayCell(
-          date: date,
-          events: events,
-          isToday: isToday,
-          isInMonth: isInMonth,
-          symbol: symbol,
+          onCellTap: (events, date) {
+            Navigator.of(context).push(
+              MaterialPageRoute<CalendarDayScreen>(
+                builder: (context) => CalendarDayScreen(date: date),
+              ),
+            );
+          },
+          weekDayBuilder: (dayIndex) => WeekDayTile(
+            dayIndex: dayIndex,
+            backgroundColor: cls.surface,
+            // Drop the boxed grid on the weekday row; the labels read as a
+            // clean caption over the grid, per Material's calendar guidance.
+            displayBorder: false,
+            textStyle: TextStyle(
+              color: cls.onSurfaceVariant,
+              fontWeight: FontWeight.w500,
+            ),
+            weekDayStringBuilder: (weekDay) {
+              // The grid starts on Monday, so column 0 is Monday. 2024-01-01
+              // was a Monday, which keeps the label aligned with the actual
+              // column.
+              final date = DateTime(2024, 1, weekDay + 1);
+              return DateFormat.E(locale).format(date);
+            },
+            // WeekDayTile doesn't have a borderColor parameter
+          ),
+          cellBuilder: (date, events, isToday, isInMonth, hideDaysNotInMonth) =>
+              _DayCell(
+            date: date,
+            events: events,
+            isToday: isToday,
+            isInMonth: isInMonth,
+            symbol: symbol,
+          ),
         ),
       ),
     );
@@ -358,7 +386,7 @@ class _CalendarDayScreenState extends State<CalendarDayScreen> {
     var min = tapped;
     var max = tapped;
     for (final e in CounterBloc.instance.data) {
-      final d = _dayOf(e.createdAt);
+      final d = _dayOf(e.occurredAt);
       if (d.isBefore(min)) min = d;
       if (d.isAfter(max)) max = d;
     }
@@ -416,9 +444,9 @@ class _DayView extends StatelessWidget {
       bloc: CounterBloc.instance,
       builder: (context, state) {
         final items = CounterBloc.instance.data
-            .where((e) => isSameDay(e.createdAt, date))
+            .where((e) => isSameDay(e.occurredAt, date))
             .toList()
-          ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+          ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
 
         final income = items
             .where((e) => e.amount > 0)
