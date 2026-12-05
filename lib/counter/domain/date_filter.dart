@@ -13,19 +13,8 @@ enum DateFilter {
 
   final IconData iconData;
 
-  static DateFilter fromString(String? value) {
-    if ('week' == value) {
-      return week;
-    } else if ('month' == value) {
-      return month;
-      // } else if ('quarterMonth' == value) {
-      //   return quarterMonth;
-      // } else if ('halfMonth' == value) {
-      //   return halfMonth;
-    } else if ('year' == value) {
-      return year;
-    } else {
-      return all;
-    }
-  }
+  /// Parses a value persisted via [name]; unknown or missing falls back to
+  /// [all]. Matching by name keeps every case (including [day]) round-tripping.
+  static DateFilter fromString(String? value) =>
+      values.asNameMap()[value] ?? all;
 }

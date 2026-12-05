@@ -75,10 +75,15 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
             event.amount < 0 ? CategoryType.expense : CategoryType.income,
             CounterCategoryCubit.instance.state,
           );
+      final occurredAt = event.updatedAt ?? now;
+      // Budgets track the current month, so only an expense dated this month
+      // can cross a threshold; a backdated one must not raise an alert.
+      final countsTowardBudget =
+          event.amount < 0 && isSameMonth(now, occurredAt);
       // Snapshot the month-to-date spend before this entry lands so a budget
       // threshold crossing can be detected (expenses are negative amounts).
       final spentBefore =
-          event.amount < 0 ? BudgetCubit.spentThisMonth(category.uuid) : 0.0;
+          countsTowardBudget ? BudgetCubit.spentThisMonth(category.uuid) : 0.0;
       data.add(
         IncomeExpense(
           uuid: event.uuid,
@@ -87,12 +92,12 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
           description: event.description,
           createdAt: now,
           // User-editable "time" maps to updatedAt; falls back to now.
-          updatedAt: event.updatedAt ?? now,
+          updatedAt: occurredAt,
         ),
       );
 
       CounterRepository.setIncomeExpenseList(data);
-      if (event.amount < 0) {
+      if (countsTowardBudget) {
         unawaited(
           maybeNotifyBudgetThreshold(
             category: category,
@@ -131,7 +136,6 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
 
     on<SelectUpdateCategory>(
       (event, emit) {
-        final now = DateTime.now();
         for (final uuid in event.uuids) {
           final element = data.firstWhere(
             (element) => element.uuid == uuid,
@@ -141,10 +145,9 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
             ..removeAt(index)
             ..insert(
               index,
-              element.copyWith(
-                category: event.category,
-                updatedAt: now,
-              ),
+              // updatedAt is the transaction's picked time, so recategorizing
+              // must leave it alone or the entry would jump to today.
+              element.copyWith(category: event.category),
             );
         }
 
@@ -330,46 +333,29 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   /// Fraction of the limit that raises the "approaching" alert.
   static const double _budgetWarnRatio = 0.8;
 
+  /// The master list narrowed by the active date filter and search query,
+  /// newest first by each entry's picked time ([IncomeExpense.occurredAt]).
   List<IncomeExpense> filterByDate() {
-    return data.reversed.where(
-      (element) {
-        if (!_matchesQuery(element)) {
-          return false;
-        }
-        final now = DateTime.now();
-        // print('Is same week ${isSameWeek(
-        //   now,
-        //   element.createdAt,
-        // )} now:$now, '
-        //     'element:${element.createdAt}');
-        if (dateFilter == DateFilter.all) {
-          return true;
-        } else if (dateFilter == DateFilter.year &&
-            element.createdAt.year == now.year) {
-          return true;
-        } else if (dateFilter == DateFilter.month &&
-            isSameMonth(
-              now,
-              element.createdAt,
-            )) {
-          return true;
-        } else if (dateFilter == DateFilter.week &&
-            isSameWeek(
-              now,
-              element.createdAt,
-            )) {
-          return true;
-        } else if (dateFilter == DateFilter.day &&
-            isSameDay(
-              now,
-              element.createdAt,
-            )) {
-          return true;
-        } else {
-          return false;
-        }
-      },
-    ).toList();
+    final now = DateTime.now();
+    // Start from newest-inserted so entries with an identical time keep their
+    // entry order; List.sort is not stable, so ties are broken by that index.
+    final ordered = data.reversed.toList();
+    final rank = {for (var i = 0; i < ordered.length; i++) ordered[i]: i};
+    return ordered.where((element) {
+      if (!_matchesQuery(element)) return false;
+      final at = element.occurredAt;
+      return switch (dateFilter) {
+        DateFilter.all => true,
+        DateFilter.year => at.year == now.year,
+        DateFilter.month => isSameMonth(now, at),
+        DateFilter.week => isSameWeek(now, at),
+        DateFilter.day => isSameDay(now, at),
+      };
+    }).toList()
+      ..sort((a, b) {
+        final byTime = b.occurredAt.compareTo(a.occurredAt);
+        return byTime != 0 ? byTime : rank[a]!.compareTo(rank[b]!);
+      });
   }
 
   /// Whether [element] matches the active [searchQuery]. An empty query matches
@@ -391,8 +377,8 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       element.amount.abs().toStringAsFixed(2),
       // Numeric date (locale-independent) plus a spelled-out form so month
       // names in the current language are searchable too.
-      DateFormat('yyyy-MM-dd').format(element.createdAt),
-      DateFormat.yMMMMd(locale).format(element.createdAt),
+      DateFormat('yyyy-MM-dd').format(element.occurredAt),
+      DateFormat.yMMMMd(locale).format(element.occurredAt),
     ].join(' ').toLowerCase();
     return haystack.contains(query);
   }

@@ -26,7 +26,7 @@ lib/
 ├── core/                 # shared infrastructure
 ├── home/                 # {application, domain, infrastructure, presentation}
 ├── onboarding/presentation/
-├── counter/              # ⚠ Very Good CLI scaffold — see Gotchas
+├── counter/              # transactions: list, filters, add dialog, categories, budgets (home tab)
 └── l10n/{application,arb}/
 ```
 
@@ -44,8 +44,9 @@ lib/
 - **Don't move the release APK's `--target-platform` into Gradle.** Dropping x86_64 saves ~30MB
   of a 91MB GitHub APK, but the bundle uploaded to Play must keep it or Chromebooks and x86
   devices can no longer install.
-- `lib/counter/` is the **default Very Good CLI counter scaffold** — dead code, not a real
-  feature. Safe to delete; don't model new features on it.
+- `lib/counter/` kept its Very Good CLI name but is the **core transactions feature**
+  (`CounterBloc` singleton holds every entry), not dead scaffold. Only `CounterCubit`'s
+  `increment`/`decrement` are scaffold leftovers.
 - OCR uses `flutter_tesseract_ocr`, which needs trained-data assets bundled — check `assets/`
   and platform setup before touching the scan flow.
 - CI (`.github/workflows/main.yaml`) enforces `very_good_analysis` + coverage. Test suite was
@@ -54,6 +55,10 @@ lib/
   Firebase init run before `runApp`; everything else is deferred and time-boxed via `_guard`.
   A blocking pre-`runApp` call strands the app on the splash screen (this bit the FCM
   `getToken()` call). See **Deeper notes → backup**.
+- **A transaction's date is `updatedAt` (via `IncomeExpense.occurredAt`), not `createdAt`.**
+  `updatedAt` holds the user-picked time; every filter, sort, calendar/chart bucket and budget
+  total keys off it. Don't bump it on non-time edits (e.g. recategorizing) — the entry would
+  jump to today.
 - **Auto-backup filenames are date-only and prune to 14.** Same-day writes overwrite; the
   Android durable copy goes to MediaStore `Download/Gapjyk/` via a Kotlin channel in
   `MainActivity.kt`. Don't switch to date+time names without fixing prune.

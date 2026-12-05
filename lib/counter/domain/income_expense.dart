@@ -81,6 +81,11 @@ class IncomeExpense extends Equatable {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// When the transaction happened: the user-picked time shown in the list,
+  /// stored as [updatedAt]. Every date filter, grouping and sort keys off this,
+  /// never [createdAt] (the moment the row was entered).
+  DateTime get occurredAt => updatedAt;
+
   @override
   List<Object?> get props => [uuid, updatedAt];
 

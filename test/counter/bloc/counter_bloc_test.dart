@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/cubit/budget_cubit.dart';
+import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 
 import '../../helpers/helpers.dart';
@@ -81,6 +83,88 @@ void main() {
       final updated = bloc.data.firstWhere((e) => e.uuid == created.uuid);
       expect(updated.updatedAt, equals(picked));
       expect(updated.createdAt, equals(created.createdAt));
+    });
+    test('date filters key off the picked time, not the entry time', () async {
+      final bloc = CounterBloc()..add(ChangeDateFilter(DateFilter.day));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      bloc
+        ..add(IncomeExpenseEvent(amount: -1, updatedAt: yesterday))
+        ..add(IncomeExpenseEvent(amount: -2));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // Both were entered today, but only the one dated today is "today".
+      expect(bloc.state.data.map((e) => e.amount), equals([-2]));
+
+      bloc.add(ChangeDateFilter(DateFilter.all));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(bloc.state.data, hasLength(2));
+    });
+
+    test('the list is ordered newest first by picked time', () async {
+      final bloc = CounterBloc()..add(ChangeDateFilter(DateFilter.all));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      bloc
+        ..add(IncomeExpenseEvent(amount: 1, updatedAt: DateTime(2020)))
+        ..add(IncomeExpenseEvent(amount: 2, updatedAt: DateTime(2019)))
+        ..add(IncomeExpenseEvent(amount: 3));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(bloc.state.data.map((e) => e.amount), equals([3, 1, 2]));
+    });
+
+    test('SelectUpdateCategory keeps the picked time', () async {
+      final bloc = CounterBloc();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final picked = DateTime(2021, 6, 7, 8, 9);
+      bloc.add(IncomeExpenseEvent(amount: -4, updatedAt: picked));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final entry = bloc.data.last;
+
+      final category = CounterCategory(
+        uuid: 'recategorized',
+        name: 'Other',
+        type: CategoryType.expense,
+        createdAt: DateTime(2021),
+        updatedAt: DateTime(2021),
+      );
+      bloc.add(SelectUpdateCategory(uuids: [entry.uuid], category: category));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final updated = bloc.data.firstWhere((e) => e.uuid == entry.uuid);
+      expect(updated.category?.uuid, equals('recategorized'));
+      expect(updated.updatedAt, equals(picked));
+    });
+
+    test('a backdated expense does not count toward this month', () async {
+      final bloc = CounterBloc();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final lastMonth = DateTime.now().subtract(const Duration(days: 40));
+      bloc.add(IncomeExpenseEvent(amount: -10, updatedAt: lastMonth));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final categoryUuid = bloc.data.last.category!.uuid;
+      expect(BudgetCubit.spentThisMonth(categoryUuid), equals(0));
+
+      bloc.add(IncomeExpenseEvent(amount: -3));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(BudgetCubit.spentThisMonth(categoryUuid), equals(3));
+    });
+  });
+
+  group('DateFilter.fromString', () {
+    test('round-trips every value by name', () {
+      for (final filter in DateFilter.values) {
+        expect(DateFilter.fromString(filter.name), equals(filter));
+      }
+    });
+
+    test('falls back to all for unknown or missing values', () {
+      expect(DateFilter.fromString(null), equals(DateFilter.all));
+      expect(DateFilter.fromString('bogus'), equals(DateFilter.all));
     });
   });
 }

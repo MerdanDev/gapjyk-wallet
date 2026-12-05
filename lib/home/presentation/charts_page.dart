@@ -75,12 +75,13 @@ class CandleChartPageState extends State<CandleChartPage> {
                     child: Text(context.l10n.noData),
                   );
                 }
-                final data = CounterBloc.instance.data
-                  ..sort(
-                    (a, b) => a.createdAt.compareTo(b.createdAt),
+                // Sort a copy: sorting the bloc's master list in place would
+                // reorder the source of truth every other screen reads.
+                final data = [...CounterBloc.instance.data]..sort(
+                    (a, b) => a.occurredAt.compareTo(b.occurredAt),
                   );
                 final date =
-                    data.isNotEmpty ? data.first.createdAt : DateTime.now();
+                    data.isNotEmpty ? data.first.occurredAt : DateTime.now();
                 final now = DateTime.now();
                 final itemCount = (now.year * 12 + now.month) -
                     (date.year * 12 + date.month) +
@@ -94,12 +95,12 @@ class CandleChartPageState extends State<CandleChartPage> {
                       .where(
                         (element) => isSameMonth(
                           pageDate,
-                          element.createdAt,
+                          element.occurredAt,
                         ),
                       )
                       .toList();
                   final filtered = data
-                      .where((e) => pageDate.compareTo(e.createdAt) == 1)
+                      .where((e) => pageDate.compareTo(e.occurredAt) == 1)
                       .map((e) => e.amount);
                   final amount = filtered.isNotEmpty
                       ? filtered.reduce((a, b) => a + b)
@@ -643,12 +644,12 @@ class _BalanceChartWidgetState extends State<BalanceChartWidget> {
     var day = widget.amount != null
         ? 1
         : widget.data.isNotEmpty
-            ? widget.data.first.createdAt.day
+            ? widget.data.first.occurredAt.day
             : 1;
     for (; day <= lastDay; day++) {
       for (var i = 0; i < widget.data.length; i++) {
         if (isSameDay(
-          widget.data[i].createdAt,
+          widget.data[i].occurredAt,
           DateTime(widget.date.year, widget.date.month, day),
         )) {
           current += widget.data[i].amount;

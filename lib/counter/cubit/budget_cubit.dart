@@ -96,7 +96,7 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
     for (final e in CounterBloc.instance.data) {
       if (e.category?.uuid == categoryUuid &&
           e.amount < 0 &&
-          isSameMonth(now, e.createdAt)) {
+          isSameMonth(now, e.occurredAt)) {
         total += e.amount.abs();
       }
     }
