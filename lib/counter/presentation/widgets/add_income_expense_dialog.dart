@@ -36,6 +36,13 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   final ReceiptScannerService _scanner = ReceiptScannerService();
   bool _scanning = false;
 
+  /// Shown under the amount when save is pressed without a usable amount.
+  String? _amountError;
+
+  void _clearAmountError(String _) {
+    if (_amountError != null) setState(() => _amountError = null);
+  }
+
   /// The transaction's editable time (stored as `updatedAt`). Defaults to now
   /// for a new entry, or the existing value when editing.
   late DateTime _when;
@@ -176,27 +183,32 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   void onSubmit(String value) {
     final description = descriptionController.text;
     final amount = parseAmount(mainController.text, secondaryController.text);
-    if (amount != null) {
-      if (widget.value != null) {
-        context.read<CounterBloc>().add(
-              UpdateIncomeExpenseEvent(
-                uuid: widget.value!.uuid,
-                amount: widget.isMinus ? amount * -1 : amount,
-                description: description.isNotEmpty ? description : null,
-                category: category,
-                updatedAt: _when,
-              ),
-            );
-      } else {
-        context.read<CounterBloc>().add(
-              IncomeExpenseEvent(
-                amount: widget.isMinus ? amount * -1 : amount,
-                description: description.isNotEmpty ? description : null,
-                category: category,
-                updatedAt: _when,
-              ),
-            );
-      }
+    // A missing or zero amount used to close the dialog without saving,
+    // silently dropping whatever else was entered.
+    if (amount == null || amount == 0) {
+      setState(() => _amountError = context.l10n.invalidAmount);
+      return;
+    }
+    if (widget.value != null) {
+      context.read<CounterBloc>().add(
+            UpdateIncomeExpenseEvent(
+              uuid: widget.value!.uuid,
+              amount: widget.isMinus ? amount * -1 : amount,
+              // Passed as-is: an emptied field clears the description.
+              description: description,
+              category: category,
+              updatedAt: _when,
+            ),
+          );
+    } else {
+      context.read<CounterBloc>().add(
+            IncomeExpenseEvent(
+              amount: widget.isMinus ? amount * -1 : amount,
+              description: description.isNotEmpty ? description : null,
+              category: category,
+              updatedAt: _when,
+            ),
+          );
     }
     Navigator.pop(context);
   }
@@ -293,8 +305,10 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                     ],
+                    onChanged: _clearAmountError,
                     decoration: InputDecoration(
                       hintText: '0',
+                      errorText: _amountError,
                       prefixIcon: widget.isMinus
                           ? const Icon(
                               Icons.remove,
@@ -334,6 +348,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                     ],
+                    onChanged: _clearAmountError,
                     decoration: InputDecoration(
                       hintText: '00',
                       focusedBorder: OutlineInputBorder(

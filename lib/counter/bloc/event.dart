@@ -37,6 +37,9 @@ class UpdateIncomeExpenseEvent extends CounterEvent {
 
   final String uuid;
   final double? amount;
+
+  /// The new description. `null` keeps the current one; an empty (or
+  /// whitespace-only) string clears it.
   final String? description;
   final CounterCategory? category;
 

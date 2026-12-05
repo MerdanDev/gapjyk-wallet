@@ -116,14 +116,21 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
           (element) => element.uuid == event.uuid,
         );
         final index = data.indexWhere((element) => element.uuid == event.uuid);
+        // Built directly rather than via copyWith, which can't set a field
+        // back to null — an emptied description must actually clear.
+        final description = event.description == null
+            ? element.description
+            : (event.description!.trim().isEmpty ? null : event.description);
         data
           ..removeAt(index)
           ..insert(
             index,
-            element.copyWith(
-              amount: event.amount,
-              category: event.category,
-              description: event.description,
+            IncomeExpense(
+              uuid: element.uuid,
+              amount: event.amount ?? element.amount,
+              category: event.category ?? element.category,
+              description: description,
+              createdAt: element.createdAt,
               // Edited "time" is updatedAt; createdAt is left untouched.
               updatedAt: event.updatedAt ?? now,
             ),

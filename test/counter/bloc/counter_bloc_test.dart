@@ -243,6 +243,34 @@ void main() {
     });
   });
 
+  group('UpdateIncomeExpenseEvent description', () {
+    Future<IncomeExpense> addWithDescription(CounterBloc bloc) async {
+      bloc.add(IncomeExpenseEvent(amount: -1, description: 'coffee'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return bloc.data.last;
+    }
+
+    test('an empty string clears it', () async {
+      final bloc = CounterBloc();
+      final entry = await addWithDescription(bloc);
+
+      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, description: ' '));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(bloc.data.last.description, isNull);
+    });
+
+    test('null keeps it', () async {
+      final bloc = CounterBloc();
+      final entry = await addWithDescription(bloc);
+
+      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, amount: -2));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(bloc.data.last.description, equals('coffee'));
+    });
+  });
+
   group('DateFilter.fromString', () {
     test('round-trips every value by name', () {
       for (final filter in DateFilter.values) {

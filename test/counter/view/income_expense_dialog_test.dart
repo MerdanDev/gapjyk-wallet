@@ -91,4 +91,53 @@ void main() {
 
     expect(CounterBloc().data.last.amount, equals(-12.5));
   });
+
+  testWidgets('saving without an amount shows an error and keeps the dialog',
+      (tester) async {
+    final before = CounterBloc().data.length;
+    await openDialog(tester, const IncomeExpenseDialog(isMinus: true));
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    // Regression: this used to close the dialog without saving or saying why.
+    expect(find.text('Enter a valid amount'), findsOneWidget);
+    expect(find.byType(IncomeExpenseDialog), findsOneWidget);
+    expect(CounterBloc().data, hasLength(before));
+  });
+
+  testWidgets('a zero amount is rejected too', (tester) async {
+    await openDialog(tester, const IncomeExpenseDialog(isMinus: true));
+
+    await tester.enterText(find.byWidget(amountField(tester, '0')), '0');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter a valid amount'), findsOneWidget);
+  });
+
+  testWidgets('emptying the description on edit clears it', (tester) async {
+    final entry = await tester.runAsync(() async {
+      final bloc = CounterBloc()
+        ..add(IncomeExpenseEvent(amount: -3, description: 'coffee'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return bloc.data.last;
+    });
+    await openDialog(tester, IncomeExpenseDialog(isMinus: true, value: entry));
+
+    await tester.enterText(
+      find.byWidgetPredicate(
+        (w) => w is TextField && w.decoration?.hintText == 'Description',
+      ),
+      '',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+
+    final saved = CounterBloc().data.firstWhere((e) => e.uuid == entry!.uuid);
+    expect(saved.description, isNull);
+  });
 }
