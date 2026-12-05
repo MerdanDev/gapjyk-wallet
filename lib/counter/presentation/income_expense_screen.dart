@@ -41,7 +41,9 @@ class _IncomeExpenseScreenState extends State<IncomeExpenseScreen> {
         builder: (context, state) {
           final data = CounterBloc.instance.data
               .where(
-                (e) => e.category == widget.category,
+                // By uuid: the category may have been edited since this
+                // screen was opened, so full equality would miss its entries.
+                (e) => e.category?.uuid == widget.category.uuid,
               )
               .toList();
           return ListView.builder(

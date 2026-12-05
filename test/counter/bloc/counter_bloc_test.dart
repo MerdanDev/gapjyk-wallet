@@ -3,6 +3,7 @@ import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
+import 'package:wallet/counter/domain/income_expense.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -152,6 +153,93 @@ void main() {
       bloc.add(IncomeExpenseEvent(amount: -3));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(BudgetCubit.spentThisMonth(categoryUuid), equals(3));
+    });
+  });
+
+  // Regression: entries compared equal on uuid + updatedAt alone, so an edit
+  // that kept the time produced a state equal to the previous one and Bloc
+  // dropped it. The master list changed but the UI never saw it. These assert
+  // on bloc.state (what widgets render), not bloc.data.
+  group('edits that keep the picked time still reach the UI', () {
+    final picked = DateTime(2022, 5, 6, 7, 8);
+
+    Future<IncomeExpense> addEntry(CounterBloc bloc) async {
+      bloc
+        ..add(ChangeDateFilter(DateFilter.all))
+        ..add(IncomeExpenseEvent(amount: -10, updatedAt: picked));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return bloc.data.last;
+    }
+
+    IncomeExpense inState(CounterBloc bloc, String uuid) =>
+        bloc.state.data.firstWhere((e) => e.uuid == uuid);
+
+    test('changing the amount', () async {
+      final bloc = CounterBloc();
+      final entry = await addEntry(bloc);
+
+      bloc.add(
+        UpdateIncomeExpenseEvent(
+          uuid: entry.uuid,
+          amount: -99,
+          updatedAt: picked,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(inState(bloc, entry.uuid).amount, equals(-99));
+    });
+
+    test('changing the description', () async {
+      final bloc = CounterBloc();
+      final entry = await addEntry(bloc);
+
+      bloc.add(
+        UpdateIncomeExpenseEvent(
+          uuid: entry.uuid,
+          description: 'coffee',
+          updatedAt: picked,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(inState(bloc, entry.uuid).description, equals('coffee'));
+    });
+
+    test('recategorizing', () async {
+      final bloc = CounterBloc();
+      final entry = await addEntry(bloc);
+
+      final category = CounterCategory(
+        uuid: 'moved-here',
+        name: 'Moved',
+        type: CategoryType.expense,
+        createdAt: DateTime(2022),
+        updatedAt: DateTime(2022),
+      );
+      bloc.add(SelectUpdateCategory(uuids: [entry.uuid], category: category));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(inState(bloc, entry.uuid).category?.uuid, equals('moved-here'));
+    });
+
+    test('renaming the category the entry uses', () async {
+      final bloc = CounterBloc();
+      final entry = await addEntry(bloc);
+
+      // Dispatched directly rather than through CounterCategoryCubit so the
+      // shared category singleton is left untouched for other tests.
+      bloc.add(
+        CategoryUpdate(
+          category: entry.category!.copyWith(
+            name: 'Renamed',
+            updatedAt: DateTime.now(),
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(inState(bloc, entry.uuid).category?.name, equals('Renamed'));
     });
   });
 

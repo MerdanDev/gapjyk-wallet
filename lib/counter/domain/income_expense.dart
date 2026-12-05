@@ -86,8 +86,13 @@ class IncomeExpense extends Equatable {
   /// never [createdAt] (the moment the row was entered).
   DateTime get occurredAt => updatedAt;
 
+  /// Every field takes part in equality. CounterState compares its list by
+  /// element equality and Bloc drops a state equal to the current one, so a
+  /// narrower set (it used to be uuid + updatedAt) silently swallowed edits to
+  /// amount, description or category whenever the time was unchanged.
   @override
-  List<Object?> get props => [uuid, updatedAt];
+  List<Object?> get props =>
+      [uuid, amount, description, category, createdAt, updatedAt];
 
   //<editor-fold desc="Data Methods">
   @override
