@@ -113,10 +113,11 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     on<UpdateIncomeExpenseEvent>(
       (event, emit) {
         final now = DateTime.now();
-        final element = data.firstWhere(
-          (element) => element.uuid == event.uuid,
-        );
         final index = data.indexWhere((element) => element.uuid == event.uuid);
+        // Gone already (e.g. deleted while its edit dialog was open): nothing
+        // to update. firstWhere used to throw here.
+        if (index == -1) return;
+        final element = data[index];
         // Built directly rather than via copyWith, which can't set a field
         // back to null — an emptied description must actually clear.
         final description = event.description == null
@@ -149,10 +150,10 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       (event, emit) {
         _withBudgetCheck(event.category, () {
           for (final uuid in event.uuids) {
-            final element = data.firstWhere(
-              (element) => element.uuid == uuid,
-            );
             final index = data.indexWhere((element) => element.uuid == uuid);
+            // Skip entries deleted since they were selected.
+            if (index == -1) continue;
+            final element = data[index];
             data
               ..removeAt(index)
               ..insert(
@@ -390,8 +391,9 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     // entry order; List.sort is not stable, so ties are broken by that index.
     final ordered = data.reversed.toList();
     final rank = {for (var i = 0; i < ordered.length; i++) ordered[i]: i};
+    final matchesQuery = _queryMatcher();
     return ordered.where((element) {
-      if (!_matchesQuery(element)) return false;
+      if (!matchesQuery(element)) return false;
       final at = element.occurredAt;
       return switch (dateFilter) {
         DateFilter.all => true,
@@ -407,29 +409,36 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       });
   }
 
-  /// Whether [element] matches the active [searchQuery]. An empty query matches
-  /// everything. The match is case-insensitive and substring-based against the
-  /// entry's description, category name, amount and date, so a single query
-  /// like "coffee", "food", "12.50" or "2026-07" narrows the list the same way.
-  bool _matchesQuery(IncomeExpense element) {
+  /// A test for whether an entry matches the active [searchQuery]. An empty
+  /// query matches everything. The match is case-insensitive and
+  /// substring-based against the entry's description, category name, amount
+  /// and date, so a single query like "coffee", "food", "12.50" or "2026-07"
+  /// narrows the list the same way.
+  ///
+  /// The query and date formatters are prepared once per filter pass rather
+  /// than per entry, since this runs over every entry on each keystroke.
+  bool Function(IncomeExpense) _queryMatcher() {
     final query = searchQuery.trim().toLowerCase();
-    if (query.isEmpty) {
-      return true;
-    }
+    if (query.isEmpty) return (_) => true;
+
     final locale = LocalizationCubit.instance.state.languageCode;
-    final haystack = [
-      element.description ?? '',
-      element.category?.name ?? '',
-      // Both the signed and unsigned amount so "12.5" matches an expense
-      // stored as -12.5.
-      element.amount.toStringAsFixed(2),
-      element.amount.abs().toStringAsFixed(2),
-      // Numeric date (locale-independent) plus a spelled-out form so month
-      // names in the current language are searchable too.
-      DateFormat('yyyy-MM-dd').format(element.occurredAt),
-      DateFormat.yMMMMd(locale).format(element.occurredAt),
-    ].join(' ').toLowerCase();
-    return haystack.contains(query);
+    final numeric = DateFormat('yyyy-MM-dd');
+    final spelled = DateFormat.yMMMMd(locale);
+    return (element) {
+      final haystack = [
+        element.description ?? '',
+        element.category?.name ?? '',
+        // Both the signed and unsigned amount so "12.5" matches an expense
+        // stored as -12.5.
+        element.amount.toStringAsFixed(2),
+        element.amount.abs().toStringAsFixed(2),
+        // Numeric date (locale-independent) plus a spelled-out form so month
+        // names in the current language are searchable too.
+        numeric.format(element.occurredAt),
+        spelled.format(element.occurredAt),
+      ].join(' ').toLowerCase();
+      return haystack.contains(query);
+    };
   }
 }
 

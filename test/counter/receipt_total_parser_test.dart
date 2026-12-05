@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:wallet/counter/infrastructure/receipt_scanner_service.dart';
 
 void main() {
@@ -70,6 +71,67 @@ void main() {
     test('treats a lone comma without 2 decimals as thousands separator', () {
       final lines = ['Total 1,234'];
       expect(parseTotalFromLines(lines), 1234);
+    });
+
+    // Regression cases: each of these used to return the wrong figure.
+    test('skips a VAT line below the total ("Сумма НДС" contains "сумма")', () {
+      final lines = ['ИТОГО 120,00', 'Сумма НДС 15% 15,65'];
+      expect(parseTotalFromLines(lines), 120.00);
+    });
+
+    test('skips a subtotal line below the total', () {
+      final lines = ['TOTAL 55.00', 'SUBTOTAL 50.00'];
+      expect(parseTotalFromLines(lines), 55.00);
+    });
+
+    test('fallback ignores receipt numbers and phone numbers', () {
+      final lines = [
+        'Чек № 123456789',
+        'Тел 993 12 345678',
+        'Хлеб 3,50',
+        'Молоко 12,40',
+      ];
+      expect(parseTotalFromLines(lines), 12.40);
+    });
+
+    test('fallback ignores dates and times', () {
+      final lines = ['16.05.2026 14:06', 'Хлеб 3,50'];
+      expect(parseTotalFromLines(lines), 3.50);
+    });
+
+    test('fallback does not join a quantity and a price', () {
+      // "2 500" used to read as 2500.
+      final lines = ['Rice 2 500.00', 'Tea 30.00'];
+      expect(parseTotalFromLines(lines), 500.00);
+    });
+
+    test('fallback returns null when no amount has cents', () {
+      final lines = ['Касса 3', 'Чек 1234'];
+      expect(parseTotalFromLines(lines), isNull);
+    });
+  });
+
+  group('prepareForOcr', () {
+    test('caps the longest side, keeping the aspect ratio', () {
+      final wide = prepareForOcr(img.Image(width: 4000, height: 1000));
+      expect((wide.width, wide.height), (2000, 500));
+
+      final tall = prepareForOcr(img.Image(width: 1000, height: 3000));
+      expect(tall.height, 2000);
+      expect(tall.width, closeTo(667, 1));
+    });
+
+    test('leaves a small image at its size', () {
+      final small = prepareForOcr(img.Image(width: 800, height: 600));
+      expect((small.width, small.height), (800, 600));
+    });
+
+    test('applies the EXIF rotation', () {
+      // Orientation 6: stored sideways, displayed rotated 90° clockwise.
+      final sideways = img.Image(width: 100, height: 50)
+        ..exif.imageIfd.orientation = 6;
+      final upright = prepareForOcr(sideways);
+      expect((upright.width, upright.height), (50, 100));
     });
   });
 }

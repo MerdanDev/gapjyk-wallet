@@ -102,7 +102,16 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
     emit(update);
   }
 
+  /// Whether [uuid] is one of the per-type "Other" fallbacks, which entries
+  /// fall back to and which therefore can't be deleted.
+  static bool isFallback(String uuid) =>
+      uuid == kDefaultExpenseCategoryUuid || uuid == kDefaultIncomeCategoryUuid;
+
   void deleteCategory({required String uuid}) {
+    // Deleting a fallback "Other" category was a no-op in effect (its entries
+    // were reassigned to a fresh copy of it, and it was re-added next launch)
+    // but silently dropped its budget.
+    if (isFallback(uuid)) return;
     final update = [...state]..removeWhere((element) => element.uuid == uuid);
     CounterRepository.setCounterCategoryList(update);
     CounterBloc.instance.add(CategoryDelete(uuid: uuid));

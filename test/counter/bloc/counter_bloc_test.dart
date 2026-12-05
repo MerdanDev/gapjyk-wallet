@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
@@ -376,6 +377,83 @@ void main() {
 
     final restored = bloc.data.firstWhere((e) => e.uuid == 'orphan');
     expect(restored.category?.uuid, equals(kDefaultExpenseCategoryUuid));
+  });
+
+  group('search', () {
+    Future<CounterBloc> seeded() async {
+      final bloc = CounterBloc()
+        ..add(ChangeDateFilter(DateFilter.all))
+        ..add(
+          IncomeExpenseEvent(
+            amount: -12.5,
+            description: 'Morning coffee',
+            updatedAt: DateTime(2026, 7, 3),
+          ),
+        )
+        ..add(
+          IncomeExpenseEvent(
+            amount: 300,
+            description: 'Salary',
+            updatedAt: DateTime(2026, 8, 2),
+          ),
+        );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return bloc;
+    }
+
+    Future<List<String?>> search(CounterBloc bloc, String query) async {
+      bloc.add(ChangeSearchQuery(query));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return bloc.state.data.map((e) => e.description).toList();
+    }
+
+    // In the app, the localization delegates load intl's date data; a plain
+    // unit test has to do it for the spelled-out date the search matches.
+    setUpAll(() => initializeDateFormatting('en'));
+
+    // The query lives on the shared bloc singleton, so clear it — and wait
+    // for that to land — before the next test.
+    tearDown(() async {
+      CounterBloc().add(ChangeSearchQuery(''));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    });
+
+    test('matches description, amount and date', () async {
+      final bloc = await seeded();
+
+      expect(await search(bloc, 'COFFEE'), ['Morning coffee']);
+      expect(await search(bloc, '12.50'), ['Morning coffee']);
+      expect(await search(bloc, '2026-08'), ['Salary']);
+      expect(await search(bloc, 'July'), ['Morning coffee']);
+    });
+
+    test('an empty query matches everything', () async {
+      final bloc = await seeded();
+      expect(await search(bloc, '  '), hasLength(2));
+    });
+  });
+
+  test('updating an entry that no longer exists is a no-op', () async {
+    final bloc = CounterBloc();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final before = bloc.state;
+
+    // E.g. an edit dialog left open while the entry was deleted elsewhere.
+    // firstWhere used to throw inside the handler.
+    bloc
+      ..add(UpdateIncomeExpenseEvent(uuid: 'gone', amount: -1))
+      ..add(
+        SelectUpdateCategory(
+          uuids: const ['gone'],
+          category: defaultCategoryFor(
+            CategoryType.expense,
+            const <CounterCategory>[],
+          ),
+        ),
+      );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(bloc.state.data, equals(before.data));
   });
 
   group('DateFilter.fromString', () {

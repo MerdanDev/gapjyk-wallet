@@ -18,7 +18,9 @@ class IncomeExpense extends Equatable {
         : null;
     return IncomeExpense(
       uuid: map['uuid'] as String,
-      amount: map['amount'] as double,
+      // num, not double: a whole amount written by hand (or by any encoder
+      // that drops ".0") decodes as an int and would fail an `as double`.
+      amount: (map['amount'] as num).toDouble(),
       // `title` was removed; fold any legacy value into the description so no
       // user-entered text is lost when older data is read.
       description: _foldTitle(
