@@ -64,6 +64,11 @@ class _CategoryScreenState extends State<CategoryScreen> {
             itemBuilder: (context, index) {
               final category = state[index];
               return Dismissible(
+                // The "Other" fallbacks can't be deleted (see
+                // CounterCategoryCubit.isFallback), so they don't swipe.
+                direction: CounterCategoryCubit.isFallback(category.uuid)
+                    ? DismissDirection.none
+                    : DismissDirection.horizontal,
                 key: Key(category.uuid),
                 background: ColoredBox(
                   color: Colors.red.withValues(alpha: 0.4),

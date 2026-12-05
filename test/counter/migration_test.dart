@@ -105,4 +105,16 @@ void main() {
       expect(e.description, 'Algy desc');
     });
   });
+
+  test('fromMap accepts a whole amount stored as an int', () {
+    // A hand-edited or differently encoded store can hold `5` rather than
+    // `5.0`; `as double` used to throw for it.
+    final e = IncomeExpense.fromMap(const {
+      'uuid': 'u',
+      'amount': 5,
+      'createdAt': '2024-01-01T00:00:00.000',
+      'updatedAt': '2024-01-01T00:00:00.000',
+    });
+    expect(e.amount, 5.0);
+  });
 }
