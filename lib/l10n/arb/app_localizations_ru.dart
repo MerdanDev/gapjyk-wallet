@@ -805,4 +805,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String budgetAlertWarnBody(String category, String spent, String limit) {
     return 'Вы израсходовали $spent из бюджета «$category» в размере $limit.';
   }
+
+  @override
+  String get invalidAmount => 'Введите корректную сумму';
+
+  @override
+  String get reminderInPast => 'Выберите время в будущем';
+
+  @override
+  String restoreSkippedRows(int count) {
+    return 'Восстановлено, но пропущено нечитаемых строк: $count.';
+  }
 }

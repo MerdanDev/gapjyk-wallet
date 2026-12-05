@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/domain/amount_input.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/receipt_scanner_service.dart';
@@ -34,6 +35,13 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   final categoryTextController = TextEditingController();
   final ReceiptScannerService _scanner = ReceiptScannerService();
   bool _scanning = false;
+
+  /// Shown under the amount when save is pressed without a usable amount.
+  String? _amountError;
+
+  void _clearAmountError(String _) {
+    if (_amountError != null) setState(() => _amountError = null);
+  }
 
   /// The transaction's editable time (stored as `updatedAt`). Defaults to now
   /// for a new entry, or the existing value when editing.
@@ -152,9 +160,9 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
       if (!mounted || result == null) return;
       setState(() {
         if (result.amount != null) {
-          final parts = result.amount!.toStringAsFixed(2).split('.');
-          mainController.text = parts.first;
-          secondaryController.text = parts.last;
+          final (whole, fraction) = splitAmount(result.amount!);
+          mainController.text = whole;
+          secondaryController.text = fraction;
         }
         final existing = descriptionController.text.trim();
         descriptionController.text = existing.isEmpty
@@ -173,32 +181,34 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   }
 
   void onSubmit(String value) {
-    final main = mainController.text;
-    final secondary = secondaryController.text;
     final description = descriptionController.text;
-    if (main.isNotEmpty || secondary.isNotEmpty) {
-      final amount = (main.isNotEmpty ? int.parse(main) : 0) +
-          (secondary.isNotEmpty ? int.parse(secondary) : 0) * 0.01;
-      if (widget.value != null) {
-        context.read<CounterBloc>().add(
-              UpdateIncomeExpenseEvent(
-                uuid: widget.value!.uuid,
-                amount: widget.isMinus ? amount * -1 : amount,
-                description: description.isNotEmpty ? description : null,
-                category: category,
-                updatedAt: _when,
-              ),
-            );
-      } else {
-        context.read<CounterBloc>().add(
-              IncomeExpenseEvent(
-                amount: widget.isMinus ? amount * -1 : amount,
-                description: description.isNotEmpty ? description : null,
-                category: category,
-                updatedAt: _when,
-              ),
-            );
-      }
+    final amount = parseAmount(mainController.text, secondaryController.text);
+    // A missing or zero amount used to close the dialog without saving,
+    // silently dropping whatever else was entered.
+    if (amount == null || amount == 0) {
+      setState(() => _amountError = context.l10n.invalidAmount);
+      return;
+    }
+    if (widget.value != null) {
+      context.read<CounterBloc>().add(
+            UpdateIncomeExpenseEvent(
+              uuid: widget.value!.uuid,
+              amount: widget.isMinus ? amount * -1 : amount,
+              // Passed as-is: an emptied field clears the description.
+              description: description,
+              category: category,
+              updatedAt: _when,
+            ),
+          );
+    } else {
+      context.read<CounterBloc>().add(
+            IncomeExpenseEvent(
+              amount: widget.isMinus ? amount * -1 : amount,
+              description: description.isNotEmpty ? description : null,
+              category: category,
+              updatedAt: _when,
+            ),
+          );
     }
     Navigator.pop(context);
   }
@@ -206,11 +216,16 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   @override
   void initState() {
     if (widget.value != null) {
-      final stringDouble = widget.value!.amount.toString();
-      final parts = stringDouble.replaceAll('-', '').split('.');
-      mainController.text = parts.first;
-      secondaryController.text = parts.last;
-      category = widget.value?.category;
+      final (whole, fraction) = splitAmount(widget.value!.amount);
+      mainController.text = whole;
+      secondaryController.text = fraction;
+      // Prefer the live category with the same uuid: the dropdown matches its
+      // selection by equality, and the entry's embedded copy may be stale.
+      final embedded = widget.value?.category;
+      category = CounterCategoryCubit.instance.state
+              .where((c) => c.uuid == embedded?.uuid)
+              .firstOrNull ??
+          embedded;
       categoryTextController.text = category?.name ?? '';
     }
     if (widget.value?.description != null) {
@@ -290,8 +305,10 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                     ],
+                    onChanged: _clearAmountError,
                     decoration: InputDecoration(
                       hintText: '0',
+                      errorText: _amountError,
                       prefixIcon: widget.isMinus
                           ? const Icon(
                               Icons.remove,
@@ -331,6 +348,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                     inputFormatters: [
                       FilteringTextInputFormatter.digitsOnly,
                     ],
+                    onChanged: _clearAmountError,
                     decoration: InputDecoration(
                       hintText: '00',
                       focusedBorder: OutlineInputBorder(

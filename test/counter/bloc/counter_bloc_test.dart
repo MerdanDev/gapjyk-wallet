@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/cubit/budget_cubit.dart';
+import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
+import 'package:wallet/counter/domain/default_categories.dart';
+import 'package:wallet/counter/domain/income_expense.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -81,6 +85,309 @@ void main() {
       final updated = bloc.data.firstWhere((e) => e.uuid == created.uuid);
       expect(updated.updatedAt, equals(picked));
       expect(updated.createdAt, equals(created.createdAt));
+    });
+    test('date filters key off the picked time, not the entry time', () async {
+      final bloc = CounterBloc()..add(ChangeDateFilter(DateFilter.day));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      bloc
+        ..add(IncomeExpenseEvent(amount: -1, updatedAt: yesterday))
+        ..add(IncomeExpenseEvent(amount: -2));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // Both were entered today, but only the one dated today is "today".
+      expect(bloc.state.data.map((e) => e.amount), equals([-2]));
+
+      bloc.add(ChangeDateFilter(DateFilter.all));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(bloc.state.data, hasLength(2));
+    });
+
+    test('the list is ordered newest first by picked time', () async {
+      final bloc = CounterBloc()..add(ChangeDateFilter(DateFilter.all));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      bloc
+        ..add(IncomeExpenseEvent(amount: 1, updatedAt: DateTime(2020)))
+        ..add(IncomeExpenseEvent(amount: 2, updatedAt: DateTime(2019)))
+        ..add(IncomeExpenseEvent(amount: 3));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(bloc.state.data.map((e) => e.amount), equals([3, 1, 2]));
+    });
+
+    test('SelectUpdateCategory keeps the picked time', () async {
+      final bloc = CounterBloc();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final picked = DateTime(2021, 6, 7, 8, 9);
+      bloc.add(IncomeExpenseEvent(amount: -4, updatedAt: picked));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final entry = bloc.data.last;
+
+      final category = CounterCategory(
+        uuid: 'recategorized',
+        name: 'Other',
+        type: CategoryType.expense,
+        createdAt: DateTime(2021),
+        updatedAt: DateTime(2021),
+      );
+      bloc.add(SelectUpdateCategory(uuids: [entry.uuid], category: category));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final updated = bloc.data.firstWhere((e) => e.uuid == entry.uuid);
+      expect(updated.category?.uuid, equals('recategorized'));
+      expect(updated.updatedAt, equals(picked));
+    });
+
+    test('a backdated expense does not count toward this month', () async {
+      final bloc = CounterBloc();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      final lastMonth = DateTime.now().subtract(const Duration(days: 40));
+      bloc.add(IncomeExpenseEvent(amount: -10, updatedAt: lastMonth));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final categoryUuid = bloc.data.last.category!.uuid;
+      expect(BudgetCubit.spentThisMonth(categoryUuid), equals(0));
+
+      bloc.add(IncomeExpenseEvent(amount: -3));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(BudgetCubit.spentThisMonth(categoryUuid), equals(3));
+    });
+  });
+
+  // Regression: entries compared equal on uuid + updatedAt alone, so an edit
+  // that kept the time produced a state equal to the previous one and Bloc
+  // dropped it. The master list changed but the UI never saw it. These assert
+  // on bloc.state (what widgets render), not bloc.data.
+  group('edits that keep the picked time still reach the UI', () {
+    final picked = DateTime(2022, 5, 6, 7, 8);
+
+    Future<IncomeExpense> addEntry(CounterBloc bloc) async {
+      bloc
+        ..add(ChangeDateFilter(DateFilter.all))
+        ..add(IncomeExpenseEvent(amount: -10, updatedAt: picked));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return bloc.data.last;
+    }
+
+    IncomeExpense inState(CounterBloc bloc, String uuid) =>
+        bloc.state.data.firstWhere((e) => e.uuid == uuid);
+
+    test('changing the amount', () async {
+      final bloc = CounterBloc();
+      final entry = await addEntry(bloc);
+
+      bloc.add(
+        UpdateIncomeExpenseEvent(
+          uuid: entry.uuid,
+          amount: -99,
+          updatedAt: picked,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(inState(bloc, entry.uuid).amount, equals(-99));
+    });
+
+    test('changing the description', () async {
+      final bloc = CounterBloc();
+      final entry = await addEntry(bloc);
+
+      bloc.add(
+        UpdateIncomeExpenseEvent(
+          uuid: entry.uuid,
+          description: 'coffee',
+          updatedAt: picked,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(inState(bloc, entry.uuid).description, equals('coffee'));
+    });
+
+    test('recategorizing', () async {
+      final bloc = CounterBloc();
+      final entry = await addEntry(bloc);
+
+      final category = CounterCategory(
+        uuid: 'moved-here',
+        name: 'Moved',
+        type: CategoryType.expense,
+        createdAt: DateTime(2022),
+        updatedAt: DateTime(2022),
+      );
+      bloc.add(SelectUpdateCategory(uuids: [entry.uuid], category: category));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(inState(bloc, entry.uuid).category?.uuid, equals('moved-here'));
+    });
+
+    test('renaming the category the entry uses', () async {
+      final bloc = CounterBloc();
+      final entry = await addEntry(bloc);
+
+      // Dispatched directly rather than through CounterCategoryCubit so the
+      // shared category singleton is left untouched for other tests.
+      bloc.add(
+        CategoryUpdate(
+          category: entry.category!.copyWith(
+            name: 'Renamed',
+            updatedAt: DateTime.now(),
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(inState(bloc, entry.uuid).category?.name, equals('Renamed'));
+    });
+  });
+
+  group('UpdateIncomeExpenseEvent description', () {
+    Future<IncomeExpense> addWithDescription(CounterBloc bloc) async {
+      bloc.add(IncomeExpenseEvent(amount: -1, description: 'coffee'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return bloc.data.last;
+    }
+
+    test('an empty string clears it', () async {
+      final bloc = CounterBloc();
+      final entry = await addWithDescription(bloc);
+
+      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, description: ' '));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(bloc.data.last.description, isNull);
+    });
+
+    test('null keeps it', () async {
+      final bloc = CounterBloc();
+      final entry = await addWithDescription(bloc);
+
+      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, amount: -2));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(bloc.data.last.description, equals('coffee'));
+    });
+  });
+
+  // Regression: only adding an entry checked budget thresholds, so pushing a
+  // category over its limit by editing or recategorizing never alerted.
+  group('budget alerts on edits', () {
+    final alerts = <(String, double, double)>[];
+    const categoryUuid = kDefaultExpenseCategoryUuid;
+
+    setUp(() {
+      alerts.clear();
+      CounterBloc.budgetNotifier = ({
+        required category,
+        required spentBefore,
+        required spentAfter,
+      }) async {
+        alerts.add((category.uuid, spentBefore, spentAfter));
+      };
+      BudgetCubit.instance.setBudget(categoryUuid: categoryUuid, limit: 100);
+    });
+
+    tearDown(() {
+      CounterBloc.budgetNotifier = maybeNotifyBudgetThreshold;
+      BudgetCubit.instance.removeBudget(categoryUuid);
+    });
+
+    test('raising an amount reports the change in spend', () async {
+      final bloc = CounterBloc()..add(IncomeExpenseEvent(amount: -50));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final entry = bloc.data.last;
+      expect(entry.category?.uuid, equals(categoryUuid));
+      alerts.clear();
+
+      bloc.add(
+        UpdateIncomeExpenseEvent(
+          uuid: entry.uuid,
+          amount: -90,
+          updatedAt: entry.updatedAt,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(alerts, equals([(categoryUuid, 50.0, 90.0)]));
+    });
+
+    test('moving an expense into the category reports it', () async {
+      final elsewhere = CounterCategory(
+        uuid: 'elsewhere',
+        name: 'Elsewhere',
+        type: CategoryType.expense,
+        createdAt: DateTime(2024),
+        updatedAt: DateTime(2024),
+      );
+      final bloc = CounterBloc()
+        ..add(IncomeExpenseEvent(amount: -90, category: elsewhere));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final entry = bloc.data.last;
+      alerts.clear();
+
+      bloc.add(
+        SelectUpdateCategory(
+          uuids: [entry.uuid],
+          category: defaultCategoryFor(
+            CategoryType.expense,
+            const <CounterCategory>[],
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(alerts, equals([(categoryUuid, 0.0, 90.0)]));
+    });
+
+    test('lowering an amount does not alert', () async {
+      final bloc = CounterBloc()..add(IncomeExpenseEvent(amount: -90));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final entry = bloc.data.last;
+      alerts.clear();
+
+      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, amount: -10));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(alerts, isEmpty);
+    });
+  });
+
+  test('a restored entry without a category gets the fallback', () async {
+    final bloc = CounterBloc();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    // E.g. a hand-edited backup row whose category isn't on its sheet.
+    bloc.add(
+      RestoreBackUp(
+        list: [
+          IncomeExpense(
+            uuid: 'orphan',
+            amount: -4,
+            createdAt: DateTime(2024),
+            updatedAt: DateTime(2024),
+          ),
+        ],
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    final restored = bloc.data.firstWhere((e) => e.uuid == 'orphan');
+    expect(restored.category?.uuid, equals(kDefaultExpenseCategoryUuid));
+  });
+
+  group('DateFilter.fromString', () {
+    test('round-trips every value by name', () {
+      for (final filter in DateFilter.values) {
+        expect(DateFilter.fromString(filter.name), equals(filter));
+      }
+    });
+
+    test('falls back to all for unknown or missing values', () {
+      expect(DateFilter.fromString(null), equals(DateFilter.all));
+      expect(DateFilter.fromString('bogus'), equals(DateFilter.all));
     });
   });
 }

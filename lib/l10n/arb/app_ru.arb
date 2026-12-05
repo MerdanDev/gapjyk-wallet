@@ -287,5 +287,8 @@
   "budgetAlertOverTitle": "Бюджет «{category}» исчерпан",
   "budgetAlertOverBody": "Вы достигли бюджета «{category}» в размере {limit}.",
   "budgetAlertWarnTitle": "Предупреждение по бюджету «{category}»",
-  "budgetAlertWarnBody": "Вы израсходовали {spent} из бюджета «{category}» в размере {limit}."
+  "budgetAlertWarnBody": "Вы израсходовали {spent} из бюджета «{category}» в размере {limit}.",
+  "invalidAmount": "Введите корректную сумму",
+  "reminderInPast": "Выберите время в будущем",
+  "restoreSkippedRows": "Восстановлено, но пропущено нечитаемых строк: {count}."
 }

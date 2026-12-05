@@ -58,8 +58,12 @@ class CounterCategory extends Equatable {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Every field takes part in equality, so a renamed or recoloured category
+  /// makes the transactions embedding it compare unequal and the UI rebuilds.
+  /// To match "the same category" across edits, compare [uuid] instead.
   @override
-  List<Object?> get props => [uuid, updatedAt];
+  List<Object?> get props =>
+      [uuid, name, type, colorCode, iconCode, createdAt, updatedAt];
 
   //<editor-fold desc="Data Methods">
   @override

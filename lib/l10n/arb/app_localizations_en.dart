@@ -801,4 +801,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String budgetAlertWarnBody(String category, String spent, String limit) {
     return 'You\'ve used $spent of your $limit $category budget.';
   }
+
+  @override
+  String get invalidAmount => 'Enter a valid amount';
+
+  @override
+  String get reminderInPast => 'Pick a time in the future';
+
+  @override
+  String restoreSkippedRows(int count) {
+    return 'Restored, but $count unreadable rows were skipped.';
+  }
 }

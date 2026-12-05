@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
@@ -147,7 +148,115 @@ void main() {
     });
   });
 
+  // A hand-edited or re-saved workbook: one bad row used to abort the whole
+  // restore (a blank date threw) or restore garbage (a blank amount became 0).
+  group('decodeBackup (hand-edited workbook)', () {
+    /// A workbook with only a Transactions sheet holding [rows] under our
+    /// header: uuid, amount, description, categoryUuid, createdAt, updatedAt.
+    List<int> workbook(List<List<CellValue?>> rows) {
+      final excel = Excel.createExcel();
+      final sheet = excel['Transactions']
+        ..appendRow(
+          [
+            'uuid',
+            'amount',
+            'description',
+            'categoryUuid',
+            'createdAt',
+            'updatedAt',
+          ].map(TextCellValue.new).toList(),
+        );
+      rows.forEach(sheet.appendRow);
+      excel.delete('Sheet1');
+      return excel.encode()!;
+    }
+
+    /// One Transactions row; omitted cells are left blank.
+    List<CellValue?> row(
+      String uuid, {
+      double? amount,
+      CellValue? createdAt,
+      CellValue? updatedAt,
+    }) =>
+        [
+          TextCellValue(uuid),
+          if (amount == null) null else DoubleCellValue(amount),
+          null,
+          null,
+          createdAt,
+          updatedAt,
+        ];
+
+    const iso = '2024-05-16T14:06:52.000';
+    final isoCell = TextCellValue(iso);
+
+    test('a row without any date is skipped and counted; the rest restore', () {
+      final restored = decodeBackup(
+        workbook([
+          row('ok', amount: -5, createdAt: isoCell, updatedAt: isoCell),
+          row('no-dates', amount: -1),
+        ]),
+      );
+
+      expect(restored.entries.map((e) => e.uuid), ['ok']);
+      expect(restored.skippedRows, 1);
+    });
+
+    test('a row without an amount is skipped instead of restoring as 0', () {
+      final restored = decodeBackup(
+        workbook([row('no-amount', createdAt: isoCell, updatedAt: isoCell)]),
+      );
+
+      expect(restored.entries, isEmpty);
+      expect(restored.skippedRows, 1);
+    });
+
+    test('one missing date is filled from the other', () {
+      final restored = decodeBackup(
+        workbook([row('half', amount: -5, updatedAt: isoCell)]),
+      );
+
+      final entry = restored.entries.single;
+      expect(entry.createdAt, DateTime.parse(iso));
+      expect(entry.updatedAt, DateTime.parse(iso));
+    });
+
+    test('real date cells (after re-saving in Excel) read as local time', () {
+      const cell = DateTimeCellValue(
+        year: 2024,
+        month: 5,
+        day: 16,
+        hour: 14,
+        minute: 6,
+      );
+      final restored = decodeBackup(
+        workbook([row('dated', amount: -5, createdAt: cell, updatedAt: cell)]),
+      );
+
+      // Local, not UTC: a UTC read would shift the entry's time of day.
+      expect(restored.entries.single.updatedAt, DateTime(2024, 5, 16, 14, 6));
+    });
+
+    test('a clean workbook reports no skipped rows', () {
+      final restored = decodeBackup(
+        workbook([
+          row('ok', amount: -5, createdAt: isoCell, updatedAt: isoCell),
+        ]),
+      );
+      expect(restored.skippedRows, 0);
+    });
+  });
+
   group('decodeBackup (errors)', () {
+    test('a malformed legacy CSV line is skipped, not fatal', () {
+      const stamp = '2024-05-16 14:06:52.958501';
+      const good = 'u1,-50,,Taksi,$stamp,$stamp';
+      final restored = decodeBackup(utf8.encode('$good\nu2,not-a-number\n'));
+
+      expect(restored.entries.map((e) => e.uuid), ['u1']);
+      expect(restored.skippedRows, 1);
+    });
+
     test('throws on a file that is neither a workbook nor valid CSV', () {
       expect(
         () => decodeBackup(utf8.encode('not a real backup')),

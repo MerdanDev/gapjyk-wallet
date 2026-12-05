@@ -35,19 +35,23 @@ class _AddCounterCategoryDialogState extends State<AddCounterCategoryDialog> {
   }
 
   void onSubmit() {
+    final name = controller.text.trim();
+    // A blank name is never saved: editing used to accept one, leaving a
+    // category with no visible label.
+    if (name.isEmpty) return;
     if (widget.value != null) {
       CounterCategoryCubit.instance.updateCategory(
         uuid: widget.value!.uuid,
-        name: controller.text,
+        name: name,
         colorCode: colorCode,
         iconCode: iconCode,
       );
       Navigator.pop(
         context,
       );
-    } else if (controller.text.isNotEmpty) {
+    } else {
       CounterCategoryCubit.instance.addCategory(
-        name: controller.text,
+        name: name,
         type: widget.isMinus ? CategoryType.expense : CategoryType.income,
         colorCode: colorCode,
         iconCode: iconCode,

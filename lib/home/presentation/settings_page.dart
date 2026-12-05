@@ -114,7 +114,11 @@ class _SettingsPageState extends State<SettingsPage> {
   /// "restore latest automatic backup" so both behave identically.
   Future<void> _applyBackup(BuildContext context, BackupData backup) async {
     final messenger = ScaffoldMessenger.of(context);
-    final successMessage = context.l10n.restoreSuccess;
+    // Rows the decoder couldn't read were left out; say so rather than
+    // reporting a clean success.
+    final successMessage = backup.skippedRows > 0
+        ? context.l10n.restoreSkippedRows(backup.skippedRows)
+        : context.l10n.restoreSuccess;
 
     // Restore categories and budgets first so transactions and their category
     // references land against an up-to-date set.

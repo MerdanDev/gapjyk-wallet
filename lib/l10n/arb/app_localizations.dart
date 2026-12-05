@@ -1581,6 +1581,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ve used {spent} of your {limit} {category} budget.'**
   String budgetAlertWarnBody(String category, String spent, String limit);
+
+  /// No description provided for @invalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid amount'**
+  String get invalidAmount;
+
+  /// No description provided for @reminderInPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time in the future'**
+  String get reminderInPast;
+
+  /// No description provided for @restoreSkippedRows.
+  ///
+  /// In en, this message translates to:
+  /// **'Restored, but {count} unreadable rows were skipped.'**
+  String restoreSkippedRows(int count);
 }
 
 class _AppLocalizationsDelegate

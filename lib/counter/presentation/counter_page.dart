@@ -154,7 +154,7 @@ class CounterText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final count = context.select((CounterCubit cubit) => cubit.state);
+    final count = context.select((CounterBloc bloc) => bloc.state.balance);
     final symbol = context.watch<CurrencyCubit>().state;
     return FittedBox(
       child: Text(
@@ -187,9 +187,6 @@ class _CounterDataViewState extends State<CounterDataView> {
             ),
           );
         } else {
-          if (state.data.isNotEmpty) {
-            context.read<CounterCubit>().calculate();
-          }
           if (state.data.isEmpty && state.searchQuery.trim().isNotEmpty) {
             return SliverFillRemaining(
               hasScrollBody: false,
