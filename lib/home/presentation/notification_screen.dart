@@ -41,10 +41,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
           return ListView.builder(
             itemBuilder: (context, index) {
               final notification = state[index];
-              final format = DateFormat(
-                'y MMMM d hh:mm',
-                context.l10n.localeName,
-              );
+              // 24-hour time: `hh` was a 12-hour clock with no AM/PM.
+              final format =
+                  DateFormat.yMMMMd(context.l10n.localeName).add_Hm();
               return Dismissible(
                 key: Key(notification.id.toString()),
                 background: ColoredBox(
@@ -66,8 +65,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
                 },
                 child: ListTile(
                   title: Text(
-                    '${format.format(notification.dateTime)} - '
-                    '${notification.title}',
+                    [
+                      format.format(notification.dateTime),
+                      // A reminder saved without a title showed "- null".
+                      if (notification.title != null) notification.title!,
+                    ].join(' - '),
                   ),
                   subtitle: Text(notification.body ?? ''),
                 ),

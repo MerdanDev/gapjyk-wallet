@@ -11,14 +11,40 @@ class NotificationAddScreen extends StatefulWidget {
 }
 
 class _NotificationAddScreenState extends State<NotificationAddScreen> {
-  DateTime date = DateTime.now();
+  /// Defaults to the top of the next hour, so saving without touching the
+  /// pickers schedules something that can actually fire.
+  DateTime date = _nextHour(DateTime.now());
   final _titleController = TextEditingController();
   final _bodyController = TextEditingController();
-  final dateFormat = DateFormat('y-mm-dd');
-  final timeFormat = DateFormat('hh-mm');
+
+  static DateTime _nextHour(DateTime now) =>
+      DateTime(now.year, now.month, now.day, now.hour + 1);
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _bodyController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    final added = NotificationCubit.instance.addNotification(
+      dateTime: date,
+      title: _titleController.text.isNotEmpty ? _titleController.text : null,
+      body: _bodyController.text.isNotEmpty ? _bodyController.text : null,
+    );
+    if (!added) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.reminderInPast)),
+      );
+      return;
+    }
+    Navigator.pop(context);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final locale = context.l10n.localeName;
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l10n.addNotification),
@@ -33,31 +59,30 @@ class _NotificationAddScreenState extends State<NotificationAddScreen> {
                 ElevatedButton(
                   onPressed: () async {
                     final now = DateTime.now();
-                    final date = await showDatePicker(
+                    final picked = await showDatePicker(
                       context: context,
+                      initialDate: date.isBefore(now) ? now : date,
                       firstDate: now,
                       lastDate: now.add(const Duration(days: 365)),
                     );
-                    if (date != null) {
+                    if (picked != null) {
                       setState(() {
-                        this.date = this.date.copyWith(
-                              year: date.year,
-                              month: date.month,
-                              day: date.day,
-                            );
+                        date = date.copyWith(
+                          year: picked.year,
+                          month: picked.month,
+                          day: picked.day,
+                        );
                       });
                     }
                   },
-                  child: Text(
-                    dateFormat.format(date),
-                  ),
+                  child: Text(DateFormat.yMMMd(locale).format(date)),
                 ),
                 const SizedBox(width: 20),
                 ElevatedButton(
                   onPressed: () async {
                     final time = await showTimePicker(
                       context: context,
-                      initialTime: TimeOfDay.now(),
+                      initialTime: TimeOfDay.fromDateTime(date),
                     );
                     if (time != null) {
                       setState(() {
@@ -68,9 +93,7 @@ class _NotificationAddScreenState extends State<NotificationAddScreen> {
                       });
                     }
                   },
-                  child: Text(
-                    timeFormat.format(date),
-                  ),
+                  child: Text(DateFormat.Hm(locale).format(date)),
                 ),
               ],
             ),
@@ -96,18 +119,7 @@ class _NotificationAddScreenState extends State<NotificationAddScreen> {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: ElevatedButton(
-            onPressed: () {
-              NotificationCubit.instance.addNotification(
-                dateTime: date,
-                title: _titleController.text.isNotEmpty
-                    ? _titleController.text
-                    : null,
-                body: _bodyController.text.isNotEmpty
-                    ? _bodyController.text
-                    : null,
-              );
-              Navigator.pop(context);
-            },
+            onPressed: _save,
             child: Text(context.l10n.save),
           ),
         ),

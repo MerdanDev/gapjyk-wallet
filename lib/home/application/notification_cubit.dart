@@ -27,12 +27,18 @@ class NotificationCubit extends Cubit<List<ScheduledNotification>> {
 
   final NotificationService _service;
 
-  void addNotification({
+  /// Schedules a reminder and returns true, or returns false (changing
+  /// nothing) when [dateTime] is not in the future: the plugin throws for a
+  /// past time, and the reminder used to be listed anyway though it could
+  /// never fire.
+  bool addNotification({
     required DateTime dateTime,
     String? title,
     String? body,
     String? payLoad,
   }) {
+    if (!dateTime.isAfter(DateTime.now())) return false;
+
     // One past the highest live id, so a new reminder never reuses the id of
     // one that is still pending (which would silently replace it).
     final id = state.fold<int>(0, (max, n) => n.id > max ? n.id : max) + 1;
@@ -57,6 +63,7 @@ class NotificationCubit extends Cubit<List<ScheduledNotification>> {
     );
     NotificationRepository.setNotificationList(data);
     emit(data);
+    return true;
   }
 
   void deleteNotification(int id) {

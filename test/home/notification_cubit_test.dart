@@ -66,6 +66,32 @@ void main() {
     expect(cubit.state, isEmpty);
   });
 
+  // Regression: a past time was listed even though scheduling it threw, so
+  // the reminder could never fire.
+  test('a time that has already passed is rejected and not listed', () {
+    final added = cubit.addNotification(
+      dateTime: DateTime.now().subtract(const Duration(minutes: 1)),
+      title: 'late',
+    );
+
+    expect(added, isFalse);
+    expect(cubit.state, isEmpty);
+    verifyNever(
+      () => service.scheduleNotification(
+        id: any(named: 'id'),
+        scheduledNotificationDateTime:
+            any(named: 'scheduledNotificationDateTime'),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+      ),
+    );
+  });
+
+  test('a future time is accepted', () {
+    expect(cubit.addNotification(dateTime: inDays(1)), isTrue);
+    expect(cubit.state, hasLength(1));
+  });
+
   test('a new reminder never reuses the id of a pending one', () {
     cubit
       ..addNotification(dateTime: inDays(1), title: 'a')
