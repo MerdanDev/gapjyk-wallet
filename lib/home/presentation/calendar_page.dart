@@ -132,10 +132,8 @@ class _CalendarPageState extends State<CalendarPage> {
                     ? IconDataConfig(color: cls.onSurfaceVariant)
                     : null,
               ),
-              dateStringBuilder: (date, {secondaryDate}) {
-                final month = DateFormat('MMMM', locale).format(date);
-                return '$month ${date.year}';
-              },
+              dateStringBuilder: (date, {secondaryDate}) =>
+                  DateFormat.yMMMM(locale).format(date),
             );
           },
           onCellTap: (events, date) {
@@ -413,11 +411,9 @@ class _CalendarDayScreenState extends State<CalendarDayScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          '${_current.year} '
-          '${DateFormat('MMMM', locale).format(_current)} '
-          '${_current.day}',
-        ),
+        // Locale-ordered (e.g. "5 декабря 2026 г."), not a hand-built
+        // "2026 December 5".
+        title: Text(DateFormat.yMMMMd(locale).format(_current)),
       ),
       body: PageView.builder(
         controller: _controller,

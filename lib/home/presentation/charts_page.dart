@@ -128,8 +128,7 @@ class CandleChartPageState extends State<CandleChartPage> {
                           height: 16,
                         ),
                         Text(
-                          '${pageData.date.year} '
-                          '${DateFormat('MMMM', locale).format(pageData.date)}',
+                          DateFormat.yMMMM(locale).format(pageData.date),
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.primary,
                             fontSize: 20,
@@ -631,12 +630,21 @@ class _BalanceChartWidgetState extends State<BalanceChartWidget> {
   /// Running end-of-day balance for each day of the month. This carries the
   /// balance flat across days with no transactions, so the line reads as a
   /// continuous trend rather than gaps.
-  final dataSource = <_BalancePoint>[];
-  late double current;
+  ///
+  /// Rebuilt whenever the widget's inputs change: it used to be computed once
+  /// in initState, so a record added or edited while the chart was on screen
+  /// left the line stale.
+  late List<_BalancePoint> dataSource = _buildDataSource();
 
   @override
-  void initState() {
-    current = widget.amount ?? 0;
+  void didUpdateWidget(covariant BalanceChartWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    dataSource = _buildDataSource();
+  }
+
+  List<_BalancePoint> _buildDataSource() {
+    final points = <_BalancePoint>[];
+    var current = widget.amount ?? 0;
     final today = DateTime.now();
     final lastDay = isSameMonth(widget.date, today)
         ? today.day
@@ -647,17 +655,17 @@ class _BalanceChartWidgetState extends State<BalanceChartWidget> {
             ? widget.data.first.occurredAt.day
             : 1;
     for (; day <= lastDay; day++) {
-      for (var i = 0; i < widget.data.length; i++) {
+      for (final entry in widget.data) {
         if (isSameDay(
-          widget.data[i].occurredAt,
+          entry.occurredAt,
           DateTime(widget.date.year, widget.date.month, day),
         )) {
-          current += widget.data[i].amount;
+          current += entry.amount;
         }
       }
-      dataSource.add(_BalancePoint(day.toString(), current));
+      points.add(_BalancePoint(day.toString(), current));
     }
-    super.initState();
+    return points;
   }
 
   @override
