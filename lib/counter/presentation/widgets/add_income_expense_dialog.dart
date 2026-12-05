@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/domain/amount_input.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/receipt_scanner_service.dart';
@@ -152,9 +153,9 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
       if (!mounted || result == null) return;
       setState(() {
         if (result.amount != null) {
-          final parts = result.amount!.toStringAsFixed(2).split('.');
-          mainController.text = parts.first;
-          secondaryController.text = parts.last;
+          final (whole, fraction) = splitAmount(result.amount!);
+          mainController.text = whole;
+          secondaryController.text = fraction;
         }
         final existing = descriptionController.text.trim();
         descriptionController.text = existing.isEmpty
@@ -173,12 +174,9 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   }
 
   void onSubmit(String value) {
-    final main = mainController.text;
-    final secondary = secondaryController.text;
     final description = descriptionController.text;
-    if (main.isNotEmpty || secondary.isNotEmpty) {
-      final amount = (main.isNotEmpty ? int.parse(main) : 0) +
-          (secondary.isNotEmpty ? int.parse(secondary) : 0) * 0.01;
+    final amount = parseAmount(mainController.text, secondaryController.text);
+    if (amount != null) {
       if (widget.value != null) {
         context.read<CounterBloc>().add(
               UpdateIncomeExpenseEvent(
@@ -206,11 +204,16 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   @override
   void initState() {
     if (widget.value != null) {
-      final stringDouble = widget.value!.amount.toString();
-      final parts = stringDouble.replaceAll('-', '').split('.');
-      mainController.text = parts.first;
-      secondaryController.text = parts.last;
-      category = widget.value?.category;
+      final (whole, fraction) = splitAmount(widget.value!.amount);
+      mainController.text = whole;
+      secondaryController.text = fraction;
+      // Prefer the live category with the same uuid: the dropdown matches its
+      // selection by equality, and the entry's embedded copy may be stale.
+      final embedded = widget.value?.category;
+      category = CounterCategoryCubit.instance.state
+              .where((c) => c.uuid == embedded?.uuid)
+              .firstOrNull ??
+          embedded;
       categoryTextController.text = category?.name ?? '';
     }
     if (widget.value?.description != null) {

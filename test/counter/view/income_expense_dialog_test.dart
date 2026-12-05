@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/domain/date_filter.dart';
+import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
+
+import '../../helpers/helpers.dart';
+
+void main() {
+  setUp(resetAppState);
+
+  /// Pumps a button that opens [dialog], then opens it. The dialog pops itself
+  /// on save, so it needs a route underneath to return to.
+  Future<void> openDialog(WidgetTester tester, Widget dialog) async {
+    await tester.pumpApp(
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            // The harness provides blocs below MaterialApp, so a dialog route
+            // can't see them (the app provides them above it). Re-provide.
+            builder: (_) => BlocProvider<CounterBloc>.value(
+              value: CounterBloc(),
+              child: dialog,
+            ),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+      withAppBlocs: true,
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<IncomeExpense> seed(double amount) async {
+    final bloc = CounterBloc()
+      ..add(ChangeDateFilter(DateFilter.all))
+      ..add(IncomeExpenseEvent(amount: amount, updatedAt: DateTime(2024)));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    return bloc.data.last;
+  }
+
+  TextField amountField(WidgetTester tester, String hint) =>
+      tester.widget<TextField>(
+        find.byWidgetPredicate(
+          (w) => w is TextField && w.decoration?.hintText == hint,
+        ),
+      );
+
+  testWidgets('editing 12.50 shows "50" cents and saves it unchanged',
+      (tester) async {
+    final entry = await tester.runAsync(() => seed(-12.5));
+
+    await openDialog(
+      tester,
+      IncomeExpenseDialog(isMinus: true, value: entry),
+    );
+
+    expect(amountField(tester, '0').controller!.text, equals('12'));
+    expect(amountField(tester, '00').controller!.text, equals('50'));
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+
+    final saved = CounterBloc().data.firstWhere((e) => e.uuid == entry!.uuid);
+    expect(saved.amount, equals(-12.5));
+  });
+
+  testWidgets('typing a single cents digit means tenths', (tester) async {
+    await openDialog(tester, const IncomeExpenseDialog(isMinus: true));
+
+    await tester.enterText(
+      find.byWidget(amountField(tester, '0')),
+      '12',
+    );
+    await tester.enterText(
+      find.byWidget(amountField(tester, '00')),
+      '5',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+
+    expect(CounterBloc().data.last.amount, equals(-12.5));
+  });
+}
