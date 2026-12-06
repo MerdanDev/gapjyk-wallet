@@ -870,4 +870,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreMerge => 'Merge';
+
+  @override
+  String get firstDayOfWeek => 'First day of week';
+
+  @override
+  String weekStartDevice(String day) {
+    return 'Device default ($day)';
+  }
+
+  @override
+  String get scanTextSetting => 'Add scanned text to description';
+
+  @override
+  String get scanTextSettingSubtitle =>
+      'Puts the receipt\'s full text in the description when you scan';
 }

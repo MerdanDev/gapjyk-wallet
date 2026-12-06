@@ -1,0 +1,51 @@
+# Storage (SQLite)
+
+Load when touching persistence: `CounterRepository`, `SqliteStore`, the drift
+schema, or anything that reads/writes transactions, categories or budgets.
+
+## Shape
+- Schema: `lib/core/database/app_database.dart` (drift). Tables `entries`,
+  `categories`, `budgets`. Dates are ISO-8601 **text** (`toIso8601String` /
+  `DateTime.parse`), the same as the old JSON, so local times and microseconds
+  round-trip and migrated data compares equal. Each table has a `position`
+  column holding list order (entry order breaks ties between equal times).
+- An entry stores only `category_uuid`; `SqliteStore._load` joins the live
+  category in. A row whose category is gone loads with none, and the bloc's
+  `_withDefaultCategories` gives it the fallback "Other".
+- Indexes on `entries.updated_at` and `entries.category_uuid`.
+
+## The repository is still synchronous
+`CounterRepository` keeps its static sync API: `SqliteStore` holds the loaded
+lists in memory, and `set…List` diffs against the rows last written and queues
+one transaction with only the inserts/updates/deletes (writes are serialized
+through `_pending`). Append / edit-in-place / delete take the incremental path;
+any reorder (e.g. restore) rewrites the table. Categories and budgets are tiny
+and always rewritten when changed. The diff compares stored columns, so
+re-saving entries after a category rename writes nothing.
+
+## Migration and fallback (backward compatibility)
+- `init()` runs in `bootstrap.dart` after SharedPreferences, before runApp.
+- First run (`KeyData.sqliteMigrationDone` unset): the JSON lists are decoded
+  with the existing readers (all legacy formats) and copied in one
+  transaction, replacing table contents, so a repeated copy is harmless.
+  Categories embedded in entries but missing from the list are added so no
+  entry loses its label. Then the flag is set. **The JSON keys are left as a
+  frozen recovery copy and never written again.**
+- SQLite fails before the copy → stays on SharedPreferences (old behaviour).
+  Fails after → `init` rethrows: the JSON is stale, and falling back would
+  show old data and lose the session's edits.
+- No downgrade path: an older build would read the frozen JSON.
+
+## Schema changes
+Bump `schemaVersion`, add an `onUpgrade` step, run
+`dart run build_runner build`, commit `app_database.g.dart`.
+
+## Tests
+`resetAppState` calls `CounterRepository.init(database: testDatabase())`, a
+fresh in-memory DB per test migrated from the seeded preferences. The previous
+one is dropped with `detachForTest()`, not closed: a write queued inside a
+widget test's fake-async zone never completes after that test, so awaiting
+`close()` hangs the shared-isolate CI run. Storage
+behaviour (migration, reopen, order, fallback) is in
+`test/counter/sqlite_storage_test.dart`, using a temp-file database. sqlite3
+3.x bundles SQLite via build hooks, so no system library is needed.

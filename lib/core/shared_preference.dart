@@ -124,4 +124,28 @@ class SingletonSharedPreference {
   static Future<bool> setTitleCategoryMigrationDone({required bool value}) {
     return instance._pref.setBool(KeyData.titleCategoryMigrationDone, value);
   }
+
+  static String? loadWeekStart() {
+    return instance._pref.getString(KeyData.weekStart);
+  }
+
+  static Future<bool> setWeekStart(String value) {
+    return instance._pref.setString(KeyData.weekStart, value);
+  }
+
+  static bool loadScanTextToDescription() {
+    return instance._pref.getBool(KeyData.scanTextToDescription) ?? false;
+  }
+
+  static Future<bool> setScanTextToDescription({required bool value}) {
+    return instance._pref.setBool(KeyData.scanTextToDescription, value);
+  }
+
+  static bool loadSqliteMigrationDone() {
+    return instance._pref.getBool(KeyData.sqliteMigrationDone) ?? false;
+  }
+
+  static Future<bool> setSqliteMigrationDone({required bool value}) {
+    return instance._pref.setBool(KeyData.sqliteMigrationDone, value);
+  }
 }

@@ -24,4 +24,10 @@ class KeyData {
 
   /// ISO-8601 timestamp of the last successful automatic backup, for display.
   static const String lastAutoBackupAt = 'lastAutoBackupAt';
+  static const String weekStart = 'weekStart';
+  static const String scanTextToDescription = 'scanTextToDescription';
+
+  /// Set once the JSON lists above have been copied into SQLite; from then on
+  /// the database is the source of truth and those keys are a frozen copy.
+  static const String sqliteMigrationDone = 'sqliteMigrationDone';
 }

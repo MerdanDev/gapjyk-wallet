@@ -45,5 +45,23 @@ void main() {
         isFalse,
       );
     });
+
+    test('isSameWeek honours the first day of the week', () {
+      final sunday = DateTime(2026, 12, 6);
+      final monday = DateTime(2026, 12, 7);
+      expect(isSameWeek(sunday, monday), isFalse);
+      expect(
+        isSameWeek(sunday, monday, firstWeekday: DateTime.sunday),
+        isTrue,
+      );
+      expect(
+        isSameWeek(
+          DateTime(2026, 12, 11),
+          DateTime(2026, 12, 12),
+          firstWeekday: DateTime.saturday,
+        ),
+        isFalse,
+      );
+    });
   });
 }

@@ -361,5 +361,14 @@
   "restoreModeTitle": "Restore backup",
   "restoreModePrompt": "Replace everything with the backup, or merge it into your current data? Replacing removes entries and categories that are not in the backup.",
   "restoreReplace": "Replace",
-  "restoreMerge": "Merge"
+  "restoreMerge": "Merge",
+  "firstDayOfWeek": "First day of week",
+  "weekStartDevice": "Device default ({day})",
+  "@weekStartDevice": {
+    "placeholders": {
+      "day": { "type": "String" }
+    }
+  },
+  "scanTextSetting": "Add scanned text to description",
+  "scanTextSettingSubtitle": "Puts the receipt's full text in the description when you scan"
 }
