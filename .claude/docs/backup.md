@@ -19,9 +19,12 @@ onboarding/settings backup UI.
   readable still throws.
 - **Replace** makes entries, categories and budgets exactly the backup's (plus
   the fallback "Other" categories, and categories a legacy CSV only embeds in
-  its entries); **Merge** keeps the newer `updatedAt` per uuid. Categories are
-  restored before entries, which are re-linked to them by uuid.
-- The Categories sheet has a trailing `nameKey` column (see the category-name
+  its entries); **Merge** keeps, per uuid, the entry with the newer
+  `lastEditAt` (`editedAt`, else `createdAt`; never `updatedAt`, which is the
+  picked date). Categories are restored before entries, which are re-linked
+  to them by uuid.
+- Transactions have a trailing `editedAt` column; the Categories sheet a
+  trailing `nameKey` column (see the category-name
   gotcha in CLAUDE.md); older files without it infer the key from the name.
 
 ## Automatic backup

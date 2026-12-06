@@ -1,4 +1,4 @@
-import 'dart:math' show pi;
+import 'dart:math' show max, pi;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -649,8 +649,13 @@ class _BalanceChartWidgetState extends State<BalanceChartWidget> {
     final points = <_BalancePoint>[];
     var current = widget.amount ?? 0;
     final today = DateTime.now();
+    // The current month runs to today, or further if an entry is dated later
+    // this month (e.g. restored from a backup) — stopping at today dropped
+    // those and ended the line on the wrong balance.
     final lastDay = isSameMonth(widget.date, today)
-        ? today.day
+        ? widget.data
+            .where((e) => isSameMonth(e.occurredAt, widget.date))
+            .fold(today.day, (last, e) => max(last, e.occurredAt.day))
         : DateTime(widget.date.year, widget.date.month + 1, 0).day;
     var day = widget.amount != null
         ? 1
