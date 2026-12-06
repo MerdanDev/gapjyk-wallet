@@ -26,5 +26,24 @@ void main() {
         ),
       );
     });
+
+    test('isSameWeek holds across a daylight-saving change', () {
+      // Meaningful when run under a zone with DST, e.g.
+      // TZ=America/New_York flutter test test/core/utils_test.dart:
+      // subtracting 24-hour days from Sun 23:30 after the November fall-back
+      // resolved that week's Monday to Tuesday.
+      expect(
+        isSameWeek(DateTime(2026, 11, 1, 23, 30), DateTime(2026, 10, 26, 10)),
+        isTrue,
+      );
+      expect(
+        isSameWeek(DateTime(2026, 3, 9, 0, 30), DateTime(2026, 3, 15, 23)),
+        isTrue,
+      );
+      expect(
+        isSameWeek(DateTime(2026, 3, 8, 23), DateTime(2026, 3, 9, 0, 30)),
+        isFalse,
+      );
+    });
   });
 }

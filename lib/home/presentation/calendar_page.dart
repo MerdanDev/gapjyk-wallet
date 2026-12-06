@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:calendar_view/calendar_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -213,8 +215,11 @@ class _DayCell extends StatelessWidget {
   final bool isInMonth;
   final String symbol;
 
-  /// Icon chips wrap onto two rows before the rest collapse into a "+N" marker.
+  /// At most this many icon chips show (space permitting) before the rest
+  /// collapse into a "+N" marker.
   static const _maxIcons = 6;
+  static const double _chipSize = 20;
+  static const double _chipGap = 3;
 
   @override
   Widget build(BuildContext context) {
@@ -240,7 +245,6 @@ class _DayCell extends StatelessWidget {
       }
     }
     final chips = categories.values.toList();
-    final overflow = chips.length - _maxIcons;
 
     final net = events.fold<double>(
       0,
@@ -298,28 +302,50 @@ class _DayCell extends StatelessWidget {
               ),
             ),
           if (chips.isNotEmpty)
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 3,
-              runSpacing: 3,
-              children: [
-                for (final c in chips.take(_maxIcons))
-                  _CategoryChip(category: c),
-                if (overflow > 0)
-                  SizedBox(
-                    height: 20,
-                    child: Center(
-                      child: Text(
-                        '+$overflow',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: cls.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+            // Only as many chips as fit the space left in the cell are drawn;
+            // the rest collapse into "+N". A fixed cap overflowed short cells
+            // (small phones, six-week months) by up to 136px.
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  const extent = _chipSize + _chipGap;
+                  final perRow =
+                      ((constraints.maxWidth + _chipGap) / extent).floor();
+                  final rows =
+                      ((constraints.maxHeight + _chipGap) / extent).floor();
+                  final capacity = math.min(perRow * rows, _maxIcons + 1);
+                  if (capacity <= 0) return const SizedBox.shrink();
+                  final shown = chips.length <= capacity
+                      ? chips.length
+                      : capacity - 1;
+                  final hidden = chips.length - shown;
+                  return Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: _chipGap,
+                    runSpacing: _chipGap,
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      for (final c in chips.take(shown))
+                        _CategoryChip(category: c),
+                      if (hidden > 0)
+                        SizedBox.square(
+                          dimension: _chipSize,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '+$hidden',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: cls.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-              ],
+                    ],
+                  );
+                },
+              ),
             ),
         ],
       ),
@@ -337,8 +363,8 @@ class _CategoryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 20,
-      height: 20,
+      width: _DayCell._chipSize,
+      height: _DayCell._chipSize,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: category.color.withValues(alpha: 0.18),

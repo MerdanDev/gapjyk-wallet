@@ -1,6 +1,8 @@
 import 'package:calendar_view/calendar_view.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/home/presentation/calendar_page.dart';
 
@@ -46,5 +48,40 @@ void main() {
     expect(view.controller!.getEventsOnDay(picked), hasLength(1));
     // The paging range grows so the moved record's month is reachable.
     expect(view.minMonth, equals(DateTime(picked.year, picked.month)));
+  });
+
+  testWidgets('a busy day fits its cell on a small screen', (tester) async {
+    tester.view
+      ..physicalSize = const Size(320, 480)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    // Eight categories on one day: more chips than a short cell can hold.
+    final bloc = CounterBloc();
+    final today = DateTime.now();
+    for (var i = 0; i < 8; i++) {
+      bloc.add(
+        IncomeExpenseEvent(
+          amount: -(i + 1).toDouble(),
+          category: CounterCategory(
+            uuid: 'busy-$i',
+            name: 'Busy $i',
+            type: CategoryType.expense,
+            createdAt: DateTime(2024),
+            updatedAt: DateTime(2024),
+            colorCode: Colors.primaries[i].toARGB32(),
+            iconCode: Icons.star.codePoint,
+          ),
+          updatedAt: DateTime(today.year, today.month, today.day, 9),
+        ),
+      );
+    }
+
+    await tester.pumpApp(const CalendarPage(), withAppBlocs: true);
+    await settle(tester);
+
+    // Regression: a fixed six-chip cap overflowed the cell by up to 136px.
+    expect(tester.takeException(), isNull);
+    expect(find.textContaining(RegExp(r'^\+\d+$')), findsWidgets);
   });
 }

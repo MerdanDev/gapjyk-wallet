@@ -50,11 +50,16 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   /// Opens the Material date picker then the time picker, combining both into
   /// [_when]. Cancelling either step leaves the current value unchanged.
   Future<void> _pickWhen() async {
+    final now = DateTime.now();
     final date = await showDatePicker(
       context: context,
       initialDate: _when,
-      firstDate: DateTime(2000),
-      lastDate: DateTime.now(),
+      // Earlier of 2000 and the entry's own date, later of today and its own
+      // date: the picker asserts initialDate is within range, so a
+      // future-dated entry (e.g. from a restored backup) or one before 2000
+      // crashed the date picker when edited.
+      firstDate: _when.isBefore(DateTime(2000)) ? _when : DateTime(2000),
+      lastDate: _when.isAfter(now) ? _when : now,
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(

@@ -140,4 +140,31 @@ void main() {
     final saved = CounterBloc().data.firstWhere((e) => e.uuid == entry!.uuid);
     expect(saved.description, isNull);
   });
+
+  for (final (label, at) in [
+    ('future-dated', DateTime.now().add(const Duration(days: 30))),
+    ('pre-2000', DateTime(1995, 6, 1, 9)),
+  ]) {
+    testWidgets('the date picker opens for a $label entry', (tester) async {
+      final entry = IncomeExpense(
+        uuid: 'picker-$label',
+        amount: -4,
+        createdAt: at,
+        updatedAt: at,
+      );
+      await openDialog(
+        tester,
+        IncomeExpenseDialog(isMinus: true, value: entry),
+      );
+
+      await tester.ensureVisible(find.byIcon(Icons.event));
+      await tester.tap(find.byIcon(Icons.event));
+      await tester.pumpAndSettle();
+
+      // Regression: the picker's range ended today and began in 2000, so an
+      // entry outside it tripped the initialDate assertion.
+      expect(tester.takeException(), isNull);
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+    });
+  }
 }
