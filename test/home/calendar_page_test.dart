@@ -34,7 +34,7 @@ void main() {
 
     final bloc = app.bloc..add(IncomeExpenseEvent(amount: -5));
     await settle(tester);
-    final entry = bloc.data.last;
+    final entry = bloc.state.entries.last;
     final today = DateTime.now();
     expect(monthView(tester).controller!.getEventsOnDay(today), hasLength(1));
 

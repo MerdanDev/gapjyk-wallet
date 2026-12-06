@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/database/app_database.dart';
 import 'package:wallet/core/shared_preference.dart';
+import 'package:wallet/counter/application/budget_alerts.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 

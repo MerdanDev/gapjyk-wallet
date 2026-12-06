@@ -117,7 +117,7 @@ class WidgetService {
   /// widget syncing never breaks the main flow.
   Future<void> sync() async {
     try {
-      final data = _bloc.data;
+      final data = _bloc.state.entries;
       final symbol = _currency.state;
 
       var income = 0.0;
@@ -130,8 +130,8 @@ class WidgetService {
         }
       }
       final balance = income + expense; // expense is stored negative.
-      // Bloc states also come from filtering and search; only push when
-      // something the widget shows has changed.
+      // Most edits (a description, a date) leave the totals alone; only push
+      // when something the widget shows has changed.
       final shown = (income, expense, symbol, _localization.state);
       if (shown == _lastShown) return;
       _lastShown = shown;

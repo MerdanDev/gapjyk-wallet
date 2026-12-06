@@ -5,10 +5,12 @@ import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/core/widget_service.dart';
+import 'package:wallet/counter/application/budget_alerts.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/cubit/counter_cubit.dart';
+import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/home/application/notification_cubit.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
@@ -33,14 +35,24 @@ class AppDependencies {
     weekStart = WeekStartCubit(deviceLocale: deviceLocale);
     categories = CounterCategoryCubit(repository);
     budgets = BudgetCubit(repository, categories);
+    alerts = BudgetAlerts(
+      budgets: budgets,
+      categories: categories,
+      localization: localization,
+      currency: currency,
+      notifier: budgetNotifier,
+    );
     bloc = CounterBloc(
       repository: repository,
       categories: categories,
-      budgets: budgets,
+      alerts: alerts,
+    );
+    filter = TransactionFilterCubit(
+      repository: repository,
+      transactions: bloc,
+      categories: categories,
       weekStart: weekStart,
       localization: localization,
-      currency: currency,
-      budgetNotifier: budgetNotifier,
     );
     backup = BackupService(
       bloc: bloc,
@@ -61,7 +73,9 @@ class AppDependencies {
   late final WeekStartCubit weekStart;
   late final CounterCategoryCubit categories;
   late final BudgetCubit budgets;
+  late final BudgetAlerts alerts;
   late final CounterBloc bloc;
+  late final TransactionFilterCubit filter;
   late final BackupService backup;
   late final WidgetService widgets;
   late final NotificationCubit reminders;
@@ -83,6 +97,7 @@ class AppDependencies {
           BlocProvider.value(value: categories),
           BlocProvider.value(value: budgets),
           BlocProvider.value(value: bloc),
+          BlocProvider.value(value: filter),
           BlocProvider.value(value: reminders),
           BlocProvider(create: (_) => CounterCubit()),
         ],
@@ -94,6 +109,7 @@ class AppDependencies {
   /// Closes the blocs and cubits, dependents first. The repository is left
   /// to its owner.
   Future<void> close() async {
+    await filter.close();
     await bloc.close();
     await budgets.close();
     await categories.close();

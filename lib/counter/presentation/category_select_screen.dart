@@ -29,9 +29,7 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
           // category. (It used to list uncategorized entries, but migration
           // gives every entry a category, so the screen was always empty.)
           final isIncome = widget.category.type == CategoryType.income;
-          final data = context
-              .read<CounterBloc>()
-              .data
+          final data = state.entries
               .where(
                 (e) =>
                     (isIncome ? e.amount > 0 : e.amount < 0) &&

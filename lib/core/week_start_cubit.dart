@@ -43,7 +43,7 @@ class WeekStartCubit extends Cubit<WeekStart> {
   Future<void> change(WeekStart value) async {
     if (value == state) return;
     await SingletonSharedPreference.setWeekStart(value.name);
-    // CounterBloc listens and re-runs its "this week" filter.
+    // TransactionFilterCubit listens and re-runs its "this week" filter.
     emit(value);
   }
 }

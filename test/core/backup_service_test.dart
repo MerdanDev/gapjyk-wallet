@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/shared_preference.dart';
+import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/backup_codec.dart';
 
@@ -35,14 +36,19 @@ void main() {
 
     // A transaction so backupNow has something worth saving (it skips an empty
     // store to avoid overwriting a good same-day backup).
-    app.bloc.data.add(
-      IncomeExpense(
-        uuid: 'test-entry',
-        amount: 12.5,
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
+    app.bloc.add(
+      RestoreBackUp(
+        list: [
+          IncomeExpense(
+            uuid: 'test-entry',
+            amount: 12.5,
+            createdAt: DateTime.now(),
+            updatedAt: DateTime.now(),
+          ),
+        ],
       ),
     );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
   });
 
   tearDown(() {
@@ -109,7 +115,8 @@ void main() {
     });
 
     test('does nothing when the store is empty', () async {
-      app.bloc.data.clear();
+      app.bloc.add(RemoveEvent(app.bloc.state.entries.single.uuid));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
 
       await app.backup.backupNow();
 

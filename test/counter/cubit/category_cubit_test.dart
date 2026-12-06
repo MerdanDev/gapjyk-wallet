@@ -45,7 +45,7 @@ void main() {
 
     // The cubit calls neither of them; both react to the category list.
     expect(
-      app.bloc.data.single.categoryUuid,
+      app.bloc.state.entries.single.categoryUuid,
       equals(kDefaultExpenseCategoryUuid),
     );
     expect(app.budgets.budgetFor(doomed.uuid), isNull);

@@ -47,7 +47,7 @@ class _CalendarPageState extends State<CalendarPage> {
   /// screen pushed on top of this page, leaves the grid showing stale days.
   void _syncEvents() {
     final categories = context.read<CounterCategoryCubit>();
-    final events = context.read<CounterBloc>().data.map(
+    final events = context.read<CounterBloc>().state.entries.map(
       // The cell renders its own net figure and category dots, so the event
       // only needs to carry the domain payload and its date.
       (e) {
@@ -85,7 +85,7 @@ class _CalendarPageState extends State<CalendarPage> {
     final now = monthOf(DateTime.now());
     var minMonth = now;
     var maxMonth = now;
-    for (final e in context.read<CounterBloc>().data) {
+    for (final e in context.read<CounterBloc>().state.entries) {
       final m = monthOf(e.occurredAt);
       if (m.isBefore(minMonth)) minMonth = m;
       if (m.isAfter(maxMonth)) maxMonth = m;
@@ -433,7 +433,7 @@ class _CalendarDayScreenState extends State<CalendarDayScreen> {
     final tapped = _dayOf(widget.date);
     var min = tapped;
     var max = tapped;
-    for (final e in context.read<CounterBloc>().data) {
+    for (final e in context.read<CounterBloc>().state.entries) {
       final d = _dayOf(e.occurredAt);
       if (d.isBefore(min)) min = d;
       if (d.isAfter(max)) max = d;
@@ -488,9 +488,7 @@ class _DayView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<CounterBloc, CounterState>(
       builder: (context, state) {
-        final items = context
-            .read<CounterBloc>()
-            .data
+        final items = state.entries
             .where((e) => isSameDay(e.occurredAt, date))
             .toList()
           ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));

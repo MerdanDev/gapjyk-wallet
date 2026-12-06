@@ -5,7 +5,6 @@ import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
-import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/backup_codec.dart';
@@ -14,10 +13,7 @@ import '../helpers/helpers.dart';
 
 void main() {
   late AppDependencies app;
-  setUp(() async {
-    app = await createTestApp();
-    app.bloc.add(ChangeDateFilter(DateFilter.all));
-  });
+  setUp(() async => app = await createTestApp());
 
   final when = DateTime(2025, 3, 4, 10);
   final backupCategory = CounterCategory(
@@ -63,7 +59,7 @@ void main() {
     await seedLocal();
     await restore(replace: true);
 
-    final data = app.bloc.data;
+    final data = app.bloc.state.entries;
     // Regression: restore only merged, so deleted entries came back and local
     // ones stayed.
     expect(data.map((e) => e.uuid), equals(['from-backup']));
@@ -103,7 +99,7 @@ void main() {
           equals('From backup'),
         );
         expect(
-          app.bloc.data
+          app.bloc.state.entries
               .where((e) => e.uuid == 'from-backup')
               .single
               .categoryUuid,
@@ -117,9 +113,9 @@ void main() {
     await seedLocal();
     await restore(replace: false);
 
-    final uuids = app.bloc.data.map((e) => e.uuid);
+    final uuids = app.bloc.state.entries.map((e) => e.uuid);
     expect(uuids, contains('from-backup'));
-    expect(app.bloc.data.any((e) => e.description == 'local'), isTrue);
+    expect(app.bloc.state.entries.any((e) => e.description == 'local'), isTrue);
     expect(
       app.categories.state.map((c) => c.name),
       containsAll(['From backup', 'Local only']),
@@ -131,7 +127,7 @@ void main() {
       final bloc = app.bloc
         ..add(IncomeExpenseEvent(amount: -10, updatedAt: DateTime.now()));
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      final original = bloc.data.last;
+      final original = bloc.state.entries.last;
       // Fix the amount and move it a week back: the transaction date is now
       // earlier than the backup's copy, but the edit is newer.
       bloc.add(
@@ -151,7 +147,7 @@ void main() {
         replace: false,
       );
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      return app.bloc.data.firstWhere((e) => e.uuid == stale.uuid);
+      return app.bloc.state.entries.firstWhere((e) => e.uuid == stale.uuid);
     }
 
     test('over a backup copy dated later but edited earlier', () async {

@@ -70,14 +70,13 @@ class CandleChartPageState extends State<CandleChartPage> {
             height: areaHeight,
             child: BlocBuilder<CounterBloc, CounterState>(
               builder: (context, state) {
-                if (context.read<CounterBloc>().data.isEmpty) {
+                if (state.entries.isEmpty) {
                   return Center(
                     child: Text(context.l10n.noData),
                   );
                 }
-                // Sort a copy: sorting the bloc's master list in place would
-                // reorder the source of truth every other screen reads.
-                final data = [...context.read<CounterBloc>().data]..sort(
+                // Sort a copy: the state's list is unmodifiable.
+                final data = [...state.entries]..sort(
                     (a, b) => a.occurredAt.compareTo(b.occurredAt),
                   );
                 final date =

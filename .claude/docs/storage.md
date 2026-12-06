@@ -11,12 +11,12 @@ schema, or anything that reads/writes transactions, categories or budgets.
   column holding list order (entry order breaks ties between equal times).
 - An entry stores only `category_uuid`, in the table and in memory
   (`IncomeExpense.categoryUuid`). A row whose category is gone keeps the
-  dangling uuid until the bloc's `_withDefaultCategories` points it at the
+  dangling uuid until `CounterBloc._withDefaultCategories` points it at the
   fallback "Other".
 - Indexes on `entries.updated_at` and `entries.category_uuid`.
 
 ## The repository is still synchronous
-`CounterRepository` keeps its static sync API: `SqliteStore` holds the loaded
+`CounterRepository` keeps a synchronous API: `SqliteStore` holds the loaded
 lists in memory, and `set…List` diffs against the rows last written and queues
 one transaction with only the inserts/updates/deletes (writes are serialized
 through `_pending`). Append / edit-in-place / delete take the incremental path;

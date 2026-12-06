@@ -7,11 +7,10 @@ are not commitments. Remove each item when it ships.
 
 | # | Change | Why |
 |---|---|---|
-| 1 | Split `CounterBloc` (transactions, filters/search, budgets) | One bloc does entries, filters, search, restore, migration and budget alerts |
-| 2 | Store money as whole cents (`int`) | Rules out rounding drift in totals; input already works in cents |
-| 3 | Delete markers alongside `editedAt` | Deletions survive a merge; groundwork for cloud sync |
-| 4 | Heavy work off the UI thread | Charts, calendar and budget totals as SQL queries (indexes on date and category exist) |
-| 5 | Delete the frozen SharedPreferences JSON copy, one release after the SQLite migration | It is kept only as a recovery net for the upgrade |
+| 1 | Store money as whole cents (`int`) | Rules out rounding drift in totals; input already works in cents |
+| 2 | Delete markers alongside `editedAt` | Deletions survive a merge; groundwork for cloud sync |
+| 3 | Heavy work off the UI thread | Charts, calendar and budget totals as SQL queries (indexes on date and category exist) |
+| 4 | Delete the frozen SharedPreferences JSON copy, one release after the SQLite migration | It is kept only as a recovery net for the upgrade |
 
 ## Features with the best payoff
 
