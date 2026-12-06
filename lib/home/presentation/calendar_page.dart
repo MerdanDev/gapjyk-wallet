@@ -8,7 +8,9 @@ import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/utils.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
+import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
+import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
 import 'package:wallet/counter/presentation/widgets/income_expense_widget.dart';
@@ -17,7 +19,7 @@ import 'package:wallet/l10n/l10n.dart';
 /// Resolves the display color for a transaction: its category color when set,
 /// otherwise a green/red fallback keyed off the income/expense sign.
 Color eventColor(IncomeExpense e) {
-  final code = e.category?.colorCode;
+  final code = CounterCategoryCubit.instance.byUuid(e.categoryUuid)?.colorCode;
   if (code != null) return Color(code);
   return e.amount >= 0 ? Colors.green.shade600 : Colors.red.shade600;
 }
@@ -49,7 +51,8 @@ class _CalendarPageState extends State<CalendarPage> {
           // The cell renders its own net figure and category dots, so the
           // event only needs to carry the domain payload and its date.
           (e) => CalendarEventData(
-            title: e.category?.name ?? e.amount.toStringAsFixed(0),
+            title: CounterCategoryCubit.instance.byUuid(e.categoryUuid)?.name ??
+                e.amount.toStringAsFixed(0),
             description: e.description,
             event: e,
             date: e.occurredAt,
@@ -95,6 +98,12 @@ class _CalendarPageState extends State<CalendarPage> {
           bloc: CounterBloc.instance,
           // setState also recomputes the min/max month range above, so a
           // record moved to an earlier month stays reachable.
+          listener: (context, state) => setState(_syncEvents),
+        ),
+        // Entries hold only their category's uuid: a renamed or recoloured
+        // category changes no entry, so redraw the chips from here.
+        BlocListener<CounterCategoryCubit, List<CounterCategory>>(
+          bloc: CounterCategoryCubit.instance,
           listener: (context, state) => setState(_syncEvents),
         ),
         // The first day of the week is a setting; reorder the columns live.
@@ -245,16 +254,19 @@ class _DayCell extends StatelessWidget {
     for (final e in events) {
       final event = e.event;
       if (event == null) continue;
-      final key = event.category?.uuid ?? (event.amount >= 0 ? '+' : '-');
+      final category = CounterCategoryCubit.instance.byUuid(
+        event.categoryUuid,
+      );
+      final key = category?.uuid ?? (event.amount >= 0 ? '+' : '-');
       final existing = categories[key];
       if (existing != null) {
         existing.amount += event.amount;
       } else {
         categories[key] = _DayCategory(
-          name: event.category?.displayName(context.l10n) ??
+          name: category?.displayName(context.l10n) ??
               event.amount.toStringAsFixed(0),
           color: eventColor(event),
-          iconCode: event.category?.iconCode ?? 0,
+          iconCode: category?.iconCode ?? 0,
           amount: event.amount,
         );
       }
@@ -330,9 +342,8 @@ class _DayCell extends StatelessWidget {
                       ((constraints.maxHeight + _chipGap) / extent).floor();
                   final capacity = math.min(perRow * rows, _maxIcons + 1);
                   if (capacity <= 0) return const SizedBox.shrink();
-                  final shown = chips.length <= capacity
-                      ? chips.length
-                      : capacity - 1;
+                  final shown =
+                      chips.length <= capacity ? chips.length : capacity - 1;
                   final hidden = chips.length - shown;
                   return Wrap(
                     alignment: WrapAlignment.center,

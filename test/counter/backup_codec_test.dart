@@ -32,7 +32,7 @@ void main() {
         uuid: 'e1',
         amount: -12.5,
         description: 'lunch, coffee\nand cake',
-        category: food,
+        categoryUuid: food.uuid,
         createdAt: DateTime.parse('2024-05-16 14:06:52.958501'),
         updatedAt: DateTime.parse('2024-05-16 14:06:52.958501'),
       );
@@ -70,9 +70,8 @@ void main() {
       expect(e.amount, -12.5);
       // Commas and newlines live natively in a spreadsheet cell.
       expect(e.description, 'lunch, coffee\nand cake');
-      // Transaction is re-linked to its category via the categoryUuid column.
-      expect(e.category?.uuid, 'c1');
-      expect(e.category?.name, 'Food');
+      // The transaction refers to its category by the categoryUuid column.
+      expect(e.categoryUuid, 'c1');
       expect(e.createdAt, DateTime.parse('2024-05-16 14:06:52.958501'));
     });
 
@@ -145,6 +144,19 @@ void main() {
     test('skips blank lines instead of aborting the restore', () {
       final restored = decodeBackup(utf8.encode('${rows.first}\n\n'));
       expect(restored.entries, hasLength(1));
+    });
+
+    test('lists the categories its lines embed, once each', () {
+      final food = _category();
+      String withFood(String row) => [row, ...food.toListString()].join(',');
+      final csv = [withFood(rows[0]), withFood(rows[1])].join('\n');
+
+      final restored = decodeBackup(utf8.encode(csv));
+
+      // Entries now only refer to their category, so the category has to
+      // come through as a record of its own or the restore would drop it.
+      expect(restored.categories, equals([food]));
+      expect(restored.entries.map((e) => e.categoryUuid), ['c1', 'c1']);
     });
   });
 

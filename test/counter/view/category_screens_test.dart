@@ -75,7 +75,7 @@ void main() {
       final moved = CounterBloc().data.firstWhere(
             (e) => e.uuid == expense!.uuid,
           );
-      expect(moved.category?.uuid, equals(target.uuid));
+      expect(moved.categoryUuid, equals(target.uuid));
       expect(find.byType(CategorySelectScreen), findsNothing);
     });
   });

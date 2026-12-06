@@ -10,13 +10,15 @@ class IncomeExpense extends Equatable {
     required this.createdAt,
     required this.updatedAt,
     this.description,
-    this.category,
+    this.categoryUuid,
     this.editedAt,
   });
+
+  /// Reads both the current shape (`categoryUuid`) and the legacy one, where
+  /// each entry embedded a full copy of its category under `category` (see
+  /// [embeddedCategoryOf] for recovering that copy).
   factory IncomeExpense.fromMap(Map<String, dynamic> map) {
-    final category = map['category'] != null
-        ? CounterCategory.fromMap(map['category'] as Map<String, dynamic>)
-        : null;
+    final category = embeddedCategoryOf(map);
     return IncomeExpense(
       uuid: map['uuid'] as String,
       // num, not double: a whole amount written by hand (or by any encoder
@@ -29,7 +31,7 @@ class IncomeExpense extends Equatable {
         map['description'] as String?,
         category?.name,
       ),
-      category: category,
+      categoryUuid: map['categoryUuid'] as String? ?? category?.uuid,
       createdAt: DateTime.parse(map['createdAt'] as String),
       updatedAt: DateTime.parse(map['updatedAt'] as String),
       editedAt: map['editedAt'] == null
@@ -38,9 +40,10 @@ class IncomeExpense extends Equatable {
     );
   }
 
+  /// Reads a line of the legacy CSV backup. A 13-column line carries the
+  /// entry's category inline (see [embeddedCategoryOfRow]).
   factory IncomeExpense.fromList(List<String> data) {
-    final category =
-        data.length == 13 ? CounterCategory.fromList(data.sublist(6)) : null;
+    final category = embeddedCategoryOfRow(data);
     return IncomeExpense(
       uuid: data[0],
       amount: double.parse(data[1]),
@@ -53,9 +56,21 @@ class IncomeExpense extends Equatable {
       ),
       updatedAt: DateTime.parse(data[4]),
       createdAt: DateTime.parse(data[5]),
-      category: category,
+      categoryUuid: category?.uuid,
     );
   }
+
+  /// The category copy a legacy JSON entry embedded, or null. Entries now
+  /// store only [categoryUuid]; older data is read through this so its
+  /// categories can be kept as real category records.
+  static CounterCategory? embeddedCategoryOf(Map<String, dynamic> map) {
+    final raw = map['category'];
+    return raw is Map<String, dynamic> ? CounterCategory.fromMap(raw) : null;
+  }
+
+  /// The category columns of a legacy CSV backup line, or null.
+  static CounterCategory? embeddedCategoryOfRow(List<String> data) =>
+      data.length == 13 ? CounterCategory.fromList(data.sublist(6)) : null;
 
   /// Merges a legacy [title] into [description]. Drops the title when it is
   /// empty or merely echoes the category name; otherwise prepends it so its
@@ -83,7 +98,11 @@ class IncomeExpense extends Equatable {
   final String uuid;
   final double amount;
   final String? description;
-  final CounterCategory? category;
+
+  /// The entry's category, by uuid. The category itself lives only in the
+  /// category list (`CounterCategoryCubit.byUuid`), so a rename or recolour
+  /// never has to touch the entries.
+  final String? categoryUuid;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -108,7 +127,7 @@ class IncomeExpense extends Equatable {
   /// amount, description or category whenever the time was unchanged.
   @override
   List<Object?> get props =>
-      [uuid, amount, description, category, createdAt, updatedAt, editedAt];
+      [uuid, amount, description, categoryUuid, createdAt, updatedAt, editedAt];
 
   //<editor-fold desc="Data Methods">
   @override
@@ -117,7 +136,7 @@ class IncomeExpense extends Equatable {
         "uuid: '$uuid', "
         'amount: $amount, '
         "description: '$description', "
-        'category: $category, '
+        "categoryUuid: '$categoryUuid', "
         "createdAt: DateTime.parse('$createdAt'), "
         "updatedAt: DateTime.parse('$updatedAt'), "
         'editedAt: $editedAt, '
@@ -128,7 +147,7 @@ class IncomeExpense extends Equatable {
     String? uuid,
     double? amount,
     String? description,
-    CounterCategory? category,
+    String? categoryUuid,
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? editedAt,
@@ -137,13 +156,15 @@ class IncomeExpense extends Equatable {
       uuid: uuid ?? this.uuid,
       amount: amount ?? this.amount,
       description: description ?? this.description,
-      category: category ?? this.category,
+      categoryUuid: categoryUuid ?? this.categoryUuid,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       editedAt: editedAt ?? this.editedAt,
     );
   }
 
+  /// The six base columns of a legacy CSV line. The app no longer writes
+  /// CSV; a full legacy line also appends `CounterCategory.toListString`.
   List<String> toListString() {
     return [
       uuid,
@@ -153,7 +174,6 @@ class IncomeExpense extends Equatable {
       if (description != null) csvEncodeField(description!) else '',
       updatedAt.toString(),
       createdAt.toString(),
-      if (category != null) ...category!.toListString(),
     ];
   }
 
@@ -162,7 +182,7 @@ class IncomeExpense extends Equatable {
       'uuid': uuid,
       'amount': amount,
       'description': description,
-      'category': category?.toMap(),
+      'categoryUuid': categoryUuid,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'editedAt': editedAt?.toIso8601String(),

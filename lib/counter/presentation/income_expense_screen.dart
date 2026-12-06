@@ -45,7 +45,7 @@ class _IncomeExpenseScreenState extends State<IncomeExpenseScreen> {
               .where(
                 // By uuid: the category may have been edited since this
                 // screen was opened, so full equality would miss its entries.
-                (e) => e.category?.uuid == widget.category.uuid,
+                (e) => e.categoryUuid == widget.category.uuid,
               )
               .toList();
           return ListView.builder(

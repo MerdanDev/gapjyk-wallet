@@ -30,6 +30,22 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
 
   static CounterCategoryCubit instance = CounterCategoryCubit._internal();
 
+  List<CounterCategory>? _indexed;
+  Map<String, CounterCategory> _byUuid = const {};
+
+  /// The category with [uuid], or null. Entries reference their category
+  /// only by uuid, so this is how they get its name, icon and colour. A
+  /// widget showing one should rebuild on this cubit as well: a rename
+  /// changes no entry, so the transaction state stays the same.
+  CounterCategory? byUuid(String? uuid) {
+    if (uuid == null) return null;
+    if (!identical(_indexed, state)) {
+      _byUuid = {for (final c in state) c.uuid: c};
+      _indexed = state;
+    }
+    return _byUuid[uuid];
+  }
+
   /// Adds the per-type fallback categories if they are missing, persisting the
   /// updated list. Returns the (possibly unchanged) list.
   static List<CounterCategory> _ensureDefaultCategories(
@@ -102,8 +118,9 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
         ),
       );
     CounterRepository.setCounterCategoryList(update);
-    CounterBloc.instance.add(CategoryUpdate(category: update[index]));
     emit(update);
+    // Search matches category names, so re-run it against the new name.
+    CounterBloc.instance.add(CategoriesChanged());
   }
 
   /// Whether [uuid] is one of the per-type "Other" fallbacks, which entries

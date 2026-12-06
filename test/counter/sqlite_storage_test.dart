@@ -36,7 +36,7 @@ void main() {
         uuid: uuid,
         amount: amount,
         description: 'note $uuid',
-        category: cat,
+        categoryUuid: cat?.uuid,
         createdAt: t,
         updatedAt: t.add(Duration(hours: uuid.length)),
         editedAt: editedAt,
@@ -48,6 +48,12 @@ void main() {
     updatedAt: t,
   );
 
+  // Entries as the JSON store held them: each embedding its category.
+  Map<String, dynamic> legacy(IncomeExpense e, CounterCategory? c) => {
+        ...e.toMap()..remove('categoryUuid'),
+        if (c != null) 'category': c.toMap(),
+      };
+
   String encode(List<Object> items) => jsonEncode(
         items
             .map(
@@ -55,6 +61,7 @@ void main() {
                 IncomeExpense() => e.toMap(),
                 CounterCategory() => e.toMap(),
                 CategoryBudget() => e.toMap(),
+                Map<String, dynamic>() => e,
                 _ => throw ArgumentError(e),
               },
             )
@@ -82,8 +89,8 @@ void main() {
     await initTestPreferences({
       KeyData.counterCategoryList: encode([food]),
       KeyData.incomeExpenseList: encode([
-        entry('a', cat: food),
-        entry('b', cat: orphan, editedAt: t),
+        legacy(entry('a', cat: food), food),
+        legacy(entry('b', cat: orphan, editedAt: t), orphan),
       ]),
       KeyData.categoryBudgetList: encode([budget]),
     });
@@ -142,23 +149,6 @@ void main() {
     );
   });
 
-  test('entries load with the current version of their category', () async {
-    final food = category('food');
-    await CounterRepository.init(database: fileDb());
-    await CounterRepository.setCounterCategoryList([food]);
-    await CounterRepository.setIncomeExpenseList([entry('a', cat: food)]);
-    final renamed = food.copyWith(name: 'Meals');
-    await CounterRepository.setCounterCategoryList([renamed]);
-
-    await CounterRepository.init(database: fileDb());
-
-    // Only the category's id is stored per entry, so no stale copy survives.
-    expect(
-      CounterRepository.getIncomeExpenseList().single.category,
-      equals(renamed),
-    );
-  });
-
   group('if SQLite cannot open', () {
     AppDatabase broken() => AppDatabase(
           LazyDatabase(() async => throw StateError('no sqlite')),
@@ -168,7 +158,7 @@ void main() {
       final food = category('food');
       await initTestPreferences({
         KeyData.counterCategoryList: encode([food]),
-        KeyData.incomeExpenseList: encode([entry('a', cat: food)]),
+        KeyData.incomeExpenseList: encode([legacy(entry('a'), food)]),
       });
 
       await CounterRepository.init(database: broken());

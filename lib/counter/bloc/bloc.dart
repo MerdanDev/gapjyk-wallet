@@ -51,11 +51,13 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
 
         // get data from cache;
         final dataFromCache = CounterRepository.getIncomeExpenseList();
-        // Migration: entries without a category get the type-appropriate
-        // fallback so the list always has a label. (Legacy `title` text is
-        // already folded into the description by IncomeExpense.fromMap.)
-        final migrated = dataFromCache.any((e) => e.category == null);
-        data.addAll(_withDefaultCategories(dataFromCache));
+        // Migration: entries without a (known) category get the
+        // type-appropriate fallback so the list always has a label. (Legacy
+        // `title` text is already folded into the description by
+        // IncomeExpense.fromMap.)
+        final withCategories = _withDefaultCategories(dataFromCache);
+        final migrated = !listEquals(withCategories, dataFromCache);
+        data.addAll(withCategories);
         // Persist a clean store on the first migrated launch (drops legacy
         // `title` keys, folds them into descriptions, fills default
         // categories), and on any later launch that still had to fill a gap.
@@ -91,7 +93,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         IncomeExpense(
           uuid: event.uuid,
           amount: event.amount,
-          category: category,
+          categoryUuid: category.uuid,
           description: event.description,
           createdAt: now,
           // User-editable "time" maps to updatedAt; falls back to now.
@@ -126,8 +128,8 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         final description = event.description == null
             ? element.description
             : (event.description!.trim().isEmpty ? null : event.description);
-        final category = event.category ?? element.category;
-        _withBudgetCheck(category, () {
+        final categoryUuid = event.category?.uuid ?? element.categoryUuid;
+        _withBudgetCheck(categoryUuid, () {
           data
             ..removeAt(index)
             ..insert(
@@ -135,7 +137,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
               IncomeExpense(
                 uuid: element.uuid,
                 amount: event.amount ?? element.amount,
-                category: category,
+                categoryUuid: categoryUuid,
                 description: description,
                 createdAt: element.createdAt,
                 // Edited "time" is updatedAt; createdAt is left untouched.
@@ -153,7 +155,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     on<SelectUpdateCategory>(
       (event, emit) {
         final now = DateTime.now();
-        _withBudgetCheck(event.category, () {
+        _withBudgetCheck(event.category.uuid, () {
           for (final uuid in event.uuids) {
             final index = data.indexWhere((element) => element.uuid == uuid);
             // Skip entries deleted since they were selected.
@@ -166,7 +168,10 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
                 // updatedAt is the transaction's picked time, so
                 // recategorizing must leave it alone or the entry would jump
                 // to today.
-                element.copyWith(category: event.category, editedAt: now),
+                element.copyWith(
+                  categoryUuid: event.category.uuid,
+                  editedAt: now,
+                ),
               );
           }
         });
@@ -196,34 +201,19 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       emit(_loaded());
     });
 
-    on<CategoryUpdate>((event, emit) {
-      final result = data.map(
-        (e) {
-          if (e.category?.uuid == event.category.uuid) {
-            return e.copyWith(category: event.category);
-          } else {
-            return e;
-          }
-        },
-      ).toList();
-      data
-        ..clear()
-        ..addAll(result);
-      CounterRepository.setIncomeExpenseList(data);
-      emit(_loaded());
-    });
+    on<CategoriesChanged>((event, emit) => emit(_loaded()));
 
     on<CategoryDelete>((event, emit) {
       final result = data.map(
         (e) {
-          if (e.category?.uuid == event.uuid) {
+          if (e.categoryUuid == event.uuid) {
             // Reassign the fallback category so the entry keeps a label
             // instead of dropping back to an uncategorised state.
             return e.copyWith(
-              category: defaultCategoryFor(
-                e.amount < 0 ? CategoryType.expense : CategoryType.income,
+              categoryUuid: _fallbackFor(
+                e,
                 CounterCategoryCubit.instance.state,
-              ),
+              ).uuid,
             );
           } else {
             return e;
@@ -243,18 +233,9 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         // hand) gets the fallback category, like everywhere else in the app.
         final incoming = _withDefaultCategories(event.list);
         if (event.replace) {
-          // Point each entry at the restored category with its uuid, so the
-          // embedded copies match the category list exactly.
-          final byUuid = {
-            for (final c in CounterCategoryCubit.instance.state) c.uuid: c,
-          };
           data
             ..clear()
-            ..addAll(
-              incoming.map(
-                (e) => e.copyWith(category: byUuid[e.category!.uuid]),
-              ),
-            );
+            ..addAll(incoming);
           CounterRepository.setIncomeExpenseList(data);
           emit(_loaded());
           return;
@@ -281,38 +262,6 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
             data.add(item);
           }
         }
-        // data.addAll(event.list);
-
-        final categoryList = <CounterCategory>{};
-        for (final item in incoming) {
-          if (item.category != null) {
-            categoryList.add(item.category!);
-          }
-        }
-
-        final updateList = CounterCategoryCubit.instance.restoreBackup(
-          categoryList.toList(),
-        );
-
-        final result = data.map(
-          (e) {
-            if (updateList.any(
-              (element) => e.category?.uuid == element.uuid,
-            )) {
-              return e.copyWith(
-                category: updateList.firstWhere(
-                  (element) => e.category?.uuid == element.uuid,
-                ),
-              );
-            } else {
-              return e;
-            }
-          },
-        ).toList();
-
-        data
-          ..clear()
-          ..addAll(result);
         CounterRepository.setIncomeExpenseList(data);
         emit(_loaded());
       },
@@ -323,6 +272,10 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       if (backup == null) {
         return;
       }
+      // Its entries may embed categories that are no longer in the list.
+      CounterCategoryCubit.instance.restoreBackup(
+        CounterRepository.getIncomeExpenseBackupCategories(),
+      );
       data
         ..clear()
         ..addAll(_withDefaultCategories(backup));
@@ -355,23 +308,28 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         balance: data.fold(0, (sum, e) => sum + e.amount),
       );
 
-  /// Returns [items] with every uncategorised entry assigned the
-  /// type-appropriate fallback category, so the list always has a label.
+  /// Returns [items] with every entry that has no category, or one missing
+  /// from the category list, assigned the type-appropriate fallback, so the
+  /// list always has a label.
   static List<IncomeExpense> _withDefaultCategories(List<IncomeExpense> items) {
-    final categories = CounterCategoryCubit.instance.state;
+    final cubit = CounterCategoryCubit.instance;
     return items
         .map(
-          (e) => e.category != null
+          (e) => cubit.byUuid(e.categoryUuid) != null
               ? e
-              : e.copyWith(
-                  category: defaultCategoryFor(
-                    e.amount < 0 ? CategoryType.expense : CategoryType.income,
-                    categories,
-                  ),
-                ),
+              : e.copyWith(categoryUuid: _fallbackFor(e, cubit.state).uuid),
         )
         .toList();
   }
+
+  static CounterCategory _fallbackFor(
+    IncomeExpense e,
+    List<CounterCategory> categories,
+  ) =>
+      defaultCategoryFor(
+        e.amount < 0 ? CategoryType.expense : CategoryType.income,
+        categories,
+      );
 
   /// Fraction of the limit that raises the "approaching" alert.
   static const double _budgetWarnRatio = 0.8;
@@ -386,13 +344,15 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     required double spentAfter,
   }) budgetNotifier = maybeNotifyBudgetThreshold;
 
-  /// Runs [mutate], then alerts if it pushed [category]'s spend this month
-  /// across a budget threshold. Used by edits and recategorizing, which can
-  /// raise a category's spend just like adding an entry can.
-  void _withBudgetCheck(CounterCategory? category, void Function() mutate) {
+  /// Runs [mutate], then alerts if it pushed the spend this month of the
+  /// category with [categoryUuid] across a budget threshold. Used by edits
+  /// and recategorizing, which can raise a category's spend just like adding
+  /// an entry can.
+  void _withBudgetCheck(String? categoryUuid, void Function() mutate) {
     final before =
-        category == null ? 0.0 : BudgetCubit.spentThisMonth(category.uuid);
+        categoryUuid == null ? 0.0 : BudgetCubit.spentThisMonth(categoryUuid);
     mutate();
+    final category = CounterCategoryCubit.instance.byUuid(categoryUuid);
     if (category == null) return;
     final after = BudgetCubit.spentThisMonth(category.uuid);
     if (after > before) {
@@ -449,13 +409,15 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     final l10n = lookupAppLocalizations(LocalizationCubit.instance.state);
     final numeric = DateFormat('yyyy-MM-dd');
     final spelled = DateFormat.yMMMMd(locale);
+    final categories = CounterCategoryCubit.instance;
     return (element) {
+      final category = categories.byUuid(element.categoryUuid);
       final haystack = [
         element.description ?? '',
         // The stored and the shown name, so a default category is found by
         // either its English or its translated name.
-        element.category?.name ?? '',
-        element.category?.displayName(l10n) ?? '',
+        category?.name ?? '',
+        category?.displayName(l10n) ?? '',
         // Both the signed and unsigned amount so "12.5" matches an expense
         // stored as -12.5.
         element.amount.toStringAsFixed(2),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/counter/counter.dart';
@@ -48,7 +50,7 @@ void main() {
       IncomeExpense(
         uuid: 'from-backup',
         amount: -9,
-        category: backupCategory,
+        categoryUuid: 'backup-cat',
         createdAt: when,
         updatedAt: when,
       ),
@@ -84,22 +86,42 @@ void main() {
       containsAll([kDefaultExpenseCategoryUuid, kDefaultIncomeCategoryUuid]),
     );
     expect(BudgetCubit.instance.budgetFor('backup-cat')?.limit, equals(40));
-    expect(data.single.category, equals(backupCategory));
+    expect(data.single.categoryUuid, equals('backup-cat'));
+    expect(
+      CounterCategoryCubit.instance.byUuid('backup-cat'),
+      equals(backupCategory),
+    );
   });
 
-  test('replace keeps categories a legacy backup only embeds', () async {
-    await restore(replace: false);
-    BackupService.instance.restore(
-      BackupData(entries: backup.entries),
-      replace: true,
-    );
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+  group('a legacy CSV backup, whose entries only embed their category,', () {
+    // One CSV line: the entry's six columns, then its category's.
+    final csv = [
+      ...backup.entries.single.toListString(),
+      ...backupCategory.toListString(),
+    ].join(',');
 
-    expect(
-      CounterCategoryCubit.instance.state.map((c) => c.uuid),
-      contains('backup-cat'),
-    );
-    expect(CounterBloc().data.single.category?.uuid, equals('backup-cat'));
+    for (final replace in [true, false]) {
+      test('keeps that category (${replace ? 'replace' : 'merge'})', () async {
+        BackupService.instance.restore(
+          decodeBackup(utf8.encode(csv)),
+          replace: replace,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+
+        expect(
+          CounterCategoryCubit.instance.byUuid('backup-cat')?.name,
+          equals('From backup'),
+        );
+        expect(
+          CounterBloc()
+              .data
+              .where((e) => e.uuid == 'from-backup')
+              .single
+              .categoryUuid,
+          equals('backup-cat'),
+        );
+      });
+    }
   });
 
   test('merge adds the backup to the current data', () async {
@@ -159,7 +181,7 @@ void main() {
       final legacy = IncomeExpense(
         uuid: original.uuid,
         amount: -10,
-        category: original.category,
+        categoryUuid: original.categoryUuid,
         createdAt: original.createdAt,
         updatedAt: DateTime.now(),
       );

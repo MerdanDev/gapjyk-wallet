@@ -101,7 +101,7 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
     final now = DateTime.now();
     var total = 0.0;
     for (final e in CounterBloc.instance.data) {
-      if (e.category?.uuid == categoryUuid &&
+      if (e.categoryUuid == categoryUuid &&
           e.amount < 0 &&
           isSameMonth(now, e.occurredAt)) {
         total += e.amount.abs();

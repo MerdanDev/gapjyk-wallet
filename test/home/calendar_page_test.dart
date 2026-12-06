@@ -2,6 +2,7 @@ import 'package:calendar_view/calendar_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/home/presentation/calendar_page.dart';
@@ -57,21 +58,32 @@ void main() {
     addTearDown(tester.view.reset);
 
     // Eight categories on one day: more chips than a short cell can hold.
+    final busy = [
+      for (var i = 0; i < 8; i++)
+        CounterCategory(
+          uuid: 'busy-$i',
+          name: 'Busy $i',
+          type: CategoryType.expense,
+          createdAt: DateTime(2024),
+          updatedAt: DateTime(2024),
+          colorCode: Colors.primaries[i].toARGB32(),
+          iconCode: Icons.star.codePoint,
+        ),
+    ];
+    // Entries name their category by uuid, so it must be in the list. The
+    // category singleton outlives this test; put it back.
+    final categories = CounterCategoryCubit.instance;
+    final before = categories.state;
+    addTearDown(() => categories.replaceAll(before));
+    categories.replaceAll([...before, ...busy]);
+
     final bloc = CounterBloc();
     final today = DateTime.now();
-    for (var i = 0; i < 8; i++) {
+    for (var i = 0; i < busy.length; i++) {
       bloc.add(
         IncomeExpenseEvent(
           amount: -(i + 1).toDouble(),
-          category: CounterCategory(
-            uuid: 'busy-$i',
-            name: 'Busy $i',
-            type: CategoryType.expense,
-            createdAt: DateTime(2024),
-            updatedAt: DateTime(2024),
-            colorCode: Colors.primaries[i].toARGB32(),
-            iconCode: Icons.star.codePoint,
-          ),
+          category: busy[i],
           updatedAt: DateTime(today.year, today.month, today.day, 9),
         ),
       );
