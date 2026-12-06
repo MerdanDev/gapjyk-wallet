@@ -237,6 +237,23 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         // An entry whose category isn't in the backup (e.g. a row edited by
         // hand) gets the fallback category, like everywhere else in the app.
         final incoming = _withDefaultCategories(event.list);
+        if (event.replace) {
+          // Point each entry at the restored category with its uuid, so the
+          // embedded copies match the category list exactly.
+          final byUuid = {
+            for (final c in CounterCategoryCubit.instance.state) c.uuid: c,
+          };
+          data
+            ..clear()
+            ..addAll(
+              incoming.map(
+                (e) => e.copyWith(category: byUuid[e.category!.uuid]),
+              ),
+            );
+          CounterRepository.setIncomeExpenseList(data);
+          emit(_loaded());
+          return;
+        }
         for (final item in incoming) {
           final elements = data.where((e) => e.uuid == item.uuid);
           final compare = elements.firstOrNull?.updatedAt.compareTo(

@@ -816,4 +816,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String restoreSkippedRows(int count) {
     return 'Восстановлено, но пропущено нечитаемых строк: $count.';
   }
+
+  @override
+  String get restoreModeTitle => 'Восстановить резервную копию';
+
+  @override
+  String get restoreModePrompt =>
+      'Заменить все данные резервной копией или объединить её с текущими? При замене записи и категории, которых нет в копии, будут удалены.';
+
+  @override
+  String get restoreReplace => 'Заменить';
+
+  @override
+  String get restoreMerge => 'Объединить';
 }

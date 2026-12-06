@@ -110,6 +110,36 @@ class BackupService {
     }
   }
 
+  /// Applies a decoded [backup] to the live state. With [replace], the app's
+  /// entries, categories and budgets become exactly the backup's (deleted
+  /// entries stay deleted); otherwise the backup is merged in, the newer copy
+  /// of each record winning. The currency is left to the caller to confirm.
+  void restore(BackupData backup, {required bool replace}) {
+    final categories = CounterCategoryCubit.instance;
+    final budgets = BudgetCubit.instance;
+    if (replace) {
+      // A legacy CSV backup has no category sheet, only categories embedded
+      // in its entries; keep those so the entries don't lose theirs.
+      final restored = {for (final c in backup.categories) c.uuid: c};
+      for (final e in backup.entries) {
+        final c = e.category;
+        if (c != null) restored.putIfAbsent(c.uuid, () => c);
+      }
+      categories.replaceAll(restored.values.toList());
+      budgets
+        ..replaceAll(backup.budgets)
+        ..pruneOrphans(categories.state);
+    } else {
+      // Categories and budgets first so transactions and their category
+      // references land against an up-to-date set.
+      categories.restoreBackup(backup.categories);
+      budgets.restoreBackup(backup.budgets);
+    }
+    CounterBloc.instance.add(
+      RestoreBackUp(list: backup.entries, replace: replace),
+    );
+  }
+
   /// Decodes the most recent private backup, or null when none exists. Used by
   /// the Settings "restore latest automatic backup" action.
   Future<BackupData?> latestPrivateBackup() async {

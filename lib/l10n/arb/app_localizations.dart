@@ -1599,6 +1599,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Restored, but {count} unreadable rows were skipped.'**
   String restoreSkippedRows(int count);
+
+  /// No description provided for @restoreModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore backup'**
+  String get restoreModeTitle;
+
+  /// No description provided for @restoreModePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace everything with the backup, or merge it into your current data? Replacing removes entries and categories that are not in the backup.'**
+  String get restoreModePrompt;
+
+  /// No description provided for @restoreReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get restoreReplace;
+
+  /// No description provided for @restoreMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get restoreMerge;
 }
 
 class _AppLocalizationsDelegate

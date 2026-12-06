@@ -121,6 +121,14 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
     emit(update);
   }
 
+  /// Replaces every category with [categories] (a restore in "replace"
+  /// mode), keeping the fallback "Other" categories that entries rely on.
+  void replaceAll(List<CounterCategory> categories) {
+    final update = _ensureDefaultCategories([...categories]);
+    CounterRepository.setCounterCategoryList(update);
+    emit(update);
+  }
+
   List<CounterCategory> restoreBackup(List<CounterCategory> categoryList) {
     final categories = [...state];
     final updateList = <CounterCategory>[];

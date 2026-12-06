@@ -10,12 +10,17 @@ onboarding/settings backup UI.
   the required export format; keep it spreadsheet-openable.
 - Settings → "Back up" builds bytes from the four singletons and hands them to
   `FilePicker.saveFile`; "Restore back up" reads a file and applies via
-  `_applyBackup` (shared with auto-restore).
+  `_applyBackup` (shared with auto-restore), which asks Replace or Merge and
+  calls `BackupService.restore(backup, replace:)`.
 - **Decoding is lenient per row**: a row with no amount or no date at all is
   skipped and counted in `BackupData.skippedRows` (the restore snackbar reports
   it); one missing date is filled from the other; real date cells (a workbook
   re-saved in Excel/Sheets) are read as local time. A file with nothing
-  readable still throws. Restore **merges** into existing data (no replace).
+  readable still throws.
+- **Replace** makes entries, categories and budgets exactly the backup's (plus
+  the fallback "Other" categories, and categories a legacy CSV only embeds in
+  its entries); **Merge** keeps the newer `updatedAt` per uuid. Categories are
+  restored before entries, which are re-linked to them by uuid.
 
 ## Automatic backup
 - `lib/core/backup_service.dart` — `BackupService.instance`. `backupNow()`

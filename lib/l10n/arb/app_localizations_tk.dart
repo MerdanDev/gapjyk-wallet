@@ -809,4 +809,17 @@ class AppLocalizationsTk extends AppLocalizations {
   String restoreSkippedRows(int count) {
     return 'Dikeldildi, ýöne okalyp bilinmedik $count setir taşlandy.';
   }
+
+  @override
+  String get restoreModeTitle => 'Ätiýaçlyk nusgany dikelt';
+
+  @override
+  String get restoreModePrompt =>
+      'Ähli maglumatlary ätiýaçlyk nusga bilen çalyşmalymy ýa-da häzirki maglumatlar bilen birleşdirmelimi? Çalşanyňyzda nusgada ýok ýazgylar we kategoriýalar pozular.';
+
+  @override
+  String get restoreReplace => 'Çalyş';
+
+  @override
+  String get restoreMerge => 'Birleşdir';
 }

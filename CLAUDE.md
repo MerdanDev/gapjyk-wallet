@@ -70,6 +70,7 @@ lib/
 - **Auto-backup writes on app open and close only** (no on-every-change / debounce) — the user
   chose session-granularity; data persists to prefs synchronously so the next open covers a
   crash. To two places: a private copy and a durable one that survives uninstall.
+- **Restore asks Replace or Merge every time** — merge-only resurrected deleted entries.
 - **Home tabs switch only from the bottom bar** (no swipe) — swiping fought swipe-to-delete
   and the calendar's month paging.
 

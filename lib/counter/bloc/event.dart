@@ -105,11 +105,16 @@ class CategoryDelete extends CounterEvent {
 }
 
 class RestoreBackUp extends CounterEvent {
-  RestoreBackUp({required this.list});
+  RestoreBackUp({required this.list, this.replace = false});
   final List<IncomeExpense> list;
 
+  /// Whether [list] replaces every current entry instead of being merged in
+  /// (newer `updatedAt` wins per uuid). Restore categories first: replaced
+  /// entries are re-linked to the category list by uuid.
+  final bool replace;
+
   @override
-  List<Object?> get props => [list];
+  List<Object?> get props => [list, replace];
 }
 
 /// Replaces the current entries with the one-time snapshot taken before the

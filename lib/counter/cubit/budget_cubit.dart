@@ -61,6 +61,13 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
   /// Merges the budgets from a restored backup into the current set. Matched by
   /// category uuid, keeping whichever record was updated more recently
   /// (last-write-wins), and appending budgets for categories not yet present.
+  /// Replaces every budget with [incoming] (a restore in "replace" mode).
+  void replaceAll(List<CategoryBudget> incoming) {
+    final update = [...incoming];
+    CounterRepository.setCategoryBudgetList(update);
+    emit(update);
+  }
+
   void restoreBackup(List<CategoryBudget> incoming) {
     if (incoming.isEmpty) return;
     final update = [...state];

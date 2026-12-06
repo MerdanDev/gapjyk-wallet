@@ -120,11 +120,11 @@ class _SettingsPageState extends State<SettingsPage> {
         ? context.l10n.restoreSkippedRows(backup.skippedRows)
         : context.l10n.restoreSuccess;
 
-    // Restore categories and budgets first so transactions and their category
-    // references land against an up-to-date set.
-    CounterCategoryCubit.instance.restoreBackup(backup.categories);
-    BudgetCubit.instance.restoreBackup(backup.budgets);
-    CounterBloc.instance.add(RestoreBackUp(list: backup.entries));
+    // Merging used to be the only option, so entries deleted since the
+    // backup came back; let the user choose each time.
+    final replace = await _askRestoreMode(context);
+    if (replace == null) return;
+    BackupService.instance.restore(backup, replace: replace);
 
     // The currency is a personal choice, so only adopt the backup's when it
     // actually differs and the user confirms — never overwrite it silently.
@@ -162,6 +162,34 @@ class _SettingsPageState extends State<SettingsPage> {
     final stamp = '${last.year}-${two(last.month)}-${two(last.day)} '
         '${two(last.hour)}:${two(last.minute)}';
     return context.l10n.autoBackupLast(stamp);
+  }
+
+  /// Asks whether a restore replaces the current data (true) or merges into
+  /// it (false); null when dismissed.
+  Future<bool?> _askRestoreMode(BuildContext context) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(context.l10n.restoreModeTitle),
+          content: Text(context.l10n.restoreModePrompt),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(context.l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.restoreMerge),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.restoreReplace),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   Future<bool> _confirmCurrencyChange(

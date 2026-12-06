@@ -339,5 +339,9 @@
     "placeholders": {
       "count": { "type": "int" }
     }
-  }
+  },
+  "restoreModeTitle": "Restore backup",
+  "restoreModePrompt": "Replace everything with the backup, or merge it into your current data? Replacing removes entries and categories that are not in the backup.",
+  "restoreReplace": "Replace",
+  "restoreMerge": "Merge"
 }

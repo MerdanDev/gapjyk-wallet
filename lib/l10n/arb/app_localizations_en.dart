@@ -812,4 +812,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String restoreSkippedRows(int count) {
     return 'Restored, but $count unreadable rows were skipped.';
   }
+
+  @override
+  String get restoreModeTitle => 'Restore backup';
+
+  @override
+  String get restoreModePrompt =>
+      'Replace everything with the backup, or merge it into your current data? Replacing removes entries and categories that are not in the backup.';
+
+  @override
+  String get restoreReplace => 'Replace';
+
+  @override
+  String get restoreMerge => 'Merge';
 }
