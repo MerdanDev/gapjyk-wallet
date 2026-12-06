@@ -7,8 +7,8 @@ import 'package:wallet/counter/infrastructure/counter_repository.dart';
 
 /// The category list. Other state reacts to its changes rather than being
 /// called from here: `CounterBloc` reassigns the entries of a deleted
-/// category and re-runs search after a rename, and `BudgetCubit` drops the
-/// budget of a deleted category.
+/// category, `TransactionFilterCubit` re-runs search after a rename, and
+/// `BudgetCubit` drops the budget of a deleted category.
 class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
   CounterCategoryCubit(this._repository) : super([]) {
     var categories = _repository.getCounterCategoryList();

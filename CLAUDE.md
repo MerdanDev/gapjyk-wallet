@@ -35,9 +35,10 @@ Lint: `very_good_analysis`.
 - **Don't move the release APK's `--target-platform` into Gradle.** Dropping x86_64 saves ~30MB
   of a 91MB GitHub APK, but the bundle uploaded to Play must keep it or Chromebooks and x86
   devices can no longer install.
-- `lib/counter/` kept its Very Good CLI name but is the **core transactions feature**
-  (`CounterBloc` holds every entry), not dead scaffold. Only `CounterCubit` is a
-  scaffold leftover; the balance is `CounterState.balance`.
+- `lib/counter/` kept its Very Good CLI name but is the **core transactions feature**, not
+  scaffold (only `CounterCubit` is). `CounterBloc.state.entries` is every entry, unfiltered,
+  plus `balance`; the main page's filtered, sorted list is `TransactionFilterCubit`; budget
+  alerts are `BudgetAlerts.check`, wrapped around user edits only (never restores).
 - OCR (`flutter_tesseract_ocr`) needs its trained-data assets bundled — check `assets/` first.
 - CI (`.github/workflows/main.yaml`) enforces `very_good_analysis` + coverage, all files in one
   isolate in random order. Each test builds its own state: `app = await createTestApp()` in

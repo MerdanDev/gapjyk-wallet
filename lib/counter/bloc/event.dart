@@ -69,27 +69,8 @@ class RemoveEvent extends CounterEvent {
   List<Object?> get props => [uuid];
 }
 
-class ChangeDateFilter extends CounterEvent {
-  ChangeDateFilter(this.dateFilter);
-  final DateFilter dateFilter;
-
-  @override
-  List<Object?> get props => [dateFilter];
-}
-
-/// Sets the free-text search query used to filter the transaction list by
-/// description, category name, amount or date. An empty query clears the
-/// search.
-class ChangeSearchQuery extends CounterEvent {
-  ChangeSearchQuery(this.query);
-  final String query;
-
-  @override
-  List<Object?> get props => [query];
-}
-
 /// The category list changed. Entries of a deleted category move to the
-/// fallback; the filtered list is rebuilt because search matches names.
+/// fallback.
 class CategoriesChanged extends CounterEvent {
   @override
   List<Object?> get props => [];

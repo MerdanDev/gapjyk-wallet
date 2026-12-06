@@ -1,23 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/currency_cubit.dart';
-import 'package:wallet/counter/bloc/bloc.dart';
+import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/l10n/l10n.dart';
 
 /// Shows the income and expense totals for the currently selected
 /// date-filter period. Unlike the all-time balance shown above it, these
-/// figures are scoped to `state.data`, which the bloc has already filtered by
-/// the active period.
+/// figures are scoped to the entries [TransactionFilterCubit] lets through.
 class IncomeExpenseSummary extends StatelessWidget {
   const IncomeExpenseSummary({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CounterBloc, CounterState>(
+    return BlocBuilder<TransactionFilterCubit, TransactionFilterState>(
       builder: (context, state) {
         var income = 0.0;
         var expense = 0.0;
-        for (final e in state.data) {
+        for (final e in state.entries) {
           if (e.amount > 0) {
             income += e.amount;
           } else {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
 import 'package:wallet/counter/presentation/widgets/income_expense_summary.dart';
@@ -24,7 +25,7 @@ class _CounterPageState extends State<CounterPage> {
     // Reset the query when the field is dismissed so the hidden search does not
     // keep filtering the list.
     if (!_searchVisible) {
-      context.read<CounterBloc>().add(ChangeSearchQuery(''));
+      context.read<TransactionFilterCubit>().changeSearchQuery('');
     }
   }
 
@@ -72,7 +73,9 @@ class _CounterPageState extends State<CounterPage> {
                       const TransactionSearchField(autofocus: true),
                       const SizedBox(height: 12),
                     ],
-                    BlocBuilder<CounterBloc, CounterState>(
+                    BlocBuilder<TransactionFilterCubit, TransactionFilterState>(
+                      buildWhen: (previous, current) =>
+                          previous.dateFilter != current.dateFilter,
                       builder: (context, state) {
                         return SegmentedButton<DateFilter>(
                           segments: DateFilter.values
@@ -86,9 +89,9 @@ class _CounterPageState extends State<CounterPage> {
                               .toList(),
                           selected: {state.dateFilter},
                           onSelectionChanged: (value) {
-                            context.read<CounterBloc>().add(
-                                  ChangeDateFilter(value.first),
-                                );
+                            context
+                                .read<TransactionFilterCubit>()
+                                .changeDateFilter(value.first);
                           },
                         );
                       },
@@ -175,19 +178,17 @@ class CounterDataView extends StatefulWidget {
 class _CounterDataViewState extends State<CounterDataView> {
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<CounterBloc, CounterState>(
-      buildWhen: (previous, current) {
-        return true;
-      },
+    final loading = context.select((CounterBloc bloc) => bloc.state.loading);
+    return BlocBuilder<TransactionFilterCubit, TransactionFilterState>(
       builder: (context, state) {
-        if (state.loading) {
+        if (loading) {
           return const SliverFillRemaining(
             child: Center(
               child: CircularProgressIndicator(),
             ),
           );
         } else {
-          if (state.data.isEmpty && state.searchQuery.trim().isNotEmpty) {
+          if (state.entries.isEmpty && state.searchQuery.trim().isNotEmpty) {
             return SliverFillRemaining(
               hasScrollBody: false,
               child: Padding(
@@ -209,10 +210,10 @@ class _CounterDataViewState extends State<CounterDataView> {
           return SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) {
-                final element = state.data[index];
+                final element = state.entries[index];
                 return IncomeExpenseWidget(element: element);
               },
-              childCount: state.data.length,
+              childCount: state.entries.length,
             ),
           );
         }
@@ -222,8 +223,8 @@ class _CounterDataViewState extends State<CounterDataView> {
 }
 
 /// Search box on the transaction list. Owns its own [TextEditingController]
-/// and pushes every change to [CounterBloc] as a [ChangeSearchQuery]; the bloc
-/// filters by description, category name, amount and date. Shows a clear
+/// and pushes every change to [TransactionFilterCubit], which filters by
+/// description, category name, amount and date. Shows a clear
 /// button while there is text.
 class TransactionSearchField extends StatefulWidget {
   const TransactionSearchField({this.autofocus = false, super.key});
@@ -244,7 +245,7 @@ class _TransactionSearchFieldState extends State<TransactionSearchField> {
   }
 
   void _onChanged(String value) {
-    context.read<CounterBloc>().add(ChangeSearchQuery(value));
+    context.read<TransactionFilterCubit>().changeSearchQuery(value);
     // Rebuild so the clear button appears/disappears with the text.
     setState(() {});
   }

@@ -87,7 +87,7 @@ class BackupService {
   /// backup is best-effort and must not disrupt app open/close.
   Future<void> backupNow() async {
     if (!enabled || _inProgress) return;
-    final entries = _bloc.data;
+    final entries = _bloc.state.entries;
     if (entries.isEmpty) return;
 
     _inProgress = true;

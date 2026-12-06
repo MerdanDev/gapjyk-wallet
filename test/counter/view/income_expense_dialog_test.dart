@@ -5,7 +5,6 @@ import 'package:image_picker/image_picker.dart';
 import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/counter.dart';
-import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/receipt_scanner_service.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
@@ -42,10 +41,9 @@ void main() {
 
   Future<IncomeExpense> seed(double amount) async {
     final bloc = app.bloc
-      ..add(ChangeDateFilter(DateFilter.all))
       ..add(IncomeExpenseEvent(amount: amount, updatedAt: DateTime(2024)));
     await Future<void>.delayed(const Duration(milliseconds: 50));
-    return bloc.data.last;
+    return bloc.state.entries.last;
   }
 
   TextField amountField(WidgetTester tester, String hint) =>
@@ -73,7 +71,8 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
 
-    final saved = app.bloc.data.firstWhere((e) => e.uuid == entry!.uuid);
+    final saved =
+        app.bloc.state.entries.firstWhere((e) => e.uuid == entry!.uuid);
     expect(saved.amount, equals(-12.5));
   });
 
@@ -94,12 +93,12 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
 
-    expect(app.bloc.data.last.amount, equals(-12.5));
+    expect(app.bloc.state.entries.last.amount, equals(-12.5));
   });
 
   testWidgets('saving without an amount shows an error and keeps the dialog',
       (tester) async {
-    final before = app.bloc.data.length;
+    final before = app.bloc.state.entries.length;
     await openDialog(tester, const IncomeExpenseDialog(isMinus: true));
 
     await tester.tap(find.text('Save'));
@@ -108,7 +107,7 @@ void main() {
     // Regression: this used to close the dialog without saving or saying why.
     expect(find.text('Enter a valid amount'), findsOneWidget);
     expect(find.byType(IncomeExpenseDialog), findsOneWidget);
-    expect(app.bloc.data, hasLength(before));
+    expect(app.bloc.state.entries, hasLength(before));
   });
 
   testWidgets('a zero amount is rejected too', (tester) async {
@@ -126,7 +125,7 @@ void main() {
       final bloc = app.bloc
         ..add(IncomeExpenseEvent(amount: -3, description: 'coffee'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      return bloc.data.last;
+      return bloc.state.entries.last;
     });
     await openDialog(tester, IncomeExpenseDialog(isMinus: true, value: entry));
 
@@ -142,7 +141,8 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
 
-    final saved = app.bloc.data.firstWhere((e) => e.uuid == entry!.uuid);
+    final saved =
+        app.bloc.state.entries.firstWhere((e) => e.uuid == entry!.uuid);
     expect(saved.description, isNull);
   });
 

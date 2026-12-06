@@ -67,8 +67,8 @@ class _BudgetTile extends StatelessWidget {
     final cls = Theme.of(context).colorScheme;
     final symbol = context.read<CurrencyCubit>().state;
     final budget = context.read<BudgetCubit>().budgetFor(category.uuid);
-    final spent =
-        spentThisMonth(context.read<CounterBloc>().data, category.uuid);
+    final entries = context.read<CounterBloc>().state.entries;
+    final spent = spentThisMonth(entries, category.uuid);
 
     final leading = CircleAvatar(
       backgroundColor: category.colorCode != null

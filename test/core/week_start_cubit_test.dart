@@ -40,15 +40,14 @@ void main() {
     final probe = isSunday
         ? DateTime(now.year, now.month, now.day - 1, 12)
         : DateTime(now.year, now.month, now.day - now.weekday, 12);
-    final bloc = app.bloc
-      ..add(IncomeExpenseEvent(amount: -1, updatedAt: probe))
-      ..add(ChangeDateFilter(DateFilter.week));
+    app.bloc.add(IncomeExpenseEvent(amount: -1, updatedAt: probe));
+    app.filter.changeDateFilter(DateFilter.week);
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     Future<bool> shown(WeekStart start) async {
       await app.weekStart.change(start);
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      return bloc.state.data.any((e) => e.occurredAt == probe);
+      return app.filter.state.entries.any((e) => e.occurredAt == probe);
     }
 
     // Regression: the week always started on Monday.

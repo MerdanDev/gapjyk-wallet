@@ -409,7 +409,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 currency: context.read<CurrencyCubit>().state,
                 categories: context.read<CounterCategoryCubit>().state,
                 budgets: context.read<BudgetCubit>().state,
-                entries: context.read<CounterBloc>().data,
+                entries: context.read<CounterBloc>().state.entries,
               );
 
               final outputFile = await FilePicker.saveFile(
