@@ -5,8 +5,16 @@ import 'package:wallet/counter/domain/counter_category.dart';
 /// Lightweight template describing a default category before it is
 /// materialised into a [CounterCategory] (with uuid and timestamps).
 class _DefaultCategory {
-  const _DefaultCategory(this.name, this.type, this.icon, this.color);
+  const _DefaultCategory(
+    this.key,
+    this.name,
+    this.type,
+    this.icon,
+    this.color,
+  );
 
+  /// Translation key, stored on the category as `nameKey`.
+  final String key;
   final String name;
   final CategoryType type;
   final IconData icon;
@@ -22,60 +30,70 @@ const String kDefaultIncomeCategoryUuid = 'default-income';
 const List<_DefaultCategory> _defaults = <_DefaultCategory>[
   // Expenses
   _DefaultCategory(
+    'foodDrinks',
     'Food & Drinks',
     CategoryType.expense,
     Icons.restaurant,
     Colors.orange,
   ),
   _DefaultCategory(
+    'groceries',
     'Groceries',
     CategoryType.expense,
     Icons.local_grocery_store,
     Colors.green,
   ),
   _DefaultCategory(
+    'transport',
     'Transport',
     CategoryType.expense,
     Icons.directions_car,
     Colors.blue,
   ),
   _DefaultCategory(
+    'shopping',
     'Shopping',
     CategoryType.expense,
     Icons.shopping_bag,
     Colors.pink,
   ),
   _DefaultCategory(
+    'bills',
     'Bills & Utilities',
     CategoryType.expense,
     Icons.receipt_long,
     Colors.teal,
   ),
   _DefaultCategory(
+    'rent',
     'Rent',
     CategoryType.expense,
     Icons.home,
     Colors.brown,
   ),
   _DefaultCategory(
+    'health',
     'Health',
     CategoryType.expense,
     Icons.local_hospital,
     Colors.red,
   ),
   _DefaultCategory(
+    'entertainment',
     'Entertainment',
     CategoryType.expense,
     Icons.movie,
     Colors.purple,
   ),
   _DefaultCategory(
+    'education',
     'Education',
     CategoryType.expense,
     Icons.school,
     Colors.indigo,
   ),
   _DefaultCategory(
+    'travel',
     'Travel',
     CategoryType.expense,
     Icons.flight,
@@ -83,30 +101,52 @@ const List<_DefaultCategory> _defaults = <_DefaultCategory>[
   ),
   // Income
   _DefaultCategory(
+    'salary',
     'Salary',
     CategoryType.income,
     Icons.payments,
     Colors.green,
   ),
   _DefaultCategory(
+    'business',
     'Business',
     CategoryType.income,
     Icons.business_center,
     Colors.blue,
   ),
   _DefaultCategory(
+    'investments',
     'Investments',
     CategoryType.income,
     Icons.trending_up,
     Colors.teal,
   ),
   _DefaultCategory(
+    'gifts',
     'Gifts',
     CategoryType.income,
     Icons.card_giftcard,
     Colors.pink,
   ),
 ];
+
+/// Translation key of the fallback "Other" categories (both types).
+const String kOtherCategoryKey = 'other';
+
+/// English name of every default category by its translation key.
+final Map<String, String> kDefaultCategoryKeys = {
+  kOtherCategoryKey: 'Other',
+  for (final d in _defaults) d.key: d.name,
+};
+
+/// The translation key of the default category named [name] in English, or
+/// null. Recognises untouched defaults in data saved before keys were stored.
+String? defaultCategoryKeyFor(String name) {
+  for (final entry in kDefaultCategoryKeys.entries) {
+    if (entry.value == name) return entry.key;
+  }
+  return null;
+}
 
 /// The fallback "Other" categories, one per type, assigned to entries that
 /// have no category selected. They carry [kDefaultExpenseCategoryUuid] /
@@ -117,6 +157,7 @@ CounterCategory _buildDefaultCategory(CategoryType type, DateTime now) {
         ? kDefaultExpenseCategoryUuid
         : kDefaultIncomeCategoryUuid,
     name: 'Other',
+    nameKey: kOtherCategoryKey,
     type: type,
     iconCode: Icons.more_horiz.codePoint,
     colorCode: Colors.grey.toARGB32(),
@@ -154,6 +195,7 @@ List<CounterCategory> buildDefaultCategories() {
       (d) => CounterCategory(
         uuid: uuid.v1(),
         name: d.name,
+        nameKey: d.key,
         type: d.type,
         iconCode: d.icon.codePoint,
         colorCode: d.color.toARGB32(),

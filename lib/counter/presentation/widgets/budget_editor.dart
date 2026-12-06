@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/l10n/l10n.dart';
 
@@ -37,7 +38,7 @@ Future<void> showBudgetEditor(
           }
 
           return AlertDialog(
-            title: Text(category.name),
+            title: Text(category.displayName(context.l10n)),
             content: TextField(
               controller: controller,
               autofocus: true,

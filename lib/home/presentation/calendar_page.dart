@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/utils.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
 import 'package:wallet/counter/presentation/widgets/income_expense_widget.dart';
@@ -237,7 +238,8 @@ class _DayCell extends StatelessWidget {
         existing.amount += event.amount;
       } else {
         categories[key] = _DayCategory(
-          name: event.category?.name ?? event.amount.toStringAsFixed(0),
+          name: event.category?.displayName(context.l10n) ??
+              event.amount.toStringAsFixed(0),
           color: eventColor(event),
           iconCode: event.category?.iconCode ?? 0,
           amount: event.amount,

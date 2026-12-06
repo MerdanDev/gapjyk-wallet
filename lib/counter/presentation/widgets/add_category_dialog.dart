@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/category_icons.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
@@ -24,14 +25,27 @@ class _AddCounterCategoryDialogState extends State<AddCounterCategoryDialog> {
   int? iconCode;
   int? colorCode;
 
+  /// The name as the user saw it when the dialog opened (translated for an
+  /// unedited default category).
+  String? _shownName;
+
   @override
   void initState() {
     if (widget.value != null) {
-      controller.text = widget.value!.name;
       iconCode = widget.value!.iconCode;
       colorCode = widget.value!.colorCode;
     }
     super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Localizations aren't reachable from initState.
+    if (widget.value != null && _shownName == null) {
+      _shownName = widget.value!.displayName(context.l10n);
+      controller.text = _shownName!;
+    }
   }
 
   void onSubmit() {
@@ -42,7 +56,9 @@ class _AddCounterCategoryDialogState extends State<AddCounterCategoryDialog> {
     if (widget.value != null) {
       CounterCategoryCubit.instance.updateCategory(
         uuid: widget.value!.uuid,
-        name: name,
+        // An untouched name stays as is, so a default category keeps
+        // following the app's language; only a real rename replaces it.
+        name: name == _shownName ? null : name,
         colorCode: colorCode,
         iconCode: iconCode,
       );

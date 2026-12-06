@@ -62,6 +62,9 @@ lib/
 - **`IncomeExpense` / `CounterCategory` equality must cover every field.** `CounterState`
   compares its list element-wise and Bloc drops a state equal to the last one, so narrower
   `props` silently swallow edits. To match "the same entity" across edits, compare `uuid`.
+- **Show categories via `displayName(l10n)`, never `.name`.** Unedited defaults carry a
+  `nameKey` (translated per locale); a rename clears it. Data without the field infers the
+  key from the English default name (`defaultCategoryKeyFor`). New default → add key + ARB.
 - **Auto-backup filenames are date-only and prune to 14.** Same-day writes overwrite; the
   Android durable copy goes to MediaStore `Download/Gapjyk/` via a Kotlin channel in
   `MainActivity.kt`. Don't switch to date+time names without fixing prune.

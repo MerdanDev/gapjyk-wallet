@@ -340,6 +340,24 @@
       "count": { "type": "int" }
     }
   },
+  "categoryFoodDrinks": "Food & Drinks",
+  "@categoryFoodDrinks": {
+    "description": "Name of a built-in category, shown until the user renames it."
+  },
+  "categoryGroceries": "Groceries",
+  "categoryTransport": "Transport",
+  "categoryShopping": "Shopping",
+  "categoryBills": "Bills & Utilities",
+  "categoryRent": "Rent",
+  "categoryHealth": "Health",
+  "categoryEntertainment": "Entertainment",
+  "categoryEducation": "Education",
+  "categoryTravel": "Travel",
+  "categorySalary": "Salary",
+  "categoryBusiness": "Business",
+  "categoryInvestments": "Investments",
+  "categoryGifts": "Gifts",
+  "categoryOther": "Other",
   "restoreModeTitle": "Restore backup",
   "restoreModePrompt": "Replace everything with the backup, or merge it into your current data? Replacing removes entries and categories that are not in the backup.",
   "restoreReplace": "Replace",

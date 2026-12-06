@@ -814,6 +814,51 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get categoryFoodDrinks => 'Food & Drinks';
+
+  @override
+  String get categoryGroceries => 'Groceries';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryShopping => 'Shopping';
+
+  @override
+  String get categoryBills => 'Bills & Utilities';
+
+  @override
+  String get categoryRent => 'Rent';
+
+  @override
+  String get categoryHealth => 'Health';
+
+  @override
+  String get categoryEntertainment => 'Entertainment';
+
+  @override
+  String get categoryEducation => 'Education';
+
+  @override
+  String get categoryTravel => 'Travel';
+
+  @override
+  String get categorySalary => 'Salary';
+
+  @override
+  String get categoryBusiness => 'Business';
+
+  @override
+  String get categoryInvestments => 'Investments';
+
+  @override
+  String get categoryGifts => 'Gifts';
+
+  @override
+  String get categoryOther => 'Other';
+
+  @override
   String get restoreModeTitle => 'Restore backup';
 
   @override

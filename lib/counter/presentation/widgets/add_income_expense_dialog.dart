@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/amount_input.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/receipt_scanner_service.dart';
@@ -231,13 +232,25 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
               .where((c) => c.uuid == embedded?.uuid)
               .firstOrNull ??
           embedded;
-      categoryTextController.text = category?.name ?? '';
     }
     if (widget.value?.description != null) {
       descriptionController.text = widget.value!.description!;
     }
     _when = widget.value?.updatedAt ?? DateTime.now();
     super.initState();
+  }
+
+  var _categoryTextSet = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The shown name is translated, and localizations aren't reachable from
+    // initState.
+    if (!_categoryTextSet) {
+      _categoryTextSet = true;
+      categoryTextController.text = category?.displayName(context.l10n) ?? '';
+    }
   }
 
   @override
@@ -428,7 +441,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                       .map(
                         (e) => DropdownMenuEntry(
                           value: e,
-                          label: e.name,
+                          label: e.displayName(context.l10n),
                           leadingIcon: e.iconCode != null
                               ? CategoryIcon(
                                   iconCode: e.iconCode!,

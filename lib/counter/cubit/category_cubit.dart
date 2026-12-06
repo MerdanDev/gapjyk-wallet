@@ -75,6 +75,8 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
     emit(categories);
   }
 
+  /// Edits a category. A non-null [name] is a rename: it replaces the
+  /// translated default name for good.
   void updateCategory({
     required String uuid,
     String? name,
@@ -92,6 +94,8 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
         index,
         element.copyWith(
           name: name,
+          // A user-chosen name no longer follows the app's language.
+          clearNameKey: name != null,
           colorCode: colorCode,
           iconCode: iconCode,
           updatedAt: now,

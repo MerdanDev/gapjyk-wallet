@@ -11,6 +11,7 @@ import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/core/utils.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
@@ -439,12 +440,16 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     if (query.isEmpty) return (_) => true;
 
     final locale = LocalizationCubit.instance.state.languageCode;
+    final l10n = lookupAppLocalizations(LocalizationCubit.instance.state);
     final numeric = DateFormat('yyyy-MM-dd');
     final spelled = DateFormat.yMMMMd(locale);
     return (element) {
       final haystack = [
         element.description ?? '',
+        // The stored and the shown name, so a default category is found by
+        // either its English or its translated name.
         element.category?.name ?? '',
+        element.category?.displayName(l10n) ?? '',
         // Both the signed and unsigned amount so "12.5" matches an expense
         // stored as -12.5.
         element.amount.toStringAsFixed(2),
@@ -484,19 +489,20 @@ Future<void> maybeNotifyBudgetThreshold({
   final l10n = lookupAppLocalizations(LocalizationCubit.instance.state);
   final symbol = CurrencyCubit.instance.state;
 
+  final name = category.displayName(l10n);
   String? title;
   String? body;
   var id = category.uuid.hashCode & 0x7fffffff;
   if (crossed(limit)) {
-    title = l10n.budgetAlertOverTitle(category.name);
+    title = l10n.budgetAlertOverTitle(name);
     body = l10n.budgetAlertOverBody(
-      category.name,
+      name,
       formatAmount(limit, symbol),
     );
   } else if (crossed(warnAt)) {
-    title = l10n.budgetAlertWarnTitle(category.name);
+    title = l10n.budgetAlertWarnTitle(name);
     body = l10n.budgetAlertWarnBody(
-      category.name,
+      name,
       formatAmount(spentAfter, symbol),
       formatAmount(limit, symbol),
     );

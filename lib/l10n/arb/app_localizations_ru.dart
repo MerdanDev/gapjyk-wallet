@@ -818,6 +818,51 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get categoryFoodDrinks => 'Еда и напитки';
+
+  @override
+  String get categoryGroceries => 'Продукты';
+
+  @override
+  String get categoryTransport => 'Транспорт';
+
+  @override
+  String get categoryShopping => 'Покупки';
+
+  @override
+  String get categoryBills => 'Счета и ЖКХ';
+
+  @override
+  String get categoryRent => 'Аренда';
+
+  @override
+  String get categoryHealth => 'Здоровье';
+
+  @override
+  String get categoryEntertainment => 'Развлечения';
+
+  @override
+  String get categoryEducation => 'Образование';
+
+  @override
+  String get categoryTravel => 'Путешествия';
+
+  @override
+  String get categorySalary => 'Зарплата';
+
+  @override
+  String get categoryBusiness => 'Бизнес';
+
+  @override
+  String get categoryInvestments => 'Инвестиции';
+
+  @override
+  String get categoryGifts => 'Подарки';
+
+  @override
+  String get categoryOther => 'Другое';
+
+  @override
   String get restoreModeTitle => 'Восстановить резервную копию';
 
   @override

@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:wallet/counter/domain/csv_codec.dart';
+import 'package:wallet/counter/domain/default_categories.dart';
 
 enum CategoryType {
   income,
@@ -24,11 +25,18 @@ class CounterCategory extends Equatable {
     required this.updatedAt,
     this.colorCode,
     this.iconCode,
+    this.nameKey,
   });
   factory CounterCategory.fromMap(Map<String, dynamic> map) {
+    final name = map['name'] as String;
     return CounterCategory(
       uuid: map['uuid'] as String,
-      name: map['name'] as String,
+      name: name,
+      // Data saved before keys existed has none: recognise an untouched
+      // default by its English name.
+      nameKey: map.containsKey('nameKey')
+          ? map['nameKey'] as String?
+          : defaultCategoryKeyFor(name),
       type: CategoryType.fromString(map['type'] as String),
       colorCode: map['colorCode'] as int?,
       iconCode: map['iconCode'] as int?,
@@ -38,9 +46,11 @@ class CounterCategory extends Equatable {
   }
 
   factory CounterCategory.fromList(List<String> data) {
+    final name = csvDecodeField(data[1]);
     return CounterCategory(
       uuid: data[0],
-      name: csvDecodeField(data[1]),
+      name: name,
+      nameKey: defaultCategoryKeyFor(name),
       type: CategoryType.fromString(data[2]),
       iconCode: int.tryParse(data[3]),
       colorCode: int.tryParse(data[4]),
@@ -51,7 +61,14 @@ class CounterCategory extends Equatable {
   //</editor-fold>
 
   final String uuid;
+
+  /// The stored name: the user's text, or the English default.
   final String name;
+
+  /// Identifies an unedited default category (see [kDefaultCategoryKeys]) so
+  /// it is shown in the user's language; null once the user renames it. Show
+  /// a category through `displayName`, not [name].
+  final String? nameKey;
   final CategoryType type;
   final int? colorCode;
   final int? iconCode;
@@ -63,7 +80,7 @@ class CounterCategory extends Equatable {
   /// To match "the same category" across edits, compare [uuid] instead.
   @override
   List<Object?> get props =>
-      [uuid, name, type, colorCode, iconCode, createdAt, updatedAt];
+      [uuid, name, nameKey, type, colorCode, iconCode, createdAt, updatedAt];
 
   //<editor-fold desc="Data Methods">
   @override
@@ -71,6 +88,7 @@ class CounterCategory extends Equatable {
     return 'CounterCategory( '
         "uuid: '$uuid', "
         "name: '$name', "
+        'nameKey: $nameKey, '
         'type: $type, '
         'colorCode: $colorCode, '
         'iconCode: $iconCode, '
@@ -87,10 +105,13 @@ class CounterCategory extends Equatable {
     int? iconCode,
     DateTime? createdAt,
     DateTime? updatedAt,
+    String? nameKey,
+    bool clearNameKey = false,
   }) {
     return CounterCategory(
       uuid: uuid ?? this.uuid,
       name: name ?? this.name,
+      nameKey: clearNameKey ? null : nameKey ?? this.nameKey,
       type: type ?? this.type,
       colorCode: colorCode ?? this.colorCode,
       iconCode: iconCode ?? this.iconCode,
@@ -115,6 +136,7 @@ class CounterCategory extends Equatable {
     return {
       'uuid': uuid,
       'name': name,
+      'nameKey': nameKey,
       'type': type.name,
       'colorCode': colorCode,
       'iconCode': iconCode,

@@ -4,6 +4,7 @@ import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/presentation/widgets/budget_editor.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
@@ -82,7 +83,7 @@ class _BudgetTile extends StatelessWidget {
     if (budget == null) {
       return ListTile(
         leading: leading,
-        title: Text(category.name),
+        title: Text(category.displayName(context.l10n)),
         subtitle: Text(context.l10n.noLimitSet),
         trailing: const Icon(Icons.add),
         onTap: () => showBudgetEditor(context, category, null),
@@ -110,7 +111,7 @@ class _BudgetTile extends StatelessWidget {
       leading: leading,
       title: Row(
         children: [
-          Expanded(child: Text(category.name)),
+          Expanded(child: Text(category.displayName(context.l10n))),
           Text(
             '${(ratio * 100).round()}%',
             style: TextStyle(
