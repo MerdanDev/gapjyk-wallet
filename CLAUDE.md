@@ -70,6 +70,8 @@ lib/
 - **Auto-backup writes on app open and close only** (no on-every-change / debounce) — the user
   chose session-granularity; data persists to prefs synchronously so the next open covers a
   crash. To two places: a private copy and a durable one that survives uninstall.
+- **Home tabs switch only from the bottom bar** (no swipe) — swiping fought swipe-to-delete
+  and the calendar's month paging.
 
 ## Deeper notes
 - [backup](.claude/docs/backup.md) — backup/restore, the dual (private + MediaStore/Files)
