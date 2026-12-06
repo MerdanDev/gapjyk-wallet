@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:intl/intl.dart';
+import 'package:wallet/core/money.dart';
 import 'package:wallet/core/utils.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
@@ -157,8 +158,8 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
         category?.displayName(l10n) ?? '',
         // Both the signed and unsigned amount so "12.5" matches an expense
         // stored as -12.5.
-        element.amount.toStringAsFixed(2),
-        element.amount.abs().toStringAsFixed(2),
+        formatCents(element.amountCents),
+        formatCents(element.amountCents.abs()),
         // Numeric date (locale-independent) plus a spelled-out form so month
         // names in the current language are searchable too.
         numeric.format(element.occurredAt),

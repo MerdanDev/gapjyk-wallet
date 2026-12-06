@@ -40,7 +40,7 @@ void main() {
     final probe = isSunday
         ? DateTime(now.year, now.month, now.day - 1, 12)
         : DateTime(now.year, now.month, now.day - now.weekday, 12);
-    app.bloc.add(IncomeExpenseEvent(amount: -1, updatedAt: probe));
+    app.bloc.add(IncomeExpenseEvent(amountCents: -100, updatedAt: probe));
     app.filter.changeDateFilter(DateFilter.week);
     await Future<void>.delayed(const Duration(milliseconds: 50));
 

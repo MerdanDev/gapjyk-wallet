@@ -28,13 +28,13 @@ void main() {
       );
   IncomeExpense entry(
     String uuid, {
-    double amount = -5,
+    int amountCents = -500,
     CounterCategory? cat,
     DateTime? editedAt,
   }) =>
       IncomeExpense(
         uuid: uuid,
-        amount: amount,
+        amountCents: amountCents,
         description: 'note $uuid',
         categoryUuid: cat?.uuid,
         createdAt: t,
@@ -43,7 +43,7 @@ void main() {
       );
   final budget = CategoryBudget(
     categoryUuid: 'food',
-    limit: 120.5,
+    limitCents: 12050,
     createdAt: t,
     updatedAt: t,
   );
@@ -132,7 +132,7 @@ void main() {
     final c = entry('ccc');
     await repo.setIncomeExpenseList([a, b]);
     // Edit in place, delete, and append: the incremental path.
-    final edited = b.copyWith(amount: -99, editedAt: t);
+    final edited = b.copyWith(amountCents: -9900, editedAt: t);
     await repo.setIncomeExpenseList([edited, c]);
     await repo.setCategoryBudgetList([budget]);
 
@@ -141,6 +141,73 @@ void main() {
     expect(restarted.getIncomeExpenseList(), equals([edited, c]));
     expect(restarted.getCategoryBudgetList(), equals([budget]));
     expect(SingletonSharedPreference.loadIncomeExpenseList(), isNull);
+  });
+
+  test('a schema v1 database (decimal amounts) migrates to cents', () async {
+    await initTestPreferences({KeyData.sqliteMigrationDone: true});
+    final at = t.toIso8601String();
+    // The tables as schema v1 created them: money as REAL decimal units.
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(
+            'CREATE TABLE entries (uuid TEXT NOT NULL, amount REAL NOT NULL, '
+            'description TEXT NULL, category_uuid TEXT NULL, '
+            'created_at TEXT NOT NULL, updated_at TEXT NOT NULL, '
+            'edited_at TEXT NULL, position INTEGER NOT NULL, '
+            'PRIMARY KEY (uuid))',
+          )
+          ..execute(
+            'CREATE TABLE categories (uuid TEXT NOT NULL, name TEXT NOT NULL, '
+            'name_key TEXT NULL, type TEXT NOT NULL, color_code INTEGER NULL, '
+            'icon_code INTEGER NULL, created_at TEXT NOT NULL, '
+            'updated_at TEXT NOT NULL, position INTEGER NOT NULL, '
+            'PRIMARY KEY (uuid))',
+          )
+          ..execute(
+            'CREATE TABLE budgets (category_uuid TEXT NOT NULL, '
+            'limit_amount REAL NOT NULL, created_at TEXT NOT NULL, '
+            'updated_at TEXT NOT NULL, position INTEGER NOT NULL, '
+            'PRIMARY KEY (category_uuid))',
+          )
+          ..execute('CREATE INDEX entries_updated_at ON entries (updated_at)')
+          ..execute(
+            'CREATE INDEX entries_category_uuid ON entries (category_uuid)',
+          )
+          // 0.29 and 1.15 are not exact in binary floating point.
+          ..execute(
+            'INSERT INTO entries VALUES '
+            "('a', -0.29, 'tea', NULL, '$at', '$at', NULL, 0), "
+            "('b', 1.15, NULL, NULL, '$at', '$at', NULL, 1), "
+            "('c', -1234567.89, NULL, NULL, '$at', '$at', NULL, 2)",
+          )
+          ..execute(
+            "INSERT INTO budgets VALUES ('food', 120.5, '$at', '$at', 0)",
+          )
+          ..execute('PRAGMA user_version = 1'),
+      ),
+    );
+
+    final repo = await reopen(db);
+
+    expect(
+      repo.getIncomeExpenseList().map((e) => (e.uuid, e.amountCents)),
+      equals([('a', -29), ('b', 115), ('c', -123456789)]),
+    );
+    expect(repo.getIncomeExpenseList().first.description, equals('tea'));
+    expect(repo.getCategoryBudgetList().single.limitCents, equals(12050));
+    // The rebuilt table keeps its indexes.
+    final indexes = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'index' "
+          "AND tbl_name = 'entries' AND sql IS NOT NULL",
+        )
+        .map((row) => row.read<String>('name'))
+        .get();
+    expect(
+      indexes,
+      unorderedEquals(['entries_updated_at', 'entries_category_uuid']),
+    );
   });
 
   test('a reordered list (e.g. a restore) is stored in its new order',

@@ -32,13 +32,11 @@ Lint: `very_good_analysis`.
 - **The release workflow refuses a tag that disagrees with `pubspec.yaml`.** Because this app
   ships on Play, where the build number may only climb, pubspec stays the source of truth and
   the tag merely records it — bump the version first, then tag.
-- **Don't move the release APK's `--target-platform` into Gradle.** Dropping x86_64 saves ~30MB
-  of a 91MB GitHub APK, but the bundle uploaded to Play must keep it or Chromebooks and x86
-  devices can no longer install.
-- `lib/counter/` kept its Very Good CLI name but is the **core transactions feature**, not
-  scaffold (only `CounterCubit` is). `CounterBloc.state.entries` is every entry, unfiltered,
-  plus `balance`; the main page's filtered, sorted list is `TransactionFilterCubit`; budget
-  alerts are `BudgetAlerts.check`, wrapped around user edits only (never restores).
+- **Don't move the release APK's `--target-platform` into Gradle.** Dropping x86_64 shrinks the
+  GitHub APK, but the Play bundle must keep it or Chromebooks and x86 devices can't install.
+- `lib/counter/` is the **core transactions feature** despite its scaffold name (only
+  `CounterCubit` is scaffold). `CounterBloc.state.entries`: every entry, unfiltered; the main
+  page's list: `TransactionFilterCubit`; `BudgetAlerts.check` wraps user edits, not restores.
 - OCR (`flutter_tesseract_ocr`) needs its trained-data assets bundled — check `assets/` first.
 - CI (`.github/workflows/main.yaml`) enforces `very_good_analysis` + coverage, all files in one
   isolate in random order. Each test builds its own state: `app = await createTestApp()` in
@@ -58,6 +56,8 @@ Lint: `very_good_analysis`.
 - **Show categories via `displayName(l10n)`, never `.name`.** Unedited defaults carry a
   `nameKey` (translated per locale); a rename clears it. Data without the field infers the
   key from the English default name (`defaultCategoryKeyFor`). New default → add key + ARB.
+- **Money is whole cents (`int`: `amountCents`, `limitCents`).** Decimals only at the edges
+  (`lib/core/money.dart`, charts, JSON/xlsx — which keep decimals for old versions and Excel).
 - **Data lives in SQLite (drift) behind `CounterRepository`.** The SharedPreferences JSON keys
   (`incomeExpenseList`, …) are a frozen pre-migration copy: never read or write data there.
   Schema change → bump `schemaVersion` with a migration. See **Deeper notes → storage**.

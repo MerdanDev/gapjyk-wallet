@@ -41,7 +41,7 @@ void main() {
         list: [
           IncomeExpense(
             uuid: 'test-entry',
-            amount: 12.5,
+            amountCents: 1250,
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           ),

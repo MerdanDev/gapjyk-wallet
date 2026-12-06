@@ -35,10 +35,10 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
     return null;
   }
 
-  /// Creates or updates the monthly [limit] for [categoryUuid]. A non-positive
-  /// limit clears the budget instead (treated as "no limit").
-  void setBudget({required String categoryUuid, required double limit}) {
-    if (limit <= 0) {
+  /// Creates or updates the monthly limit for [categoryUuid], in cents. A
+  /// non-positive limit clears the budget instead (treated as "no limit").
+  void setBudget({required String categoryUuid, required int limitCents}) {
+    if (limitCents <= 0) {
       removeBudget(categoryUuid);
       return;
     }
@@ -49,14 +49,17 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
       update.add(
         CategoryBudget(
           categoryUuid: categoryUuid,
-          limit: limit,
+          limitCents: limitCents,
           createdAt: now,
           updatedAt: now,
         ),
       );
     } else {
       final index = update.indexWhere((b) => b.categoryUuid == categoryUuid);
-      update[index] = existing.copyWith(limit: limit, updatedAt: now);
+      update[index] = existing.copyWith(
+        limitCents: limitCents,
+        updatedAt: now,
+      );
     }
     _repository.setCategoryBudgetList(update);
     emit(update);
@@ -107,17 +110,17 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
   }
 }
 
-/// Total spent this calendar month against [categoryUuid] in [entries], as a
-/// positive amount. Sums only expenses (stored as negative amounts) dated in
+/// Total spent this calendar month against [categoryUuid] in [entries], in
+/// positive cents. Sums only expenses (stored as negative amounts) dated in
 /// the current month.
-double spentThisMonth(Iterable<IncomeExpense> entries, String categoryUuid) {
+int spentThisMonth(Iterable<IncomeExpense> entries, String categoryUuid) {
   final now = DateTime.now();
-  var total = 0.0;
+  var total = 0;
   for (final e in entries) {
     if (e.categoryUuid == categoryUuid &&
-        e.amount < 0 &&
+        e.amountCents < 0 &&
         isSameMonth(now, e.occurredAt)) {
-      total += e.amount.abs();
+      total += e.amountCents.abs();
     }
   }
   return total;

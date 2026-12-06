@@ -14,7 +14,7 @@ void main() {
     final cubit = app.categories;
     app.budgets.setBudget(
       categoryUuid: kDefaultExpenseCategoryUuid,
-      limit: 50,
+      limitCents: 5000,
     );
 
     cubit
@@ -36,8 +36,8 @@ void main() {
     final cubit = app.categories
       ..addCategory(name: 'Doomed', type: CategoryType.expense);
     final doomed = cubit.state.last;
-    app.budgets.setBudget(categoryUuid: doomed.uuid, limit: 40);
-    app.bloc.add(IncomeExpenseEvent(amount: -5, category: doomed));
+    app.budgets.setBudget(categoryUuid: doomed.uuid, limitCents: 4000);
+    app.bloc.add(IncomeExpenseEvent(amountCents: -500, category: doomed));
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     cubit.deleteCategory(uuid: doomed.uuid);

@@ -32,7 +32,7 @@ void main() {
     await tester.pumpApp(const CalendarPage(), app: app);
     await settle(tester);
 
-    final bloc = app.bloc..add(IncomeExpenseEvent(amount: -5));
+    final bloc = app.bloc..add(IncomeExpenseEvent(amountCents: -500));
     await settle(tester);
     final entry = bloc.state.entries.last;
     final today = DateTime.now();
@@ -41,7 +41,11 @@ void main() {
     // Move it two months back, as editing its date from the day screen does.
     final picked = DateTime(today.year, today.month - 2, 10, 9);
     bloc.add(
-      UpdateIncomeExpenseEvent(uuid: entry.uuid, amount: -5, updatedAt: picked),
+      UpdateIncomeExpenseEvent(
+        uuid: entry.uuid,
+        amountCents: -500,
+        updatedAt: picked,
+      ),
     );
     await settle(tester);
 
@@ -80,7 +84,7 @@ void main() {
     for (var i = 0; i < busy.length; i++) {
       bloc.add(
         IncomeExpenseEvent(
-          amount: -(i + 1).toDouble(),
+          amountCents: -(i + 1) * 100,
           category: busy[i],
           updatedAt: DateTime(today.year, today.month, today.day, 9),
         ),

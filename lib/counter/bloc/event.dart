@@ -9,14 +9,16 @@ class InitEvent extends CounterEvent {
 
 class IncomeExpenseEvent extends CounterEvent {
   IncomeExpenseEvent({
-    required this.amount,
+    required this.amountCents,
     this.category,
     this.description,
     this.updatedAt,
   }) : uuid = const Uuid().v1();
 
   final String uuid;
-  final double amount;
+
+  /// Whole cents: negative for an expense.
+  final int amountCents;
   final String? description;
   final CounterCategory? category;
 
@@ -29,14 +31,16 @@ class IncomeExpenseEvent extends CounterEvent {
 class UpdateIncomeExpenseEvent extends CounterEvent {
   UpdateIncomeExpenseEvent({
     required this.uuid,
-    this.amount,
+    this.amountCents,
     this.category,
     this.description,
     this.updatedAt,
   });
 
   final String uuid;
-  final double? amount;
+
+  /// Whole cents. `null` keeps the current amount.
+  final int? amountCents;
 
   /// The new description. `null` keeps the current one; an empty (or
   /// whitespace-only) string clears it.

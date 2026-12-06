@@ -9,6 +9,10 @@ schema, or anything that reads/writes transactions, categories or budgets.
   `DateTime.parse`), the same as the old JSON, so local times and microseconds
   round-trip and migrated data compares equal. Each table has a `position`
   column holding list order (entry order breaks ties between equal times).
+- Money is INTEGER cents (`entries.amount_cents`, `budgets.limit_cents`).
+  Schema v1 had REAL decimal units; the v2 `onUpgrade` rebuilds both tables
+  with `drift`'s `alterTable` (indexes are re-created) converting with
+  `ROUND(x * 100)` — without ROUND, `-0.29` would truncate to `-28`.
 - An entry stores only `category_uuid`, in the table and in memory
   (`IncomeExpense.categoryUuid`). A row whose category is gone keeps the
   dangling uuid until `CounterBloc._withDefaultCategories` points it at the
@@ -39,7 +43,8 @@ and always rewritten when changed. A category rename touches no entry.
 - No downgrade path: an older build would read the frozen JSON.
 
 ## Schema changes
-Bump `schemaVersion`, add an `onUpgrade` step, run
+Bump `schemaVersion`, add an `onUpgrade` step (test it from a hand-built
+old schema, as `sqlite_storage_test.dart` does for v1), run
 `dart run build_runner build`, commit `app_database.g.dart`.
 
 ## Tests

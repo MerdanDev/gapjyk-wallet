@@ -43,10 +43,10 @@ void main() {
         (tester) async {
       final expense = await tester.runAsync(() async {
         final bloc = app.bloc
-          ..add(IncomeExpenseEvent(amount: -7, description: 'lunch'))
-          ..add(IncomeExpenseEvent(amount: 30, description: 'salary'));
+          ..add(IncomeExpenseEvent(amountCents: -700, description: 'lunch'))
+          ..add(IncomeExpenseEvent(amountCents: 3000, description: 'salary'));
         await Future<void>.delayed(const Duration(milliseconds: 50));
-        return bloc.state.entries.firstWhere((e) => e.amount < 0);
+        return bloc.state.entries.firstWhere((e) => e.amountCents < 0);
       });
 
       await push(tester, CategorySelectScreen(category: target));

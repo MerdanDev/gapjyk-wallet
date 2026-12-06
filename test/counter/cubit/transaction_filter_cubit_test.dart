@@ -16,8 +16,8 @@ void main() {
   Future<void> settle() =>
       Future<void>.delayed(const Duration(milliseconds: 50));
 
-  List<double> shownAmounts() =>
-      app.filter.state.entries.map((e) => e.amount).toList();
+  List<int> shownAmounts() =>
+      app.filter.state.entries.map((e) => e.amountCents).toList();
 
   test('the date filter is remembered across launches', () async {
     app.filter.changeDateFilter(DateFilter.month);
@@ -35,9 +35,9 @@ void main() {
   });
 
   test('follows the entries as they change', () async {
-    app.bloc.add(IncomeExpenseEvent(amount: -4));
+    app.bloc.add(IncomeExpenseEvent(amountCents: -400));
     await settle();
-    expect(shownAmounts(), equals([-4]));
+    expect(shownAmounts(), equals([-400]));
 
     app.bloc.add(RemoveEvent(app.bloc.state.entries.single.uuid));
     await settle();
@@ -48,12 +48,12 @@ void main() {
     app.filter.changeDateFilter(DateFilter.day);
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     app.bloc
-      ..add(IncomeExpenseEvent(amount: -1, updatedAt: yesterday))
-      ..add(IncomeExpenseEvent(amount: -2));
+      ..add(IncomeExpenseEvent(amountCents: -100, updatedAt: yesterday))
+      ..add(IncomeExpenseEvent(amountCents: -200));
     await settle();
 
     // Both were entered today, but only the one dated today is "today".
-    expect(shownAmounts(), equals([-2]));
+    expect(shownAmounts(), equals([-200]));
 
     app.filter.changeDateFilter(DateFilter.all);
     expect(shownAmounts(), hasLength(2));
@@ -61,16 +61,16 @@ void main() {
 
   test('the list is ordered newest first by picked time', () async {
     app.bloc
-      ..add(IncomeExpenseEvent(amount: 1, updatedAt: DateTime(2020)))
-      ..add(IncomeExpenseEvent(amount: 2, updatedAt: DateTime(2019)))
-      ..add(IncomeExpenseEvent(amount: 3));
+      ..add(IncomeExpenseEvent(amountCents: 100, updatedAt: DateTime(2020)))
+      ..add(IncomeExpenseEvent(amountCents: 200, updatedAt: DateTime(2019)))
+      ..add(IncomeExpenseEvent(amountCents: 300));
     await settle();
 
-    expect(shownAmounts(), equals([3, 1, 2]));
+    expect(shownAmounts(), equals([300, 100, 200]));
     // The bloc keeps entry order; only the shown list is sorted.
     expect(
-      app.bloc.state.entries.map((e) => e.amount),
-      equals([1, 2, 3]),
+      app.bloc.state.entries.map((e) => e.amountCents),
+      equals([100, 200, 300]),
     );
   });
 
@@ -79,14 +79,14 @@ void main() {
       app.bloc
         ..add(
           IncomeExpenseEvent(
-            amount: -12.5,
+            amountCents: -1250,
             description: 'Morning coffee',
             updatedAt: DateTime(2026, 7, 3),
           ),
         )
         ..add(
           IncomeExpenseEvent(
-            amount: 300,
+            amountCents: 30000,
             description: 'Salary',
             updatedAt: DateTime(2026, 8, 2),
           ),
@@ -144,7 +144,9 @@ void main() {
 
     test('a new entry that matches the query shows up', () async {
       search('coffee');
-      app.bloc.add(IncomeExpenseEvent(amount: -3, description: 'Coffee beans'));
+      app.bloc.add(
+        IncomeExpenseEvent(amountCents: -300, description: 'Coffee beans'),
+      );
       await settle();
 
       expect(

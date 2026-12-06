@@ -1,4 +1,5 @@
 import 'package:uuid/uuid.dart';
+import 'package:wallet/core/money.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
@@ -68,7 +69,7 @@ class DevSeed {
       entries.add(
         IncomeExpense(
           uuid: _uuid.v1(),
-          amount: amount,
+          amountCents: toCents(amount),
           description: description,
           categoryUuid: cat(categoryName).uuid,
           createdAt: createdAt,
@@ -111,7 +112,7 @@ class DevSeed {
   static CategoryBudget _budget(String uuid, double limit, DateTime now) {
     return CategoryBudget(
       categoryUuid: uuid,
-      limit: limit,
+      limitCents: toCents(limit),
       createdAt: now,
       updatedAt: now,
     );

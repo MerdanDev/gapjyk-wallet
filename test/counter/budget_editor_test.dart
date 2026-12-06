@@ -9,9 +9,11 @@ import '../helpers/helpers.dart';
 void main() {
   group('parseBudgetLimit', () {
     test('parses a dot or a comma decimal', () {
-      expect(parseBudgetLimit('12.5'), equals(12.5));
-      expect(parseBudgetLimit('12,5'), equals(12.5));
-      expect(parseBudgetLimit(' 300 '), equals(300));
+      expect(parseBudgetLimit('12.5'), equals(1250));
+      expect(parseBudgetLimit('12,5'), equals(1250));
+      expect(parseBudgetLimit(' 300 '), equals(30000));
+      // Floating-point 0.29 * 100 is 28.999…; rounding keeps the cent.
+      expect(parseBudgetLimit('0.29'), equals(29));
     });
 
     test('treats blank as 0, which clears the budget', () {
@@ -38,7 +40,7 @@ void main() {
     late AppDependencies app;
     setUp(() async {
       app = await createTestApp();
-      app.budgets.setBudget(categoryUuid: category.uuid, limit: 100);
+      app.budgets.setBudget(categoryUuid: category.uuid, limitCents: 10000);
     });
 
     Future<void> open(WidgetTester tester) async {
@@ -69,7 +71,7 @@ void main() {
 
       // Regression: this used to save 0, deleting the existing budget.
       expect(find.text('Enter a valid amount'), findsOneWidget);
-      expect(app.budgets.budgetFor(category.uuid)?.limit, 100);
+      expect(app.budgets.budgetFor(category.uuid)?.limitCents, 10000);
     });
 
     testWidgets('a comma decimal is saved', (tester) async {
@@ -79,7 +81,7 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      expect(app.budgets.budgetFor(category.uuid)?.limit, 12.5);
+      expect(app.budgets.budgetFor(category.uuid)?.limitCents, 1250);
     });
   });
 }

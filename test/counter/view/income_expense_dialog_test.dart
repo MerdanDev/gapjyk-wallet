@@ -39,9 +39,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<IncomeExpense> seed(double amount) async {
+  Future<IncomeExpense> seed(int amountCents) async {
     final bloc = app.bloc
-      ..add(IncomeExpenseEvent(amount: amount, updatedAt: DateTime(2024)));
+      ..add(
+        IncomeExpenseEvent(amountCents: amountCents, updatedAt: DateTime(2024)),
+      );
     await Future<void>.delayed(const Duration(milliseconds: 50));
     return bloc.state.entries.last;
   }
@@ -55,7 +57,7 @@ void main() {
 
   testWidgets('editing 12.50 shows "50" cents and saves it unchanged',
       (tester) async {
-    final entry = await tester.runAsync(() => seed(-12.5));
+    final entry = await tester.runAsync(() => seed(-1250));
 
     await openDialog(
       tester,
@@ -73,7 +75,7 @@ void main() {
 
     final saved =
         app.bloc.state.entries.firstWhere((e) => e.uuid == entry!.uuid);
-    expect(saved.amount, equals(-12.5));
+    expect(saved.amountCents, equals(-1250));
   });
 
   testWidgets('typing a single cents digit means tenths', (tester) async {
@@ -93,7 +95,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
 
-    expect(app.bloc.state.entries.last.amount, equals(-12.5));
+    expect(app.bloc.state.entries.last.amountCents, equals(-1250));
   });
 
   testWidgets('saving without an amount shows an error and keeps the dialog',
@@ -123,7 +125,7 @@ void main() {
   testWidgets('emptying the description on edit clears it', (tester) async {
     final entry = await tester.runAsync(() async {
       final bloc = app.bloc
-        ..add(IncomeExpenseEvent(amount: -3, description: 'coffee'));
+        ..add(IncomeExpenseEvent(amountCents: -300, description: 'coffee'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       return bloc.state.entries.last;
     });
@@ -153,7 +155,7 @@ void main() {
     testWidgets('the date picker opens for a $label entry', (tester) async {
       final entry = IncomeExpense(
         uuid: 'picker-$label',
-        amount: -4,
+        amountCents: -400,
         createdAt: at,
         updatedAt: at,
       );
@@ -214,5 +216,5 @@ void main() {
 class _FakeScanner extends ReceiptScannerService {
   @override
   Future<ReceiptScanResult?> scan(ImageSource source) async =>
-      const ReceiptScanResult(fullText: 'SHOP\nTOTAL 42.00', amount: 42);
+      const ReceiptScanResult(fullText: 'SHOP\nTOTAL 42.00', amountCents: 4200);
 }

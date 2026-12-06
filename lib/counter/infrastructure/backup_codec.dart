@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:excel/excel.dart';
+import 'package:wallet/core/money.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
@@ -42,8 +43,9 @@ class BackupData {
 
 /// Serialises a complete backup to `.xlsx` bytes. Transactions reference their
 /// category by uuid (the full category lives on the Categories sheet), amounts
-/// and limits are written as real numbers so they stay usable in spreadsheet
-/// formulas, and dates are ISO-8601 text for unambiguous round-trips.
+/// and limits are written as decimal numbers (not the cents the app holds)
+/// so they read naturally and stay usable in spreadsheet formulas, and dates
+/// are ISO-8601 text for unambiguous round-trips.
 List<int> encodeBackup({
   required String currency,
   required List<CounterCategory> categories,
@@ -68,7 +70,7 @@ List<int> encodeBackup({
   for (final e in entries) {
     tx.appendRow([
       TextCellValue(e.uuid),
-      DoubleCellValue(e.amount),
+      DoubleCellValue(centsToUnits(e.amountCents)),
       TextCellValue(e.description ?? ''),
       TextCellValue(e.categoryUuid ?? ''),
       TextCellValue(e.createdAt.toIso8601String()),
@@ -114,7 +116,7 @@ List<int> encodeBackup({
   for (final b in budgets) {
     bud.appendRow([
       TextCellValue(b.categoryUuid),
-      DoubleCellValue(b.limit),
+      DoubleCellValue(centsToUnits(b.limitCents)),
       TextCellValue(b.createdAt.toIso8601String()),
       TextCellValue(b.updatedAt.toIso8601String()),
     ]);
@@ -197,7 +199,7 @@ BackupData _decodeWorkbook(Excel excel) {
     entries.add(
       IncomeExpense(
         uuid: uuid,
-        amount: amount,
+        amountCents: toCents(amount),
         description:
             (description == null || description.isEmpty) ? null : description,
         categoryUuid: _blankToNull(_text(row, 3)),
@@ -221,7 +223,7 @@ BackupData _decodeWorkbook(Excel excel) {
     budgets.add(
       CategoryBudget(
         categoryUuid: uuid,
-        limit: limit,
+        limitCents: toCents(limit),
         createdAt: createdAt ?? _unknownDate,
         updatedAt: updatedAt ?? _unknownDate,
       ),

@@ -100,7 +100,7 @@ class CandleChartPageState extends State<CandleChartPage> {
                       .toList();
                   final filtered = data
                       .where((e) => pageDate.compareTo(e.occurredAt) == 1)
-                      .map((e) => e.amount);
+                      .map((e) => e.amountCents);
                   final amount = filtered.isNotEmpty
                       ? filtered.reduce((a, b) => a + b)
                       : null;
@@ -147,7 +147,7 @@ class CandleChartPageState extends State<CandleChartPage> {
                                 ? BalanceChartWidget(
                                     data: pageData.data,
                                     date: pageData.date,
-                                    amount: pageData.startingAmount,
+                                    amountCents: pageData.startingAmount,
                                   )
                                 : RadialChartWidget(
                                     data: pageData.data,
@@ -183,11 +183,11 @@ class RadialChartWidget extends StatefulWidget {
 class _RadialChartWidgetState extends State<RadialChartWidget> {
   /// Total spent (as a positive amount) for [category] within this page's
   /// month. Expenses are stored as negative amounts, so only those are summed.
-  double _spentFor(CounterCategory category) {
-    var spent = 0.0;
+  int _spentFor(CounterCategory category) {
+    var spent = 0;
     for (final e in widget.data) {
-      if (e.categoryUuid == category.uuid && e.amount < 0) {
-        spent += e.amount.abs();
+      if (e.categoryUuid == category.uuid && e.amountCents < 0) {
+        spent += e.amountCents.abs();
       }
     }
     return spent;
@@ -214,7 +214,7 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
         .state
         .where((e) => e.type == CategoryType.expense)) {
       final budget = context.read<BudgetCubit>().budgetFor(category.uuid);
-      if (budget != null && budget.limit > 0) {
+      if (budget != null && budget.limitCents > 0) {
         budgeted.add(category);
       } else if (_spentFor(category) > 0) {
         // Only surface categories the user actually spent in this month.
@@ -244,7 +244,7 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
         _BudgetSlice(
           category: c,
           spent: _spentFor(c),
-          limit: context.read<BudgetCubit>().budgetFor(c.uuid)!.limit,
+          limit: context.read<BudgetCubit>().budgetFor(c.uuid)!.limitCents,
         ),
     ]..sort((a, b) => b.limit.compareTo(a.limit));
 
@@ -255,8 +255,8 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
           const SizedBox(height: 8),
           _BudgetRings(
             slices: slices,
-            totalSpent: slices.fold<double>(0, (s, e) => s + e.spent),
-            totalLimit: slices.fold<double>(0, (s, e) => s + e.limit),
+            totalSpent: slices.fold<int>(0, (s, e) => s + e.spent),
+            totalLimit: slices.fold<int>(0, (s, e) => s + e.limit),
             onEdit: (c) =>
                 _edit(c, context.read<BudgetCubit>().budgetFor(c.uuid)),
           ),
@@ -319,8 +319,10 @@ class _BudgetSlice {
   });
 
   final CounterCategory category;
-  final double spent;
-  final double limit;
+
+  /// In cents.
+  final int spent;
+  final int limit;
 
   double get ratio => limit <= 0 ? 0 : spent / limit;
   bool get over => spent > limit;
@@ -354,8 +356,10 @@ class _BudgetRings extends StatelessWidget {
   });
 
   final List<_BudgetSlice> slices;
-  final double totalSpent;
-  final double totalLimit;
+
+  /// In cents.
+  final int totalSpent;
+  final int totalLimit;
   final ValueChanged<CounterCategory> onEdit;
 
   /// Beyond this the rings get too thin to read; extra categories still appear
@@ -618,13 +622,15 @@ class BalanceChartWidget extends StatefulWidget {
   const BalanceChartWidget({
     required this.data,
     required this.date,
-    required this.amount,
+    required this.amountCents,
     super.key,
   });
 
   final List<IncomeExpense> data;
   final DateTime date;
-  final double? amount;
+
+  /// The balance before this month, in cents; null when nothing came before.
+  final int? amountCents;
 
   @override
   State<BalanceChartWidget> createState() => _BalanceChartWidgetState();
@@ -648,7 +654,7 @@ class _BalanceChartWidgetState extends State<BalanceChartWidget> {
 
   List<_BalancePoint> _buildDataSource() {
     final points = <_BalancePoint>[];
-    var current = widget.amount ?? 0;
+    var current = widget.amountCents ?? 0;
     final today = DateTime.now();
     // The current month runs to today, or further if an entry is dated later
     // this month (e.g. restored from a backup) — stopping at today dropped
@@ -658,7 +664,7 @@ class _BalanceChartWidgetState extends State<BalanceChartWidget> {
             .where((e) => isSameMonth(e.occurredAt, widget.date))
             .fold(today.day, (last, e) => max(last, e.occurredAt.day))
         : DateTime(widget.date.year, widget.date.month + 1, 0).day;
-    var day = widget.amount != null
+    var day = widget.amountCents != null
         ? 1
         : widget.data.isNotEmpty
             ? widget.data.first.occurredAt.day
@@ -669,10 +675,10 @@ class _BalanceChartWidgetState extends State<BalanceChartWidget> {
           entry.occurredAt,
           DateTime(widget.date.year, widget.date.month, day),
         )) {
-          current += entry.amount;
+          current += entry.amountCents;
         }
       }
-      points.add(_BalancePoint(day.toString(), current));
+      points.add(_BalancePoint(day.toString(), centsToUnits(current)));
     }
     return points;
   }
@@ -722,7 +728,9 @@ class ChartPageDate<E> {
   });
   final DateTime date;
   final List<E> data;
-  final double? startingAmount;
+
+  /// The balance before this month, in cents.
+  final int? startingAmount;
 }
 
 class _BalancePoint {

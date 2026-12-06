@@ -21,7 +21,7 @@ import 'package:wallet/l10n/l10n.dart';
 Color eventColor(IncomeExpense e, CounterCategory? category) {
   final code = category?.colorCode;
   if (code != null) return Color(code);
-  return e.amount >= 0 ? Colors.green.shade600 : Colors.red.shade600;
+  return e.amountCents >= 0 ? Colors.green.shade600 : Colors.red.shade600;
 }
 
 class CalendarPage extends StatefulWidget {
@@ -53,7 +53,8 @@ class _CalendarPageState extends State<CalendarPage> {
       (e) {
         final category = categories.byUuid(e.categoryUuid);
         return CalendarEventData(
-          title: category?.name ?? e.amount.toStringAsFixed(0),
+          title:
+              category?.name ?? centsToUnits(e.amountCents).toStringAsFixed(0),
           description: e.description,
           event: e,
           date: e.occurredAt,
@@ -207,13 +208,13 @@ class _DayCategory {
     required this.name,
     required this.color,
     required this.iconCode,
-    required this.amount,
+    required this.amountCents,
   });
 
   final String name;
   final Color color;
   final int iconCode;
-  double amount;
+  int amountCents;
 }
 
 /// A single month-view day, styled after a clean Material calendar: a bold day
@@ -255,25 +256,25 @@ class _DayCell extends StatelessWidget {
       final category = context.read<CounterCategoryCubit>().byUuid(
             event.categoryUuid,
           );
-      final key = category?.uuid ?? (event.amount >= 0 ? '+' : '-');
+      final key = category?.uuid ?? (event.amountCents >= 0 ? '+' : '-');
       final existing = categories[key];
       if (existing != null) {
-        existing.amount += event.amount;
+        existing.amountCents += event.amountCents;
       } else {
         categories[key] = _DayCategory(
           name: category?.displayName(context.l10n) ??
-              event.amount.toStringAsFixed(0),
+              centsToUnits(event.amountCents).toStringAsFixed(0),
           color: eventColor(event, category),
           iconCode: category?.iconCode ?? 0,
-          amount: event.amount,
+          amountCents: event.amountCents,
         );
       }
     }
     final chips = categories.values.toList();
 
-    final net = events.fold<double>(
+    final net = events.fold<int>(
       0,
-      (sum, e) => sum + (e.event?.amount ?? 0),
+      (sum, e) => sum + (e.event?.amountCents ?? 0),
     );
 
     final dayColor =
@@ -494,11 +495,11 @@ class _DayView extends StatelessWidget {
           ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
 
         final income = items
-            .where((e) => e.amount > 0)
-            .fold<double>(0, (s, e) => s + e.amount);
+            .where((e) => e.amountCents > 0)
+            .fold<int>(0, (s, e) => s + e.amountCents);
         final expense = items
-            .where((e) => e.amount < 0)
-            .fold<double>(0, (s, e) => s + e.amount);
+            .where((e) => e.amountCents < 0)
+            .fold<int>(0, (s, e) => s + e.amountCents);
 
         return Column(
           children: [
@@ -533,8 +534,9 @@ class _DaySummary extends StatelessWidget {
     required this.symbol,
   });
 
-  final double income;
-  final double expense;
+  /// In cents.
+  final int income;
+  final int expense;
   final String symbol;
 
   @override
@@ -549,19 +551,19 @@ class _DaySummary extends StatelessWidget {
         children: [
           _SummaryCell(
             label: l10n.income,
-            amount: income,
+            amountCents: income,
             symbol: symbol,
             color: Colors.green.shade600,
           ),
           _SummaryCell(
             label: l10n.expense,
-            amount: expense.abs(),
+            amountCents: expense.abs(),
             symbol: symbol,
             color: Colors.red.shade600,
           ),
           _SummaryCell(
             label: l10n.balance,
-            amount: balance,
+            amountCents: balance,
             symbol: symbol,
             color: balance >= 0 ? Colors.green.shade600 : Colors.red.shade600,
           ),
@@ -574,13 +576,13 @@ class _DaySummary extends StatelessWidget {
 class _SummaryCell extends StatelessWidget {
   const _SummaryCell({
     required this.label,
-    required this.amount,
+    required this.amountCents,
     required this.symbol,
     required this.color,
   });
 
   final String label;
-  final double amount;
+  final int amountCents;
   final String symbol;
   final Color color;
 
@@ -595,7 +597,7 @@ class _SummaryCell extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          formatAmount(amount, symbol),
+          formatAmount(amountCents, symbol),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: color,
                 fontWeight: FontWeight.w600,
