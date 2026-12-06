@@ -95,6 +95,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
           createdAt: now,
           // User-editable "time" maps to updatedAt; falls back to now.
           updatedAt: occurredAt,
+          editedAt: now,
         ),
       );
 
@@ -138,6 +139,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
                 createdAt: element.createdAt,
                 // Edited "time" is updatedAt; createdAt is left untouched.
                 updatedAt: event.updatedAt ?? now,
+                editedAt: now,
               ),
             );
         });
@@ -149,6 +151,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
 
     on<SelectUpdateCategory>(
       (event, emit) {
+        final now = DateTime.now();
         _withBudgetCheck(event.category, () {
           for (final uuid in event.uuids) {
             final index = data.indexWhere((element) => element.uuid == uuid);
@@ -162,7 +165,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
                 // updatedAt is the transaction's picked time, so
                 // recategorizing must leave it alone or the entry would jump
                 // to today.
-                element.copyWith(category: event.category),
+                element.copyWith(category: event.category, editedAt: now),
               );
           }
         });
@@ -257,8 +260,9 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         }
         for (final item in incoming) {
           final elements = data.where((e) => e.uuid == item.uuid);
-          final compare = elements.firstOrNull?.updatedAt.compareTo(
-            item.updatedAt,
+          // The more recent edit wins; on a tie the local copy stays.
+          final compare = elements.firstOrNull?.lastEditAt.compareTo(
+            item.lastEditAt,
           );
           if (compare != null && compare != 0) {
             final element = elements.first;

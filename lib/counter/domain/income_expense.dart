@@ -11,6 +11,7 @@ class IncomeExpense extends Equatable {
     required this.updatedAt,
     this.description,
     this.category,
+    this.editedAt,
   });
   factory IncomeExpense.fromMap(Map<String, dynamic> map) {
     final category = map['category'] != null
@@ -31,6 +32,9 @@ class IncomeExpense extends Equatable {
       category: category,
       createdAt: DateTime.parse(map['createdAt'] as String),
       updatedAt: DateTime.parse(map['updatedAt'] as String),
+      editedAt: map['editedAt'] == null
+          ? null
+          : DateTime.parse(map['editedAt'] as String),
     );
   }
 
@@ -88,13 +92,23 @@ class IncomeExpense extends Equatable {
   /// never [createdAt] (the moment the row was entered).
   DateTime get occurredAt => updatedAt;
 
+  /// When the row was last added or edited (wall-clock, never user-picked).
+  /// Null for data saved before it was recorded.
+  final DateTime? editedAt;
+
+  /// The best known time of the last edit, which decides a backup merge. Not
+  /// [updatedAt]: that is the transaction's picked date, so merging by it let
+  /// a later-dated stale copy beat a fresh edit. Older rows fall back to
+  /// [createdAt], also a real clock time.
+  DateTime get lastEditAt => editedAt ?? createdAt;
+
   /// Every field takes part in equality. CounterState compares its list by
   /// element equality and Bloc drops a state equal to the current one, so a
   /// narrower set (it used to be uuid + updatedAt) silently swallowed edits to
   /// amount, description or category whenever the time was unchanged.
   @override
   List<Object?> get props =>
-      [uuid, amount, description, category, createdAt, updatedAt];
+      [uuid, amount, description, category, createdAt, updatedAt, editedAt];
 
   //<editor-fold desc="Data Methods">
   @override
@@ -106,6 +120,7 @@ class IncomeExpense extends Equatable {
         'category: $category, '
         "createdAt: DateTime.parse('$createdAt'), "
         "updatedAt: DateTime.parse('$updatedAt'), "
+        'editedAt: $editedAt, '
         ')';
   }
 
@@ -116,6 +131,7 @@ class IncomeExpense extends Equatable {
     CounterCategory? category,
     DateTime? createdAt,
     DateTime? updatedAt,
+    DateTime? editedAt,
   }) {
     return IncomeExpense(
       uuid: uuid ?? this.uuid,
@@ -124,6 +140,7 @@ class IncomeExpense extends Equatable {
       category: category ?? this.category,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      editedAt: editedAt ?? this.editedAt,
     );
   }
 
@@ -148,6 +165,7 @@ class IncomeExpense extends Equatable {
       'category': category?.toMap(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
+      'editedAt': editedAt?.toIso8601String(),
     };
   }
   //</editor-fold>

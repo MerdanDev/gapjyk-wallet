@@ -114,4 +114,90 @@ void main() {
       containsAll(['From backup', 'Local only']),
     );
   });
+
+  group('merge keeps the most recent edit', () {
+    Future<IncomeExpense> addThenEdit() async {
+      final bloc = CounterBloc()
+        ..add(IncomeExpenseEvent(amount: -10, updatedAt: DateTime.now()));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final original = bloc.data.last;
+      // Fix the amount and move it a week back: the transaction date is now
+      // earlier than the backup's copy, but the edit is newer.
+      bloc.add(
+        UpdateIncomeExpenseEvent(
+          uuid: original.uuid,
+          amount: -20,
+          updatedAt: DateTime.now().subtract(const Duration(days: 7)),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return original;
+    }
+
+    Future<IncomeExpense> mergeAndRead(IncomeExpense stale) async {
+      BackupService.instance.restore(
+        BackupData(entries: [stale]),
+        replace: false,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      return CounterBloc().data.firstWhere((e) => e.uuid == stale.uuid);
+    }
+
+    test('over a backup copy dated later but edited earlier', () async {
+      final original = await addThenEdit();
+      final stale = original.copyWith(
+        editedAt: DateTime.now().subtract(const Duration(days: 1)),
+      );
+
+      // Regression: merge compared the transaction dates, so the stale copy
+      // (dated today) beat the fresh edit (dated last week).
+      expect((await mergeAndRead(stale)).amount, equals(-20));
+    });
+
+    test('over an older backup without edit times', () async {
+      final original = await addThenEdit();
+      final legacy = IncomeExpense(
+        uuid: original.uuid,
+        amount: -10,
+        category: original.category,
+        createdAt: original.createdAt,
+        updatedAt: DateTime.now(),
+      );
+
+      expect((await mergeAndRead(legacy)).amount, equals(-20));
+    });
+
+    test('and takes the backup when its edit is newer', () async {
+      final original = await addThenEdit();
+      final newer = original.copyWith(
+        amount: -30,
+        editedAt: DateTime.now().add(const Duration(minutes: 1)),
+      );
+
+      expect((await mergeAndRead(newer)).amount, equals(-30));
+    });
+  });
+
+  test('backups keep the edit time', () {
+    final edited = DateTime(2025, 6, 1, 8, 30);
+    final bytes = encodeBackup(
+      currency: r'$',
+      categories: const [],
+      budgets: const [],
+      entries: [backup.entries.single.copyWith(editedAt: edited)],
+    );
+    expect(decodeBackup(bytes).entries.single.editedAt, equals(edited));
+    // Rows from before the column existed have none.
+    expect(
+      decodeBackup(
+        encodeBackup(
+          currency: r'$',
+          categories: const [],
+          budgets: const [],
+          entries: backup.entries,
+        ),
+      ).entries.single.editedAt,
+      isNull,
+    );
+  });
 }

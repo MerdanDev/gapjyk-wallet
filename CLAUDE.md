@@ -58,7 +58,7 @@ lib/
 - **A transaction's date is `updatedAt` (via `IncomeExpense.occurredAt`), not `createdAt`.**
   `updatedAt` holds the user-picked time; every filter, sort, calendar/chart bucket and budget
   total keys off it. Don't bump it on non-time edits (e.g. recategorizing) — the entry would
-  jump to today.
+  jump to today. "When was it last edited" is `editedAt` (stamped on add/edit), not `updatedAt`.
 - **`IncomeExpense` / `CounterCategory` equality must cover every field.** `CounterState`
   compares its list element-wise and Bloc drops a state equal to the last one, so narrower
   `props` silently swallow edits. To match "the same entity" across edits, compare `uuid`.

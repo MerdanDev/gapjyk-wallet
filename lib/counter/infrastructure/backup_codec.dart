@@ -61,6 +61,8 @@ List<int> encodeBackup({
         'categoryUuid',
         'createdAt',
         'updatedAt',
+        // Appended last so files written before it keep their column order.
+        'editedAt',
       ]),
     );
   for (final e in entries) {
@@ -71,6 +73,10 @@ List<int> encodeBackup({
       TextCellValue(e.category?.uuid ?? ''),
       TextCellValue(e.createdAt.toIso8601String()),
       TextCellValue(e.updatedAt.toIso8601String()),
+      if (e.editedAt != null)
+        TextCellValue(e.editedAt!.toIso8601String())
+      else
+        null,
     ]);
   }
 
@@ -199,6 +205,7 @@ BackupData _decodeWorkbook(Excel excel) {
         category: byUuid[_text(row, 3)],
         createdAt: createdAt,
         updatedAt: updatedAt,
+        editedAt: _date(row, 6),
       ),
     );
   }
