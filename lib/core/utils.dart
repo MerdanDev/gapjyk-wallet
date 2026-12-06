@@ -2,28 +2,16 @@ bool isSameMonth(DateTime date1, DateTime date2) {
   return date1.year == date2.year && date1.month == date2.month;
 }
 
+/// Whether [date1] and [date2] fall in the same Monday-to-Sunday week.
+///
+/// The week start is built from calendar fields rather than by subtracting
+/// 24-hour days: across a daylight-saving change a day isn't 24 hours, and
+/// the subtraction used to land on the wrong date (e.g. Sun 23:30 after a
+/// fall-back resolved its Monday to Tuesday).
 bool isSameWeek(DateTime date1, DateTime date2) {
-  final firstDayOfWeek1 = date1.subtract(
-    Duration(
-      days: date1.weekday - DateTime.monday,
-    ),
-  );
-  final firstDayOfWeek2 = date2.subtract(
-    Duration(
-      days: date2.weekday - DateTime.monday,
-    ),
-  );
-
-  return DateTime(
-        firstDayOfWeek1.year,
-        firstDayOfWeek1.month,
-        firstDayOfWeek1.day,
-      ) ==
-      DateTime(
-        firstDayOfWeek2.year,
-        firstDayOfWeek2.month,
-        firstDayOfWeek2.day,
-      );
+  DateTime weekStart(DateTime d) =>
+      DateTime(d.year, d.month, d.day - (d.weekday - DateTime.monday));
+  return weekStart(date1) == weekStart(date2);
 }
 
 bool isSameDay(DateTime date1, DateTime date2) {

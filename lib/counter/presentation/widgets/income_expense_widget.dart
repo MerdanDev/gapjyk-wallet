@@ -3,10 +3,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
 import 'package:wallet/counter/presentation/widgets/delete_dialog.dart';
+import 'package:wallet/l10n/l10n.dart';
 
 class IncomeExpenseWidget extends StatelessWidget {
   const IncomeExpenseWidget({required this.element, super.key});
@@ -62,7 +64,7 @@ class IncomeExpenseWidget extends StatelessWidget {
             Expanded(
               child: Text(
                 '${formatAmount(element.amount, symbol)}'
-                ' : ${element.category?.name ?? ''}',
+                ' : ${element.category?.displayName(context.l10n) ?? ''}',
               ),
             ),
           ],

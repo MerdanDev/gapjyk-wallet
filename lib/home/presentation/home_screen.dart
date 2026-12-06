@@ -20,6 +20,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: PageView(
         controller: _controller,
+        // Tabs change only from the bottom bar: a swipe here fought the
+        // list's swipe-to-delete and the calendar's month paging.
+        physics: const NeverScrollableScrollPhysics(),
         onPageChanged: (value) {
           setState(() {
             _index = value;

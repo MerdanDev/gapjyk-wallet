@@ -809,4 +809,62 @@ class AppLocalizationsTk extends AppLocalizations {
   String restoreSkippedRows(int count) {
     return 'Dikeldildi, ýöne okalyp bilinmedik $count setir taşlandy.';
   }
+
+  @override
+  String get categoryFoodDrinks => 'Iýmit we içgiler';
+
+  @override
+  String get categoryGroceries => 'Azyk harytlary';
+
+  @override
+  String get categoryTransport => 'Ulag';
+
+  @override
+  String get categoryShopping => 'Söwda';
+
+  @override
+  String get categoryBills => 'Tölegler we kommunal';
+
+  @override
+  String get categoryRent => 'Kärende';
+
+  @override
+  String get categoryHealth => 'Saglyk';
+
+  @override
+  String get categoryEntertainment => 'Güýmenje';
+
+  @override
+  String get categoryEducation => 'Bilim';
+
+  @override
+  String get categoryTravel => 'Syýahat';
+
+  @override
+  String get categorySalary => 'Aýlyk';
+
+  @override
+  String get categoryBusiness => 'Biznes';
+
+  @override
+  String get categoryInvestments => 'Maýa goýum';
+
+  @override
+  String get categoryGifts => 'Sowgatlar';
+
+  @override
+  String get categoryOther => 'Beýlekiler';
+
+  @override
+  String get restoreModeTitle => 'Ätiýaçlyk nusgany dikelt';
+
+  @override
+  String get restoreModePrompt =>
+      'Ähli maglumatlary ätiýaçlyk nusga bilen çalyşmalymy ýa-da häzirki maglumatlar bilen birleşdirmelimi? Çalşanyňyzda nusgada ýok ýazgylar we kategoriýalar pozular.';
+
+  @override
+  String get restoreReplace => 'Çalyş';
+
+  @override
+  String get restoreMerge => 'Birleşdir';
 }

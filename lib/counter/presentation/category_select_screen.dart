@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
+import 'package:wallet/l10n/l10n.dart';
 
 class CategorySelectScreen extends StatefulWidget {
   const CategorySelectScreen({required this.category, super.key});
@@ -18,7 +20,7 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.category.name),
+        title: Text(widget.category.displayName(context.l10n)),
       ),
       body: BlocBuilder<CounterBloc, CounterState>(
         bloc: CounterBloc.instance,
@@ -59,7 +61,7 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
                 selected: selected,
                 title: Text(
                   '${formatAmount(element.amount, symbol)}'
-                  ' : ${element.category?.name ?? ''}',
+                  ' : ${element.category?.displayName(context.l10n) ?? ''}',
                 ),
                 subtitle: element.description != null
                     ? Text(element.description!)

@@ -812,4 +812,62 @@ class AppLocalizationsEn extends AppLocalizations {
   String restoreSkippedRows(int count) {
     return 'Restored, but $count unreadable rows were skipped.';
   }
+
+  @override
+  String get categoryFoodDrinks => 'Food & Drinks';
+
+  @override
+  String get categoryGroceries => 'Groceries';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryShopping => 'Shopping';
+
+  @override
+  String get categoryBills => 'Bills & Utilities';
+
+  @override
+  String get categoryRent => 'Rent';
+
+  @override
+  String get categoryHealth => 'Health';
+
+  @override
+  String get categoryEntertainment => 'Entertainment';
+
+  @override
+  String get categoryEducation => 'Education';
+
+  @override
+  String get categoryTravel => 'Travel';
+
+  @override
+  String get categorySalary => 'Salary';
+
+  @override
+  String get categoryBusiness => 'Business';
+
+  @override
+  String get categoryInvestments => 'Investments';
+
+  @override
+  String get categoryGifts => 'Gifts';
+
+  @override
+  String get categoryOther => 'Other';
+
+  @override
+  String get restoreModeTitle => 'Restore backup';
+
+  @override
+  String get restoreModePrompt =>
+      'Replace everything with the backup, or merge it into your current data? Replacing removes entries and categories that are not in the backup.';
+
+  @override
+  String get restoreReplace => 'Replace';
+
+  @override
+  String get restoreMerge => 'Merge';
 }

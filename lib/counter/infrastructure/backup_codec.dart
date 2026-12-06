@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:excel/excel.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
+import 'package:wallet/counter/domain/default_categories.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 
 /// Schema version written into the Settings sheet. Bump when the workbook shape
@@ -83,6 +84,8 @@ List<int> encodeBackup({
         'colorCode',
         'createdAt',
         'updatedAt',
+        // Appended last so files written before it keep their column order.
+        'nameKey',
       ]),
     );
   for (final c in categories) {
@@ -94,6 +97,7 @@ List<int> encodeBackup({
       if (c.colorCode != null) IntCellValue(c.colorCode!) else null,
       TextCellValue(c.createdAt.toIso8601String()),
       TextCellValue(c.updatedAt.toIso8601String()),
+      if (c.nameKey != null) TextCellValue(c.nameKey!) else null,
     ]);
   }
 
@@ -149,10 +153,17 @@ BackupData _decodeWorkbook(Excel excel) {
     final uuid = _text(row, 0);
     if (uuid == null || uuid.isEmpty) continue;
     final (createdAt, updatedAt) = _datePair(_date(row, 5), _date(row, 6));
+    final name = _text(row, 1) ?? '';
+    final nameKey = _text(row, 7);
     categories.add(
       CounterCategory(
         uuid: uuid,
-        name: _text(row, 1) ?? '',
+        name: name,
+        // Older backups have no key column: recognise untouched defaults by
+        // their English name.
+        nameKey: (nameKey == null || nameKey.isEmpty)
+            ? defaultCategoryKeyFor(name)
+            : nameKey,
         type: CategoryType.fromString(_text(row, 2) ?? 'expense'),
         iconCode: _int(row, 3),
         colorCode: _int(row, 4),

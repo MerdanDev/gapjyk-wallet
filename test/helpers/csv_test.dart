@@ -17,6 +17,8 @@ final categoryList = [
   CounterCategory(
     uuid: '4247ddc0-6fd1-1f88-a514-01494298e55b',
     name: 'Transport',
+    // Legacy data has no key; a default's English name gets it on read.
+    nameKey: 'transport',
     type: CategoryType.expense,
     colorCode: 4280992511,
     iconCode: 57728,
@@ -106,6 +108,7 @@ final incomeExpenseList = [
     category: CounterCategory(
       uuid: '4247ddc0-6fd1-1f88-a514-01494298e55b',
       name: 'Transport',
+      nameKey: 'transport',
       type: CategoryType.expense,
       colorCode: 4280992511,
       iconCode: 57728,

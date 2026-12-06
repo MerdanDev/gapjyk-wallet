@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/presentation/income_expense_screen.dart';
 import 'package:wallet/counter/presentation/widgets/add_category_dialog.dart';
@@ -104,7 +105,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                           colorCode: category.colorCode,
                         )
                       : null,
-                  title: Text(category.name),
+                  title: Text(category.displayName(context.l10n)),
                   subtitle: Text(
                     category.type == CategoryType.income
                         ? context.l10n.income

@@ -10,6 +10,7 @@ import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/presentation/widgets/budget_editor.dart';
@@ -534,7 +535,9 @@ class _BudgetLegendRow extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(slice.category.name)),
+                      Expanded(
+                        child: Text(slice.category.displayName(context.l10n)),
+                      ),
                       Text(
                         '${(slice.ratio * 100).round()}%',
                         style: TextStyle(
@@ -594,7 +597,7 @@ class _AddBudgetRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(category.name),
+                  Text(category.displayName(context.l10n)),
                   Text(
                     context.l10n.noLimitSet,
                     style: TextStyle(color: cls.onSurfaceVariant),

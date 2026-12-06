@@ -816,4 +816,62 @@ class AppLocalizationsRu extends AppLocalizations {
   String restoreSkippedRows(int count) {
     return 'Восстановлено, но пропущено нечитаемых строк: $count.';
   }
+
+  @override
+  String get categoryFoodDrinks => 'Еда и напитки';
+
+  @override
+  String get categoryGroceries => 'Продукты';
+
+  @override
+  String get categoryTransport => 'Транспорт';
+
+  @override
+  String get categoryShopping => 'Покупки';
+
+  @override
+  String get categoryBills => 'Счета и ЖКХ';
+
+  @override
+  String get categoryRent => 'Аренда';
+
+  @override
+  String get categoryHealth => 'Здоровье';
+
+  @override
+  String get categoryEntertainment => 'Развлечения';
+
+  @override
+  String get categoryEducation => 'Образование';
+
+  @override
+  String get categoryTravel => 'Путешествия';
+
+  @override
+  String get categorySalary => 'Зарплата';
+
+  @override
+  String get categoryBusiness => 'Бизнес';
+
+  @override
+  String get categoryInvestments => 'Инвестиции';
+
+  @override
+  String get categoryGifts => 'Подарки';
+
+  @override
+  String get categoryOther => 'Другое';
+
+  @override
+  String get restoreModeTitle => 'Восстановить резервную копию';
+
+  @override
+  String get restoreModePrompt =>
+      'Заменить все данные резервной копией или объединить её с текущими? При замене записи и категории, которых нет в копии, будут удалены.';
+
+  @override
+  String get restoreReplace => 'Заменить';
+
+  @override
+  String get restoreMerge => 'Объединить';
 }

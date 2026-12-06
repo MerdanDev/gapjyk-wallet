@@ -62,6 +62,9 @@ lib/
 - **`IncomeExpense` / `CounterCategory` equality must cover every field.** `CounterState`
   compares its list element-wise and Bloc drops a state equal to the last one, so narrower
   `props` silently swallow edits. To match "the same entity" across edits, compare `uuid`.
+- **Show categories via `displayName(l10n)`, never `.name`.** Unedited defaults carry a
+  `nameKey` (translated per locale); a rename clears it. Data without the field infers the
+  key from the English default name (`defaultCategoryKeyFor`). New default → add key + ARB.
 - **Auto-backup filenames are date-only and prune to 14.** Same-day writes overwrite; the
   Android durable copy goes to MediaStore `Download/Gapjyk/` via a Kotlin channel in
   `MainActivity.kt`. Don't switch to date+time names without fixing prune.
@@ -70,6 +73,9 @@ lib/
 - **Auto-backup writes on app open and close only** (no on-every-change / debounce) — the user
   chose session-granularity; data persists to prefs synchronously so the next open covers a
   crash. To two places: a private copy and a durable one that survives uninstall.
+- **Restore asks Replace or Merge every time** — merge-only resurrected deleted entries.
+- **Home tabs switch only from the bottom bar** (no swipe) — swiping fought swipe-to-delete
+  and the calendar's month paging.
 
 ## Deeper notes
 - [backup](.claude/docs/backup.md) — backup/restore, the dual (private + MediaStore/Files)
