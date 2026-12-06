@@ -235,13 +235,10 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
       final (whole, fraction) = splitAmount(widget.value!.amount);
       mainController.text = whole;
       secondaryController.text = fraction;
-      // Prefer the live category with the same uuid: the dropdown matches its
-      // selection by equality, and the entry's embedded copy may be stale.
-      final embedded = widget.value?.category;
-      category = CounterCategoryCubit.instance.state
-              .where((c) => c.uuid == embedded?.uuid)
-              .firstOrNull ??
-          embedded;
+      // The live category object: the dropdown matches its selection by
+      // equality.
+      category =
+          CounterCategoryCubit.instance.byUuid(widget.value!.categoryUuid);
     }
     if (widget.value?.description != null) {
       descriptionController.text = widget.value!.description!;

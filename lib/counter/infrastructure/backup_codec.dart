@@ -70,7 +70,7 @@ List<int> encodeBackup({
       TextCellValue(e.uuid),
       DoubleCellValue(e.amount),
       TextCellValue(e.description ?? ''),
-      TextCellValue(e.category?.uuid ?? ''),
+      TextCellValue(e.categoryUuid ?? ''),
       TextCellValue(e.createdAt.toIso8601String()),
       TextCellValue(e.updatedAt.toIso8601String()),
       if (e.editedAt != null)
@@ -180,8 +180,6 @@ BackupData _decodeWorkbook(Excel excel) {
       ),
     );
   }
-  final byUuid = {for (final c in categories) c.uuid: c};
-
   final entries = <IncomeExpense>[];
   for (final row in _dataRows(excel, _sheetTransactions, 'uuid')) {
     final uuid = _text(row, 0);
@@ -202,7 +200,7 @@ BackupData _decodeWorkbook(Excel excel) {
         amount: amount,
         description:
             (description == null || description.isEmpty) ? null : description,
-        category: byUuid[_text(row, 3)],
+        categoryUuid: _blankToNull(_text(row, 3)),
         createdAt: createdAt,
         updatedAt: updatedAt,
         editedAt: _date(row, 6),
@@ -249,11 +247,19 @@ BackupData _decodeLegacyCsv(String content) {
   // trailing newline (or a stray blank) doesn't abort the whole restore, and
   // a malformed line is skipped and counted rather than failing the file.
   final entries = <IncomeExpense>[];
+  // The CSV has no category list: each line carries its category inline.
+  final categories = <String, CounterCategory>{};
   var skipped = 0;
   for (final line in const LineSplitter().convert(content)) {
     if (line.trim().isEmpty) continue;
     try {
-      entries.add(IncomeExpense.fromList(line.split(',')));
+      final row = line.split(',');
+      final entry = IncomeExpense.fromList(row);
+      final category = IncomeExpense.embeddedCategoryOfRow(row);
+      if (category != null) {
+        categories.putIfAbsent(category.uuid, () => category);
+      }
+      entries.add(entry);
     } on Object {
       skipped++;
     }
@@ -263,7 +269,11 @@ BackupData _decodeLegacyCsv(String content) {
   if (entries.isEmpty && skipped > 0) {
     throw const FormatException('Not a backup file');
   }
-  return BackupData(entries: entries, skippedRows: skipped);
+  return BackupData(
+    categories: categories.values.toList(),
+    entries: entries,
+    skippedRows: skipped,
+  );
 }
 
 /// Rows of [sheetName] with the header stripped. The first row is dropped only
@@ -287,6 +297,8 @@ List<CellValue?> _textRow(List<String> values) =>
 
 String? _text(List<Data?> row, int i) =>
     i < row.length ? row[i]?.value?.toString() : null;
+
+String? _blankToNull(String? s) => (s == null || s.isEmpty) ? null : s;
 
 double? _num(List<Data?> row, int i) {
   final v = i < row.length ? row[i]?.value : null;

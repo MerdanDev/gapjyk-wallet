@@ -118,14 +118,7 @@ class BackupService {
     final categories = CounterCategoryCubit.instance;
     final budgets = BudgetCubit.instance;
     if (replace) {
-      // A legacy CSV backup has no category sheet, only categories embedded
-      // in its entries; keep those so the entries don't lose theirs.
-      final restored = {for (final c in backup.categories) c.uuid: c};
-      for (final e in backup.entries) {
-        final c = e.category;
-        if (c != null) restored.putIfAbsent(c.uuid, () => c);
-      }
-      categories.replaceAll(restored.values.toList());
+      categories.replaceAll(backup.categories);
       budgets
         ..replaceAll(backup.budgets)
         ..pruneOrphans(categories.state);

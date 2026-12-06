@@ -9,9 +9,10 @@ schema, or anything that reads/writes transactions, categories or budgets.
   `DateTime.parse`), the same as the old JSON, so local times and microseconds
   round-trip and migrated data compares equal. Each table has a `position`
   column holding list order (entry order breaks ties between equal times).
-- An entry stores only `category_uuid`; `SqliteStore._load` joins the live
-  category in. A row whose category is gone loads with none, and the bloc's
-  `_withDefaultCategories` gives it the fallback "Other".
+- An entry stores only `category_uuid`, in the table and in memory
+  (`IncomeExpense.categoryUuid`). A row whose category is gone keeps the
+  dangling uuid until the bloc's `_withDefaultCategories` points it at the
+  fallback "Other".
 - Indexes on `entries.updated_at` and `entries.category_uuid`.
 
 ## The repository is still synchronous
@@ -20,16 +21,16 @@ lists in memory, and `set…List` diffs against the rows last written and queues
 one transaction with only the inserts/updates/deletes (writes are serialized
 through `_pending`). Append / edit-in-place / delete take the incremental path;
 any reorder (e.g. restore) rewrites the table. Categories and budgets are tiny
-and always rewritten when changed. The diff compares stored columns, so
-re-saving entries after a category rename writes nothing.
+and always rewritten when changed. A category rename touches no entry.
 
 ## Migration and fallback (backward compatibility)
 - `init()` runs in `bootstrap.dart` after SharedPreferences, before runApp.
 - First run (`KeyData.sqliteMigrationDone` unset): the JSON lists are decoded
   with the existing readers (all legacy formats) and copied in one
   transaction, replacing table contents, so a repeated copy is harmless.
-  Categories embedded in entries but missing from the list are added so no
-  entry loses its label. Then the flag is set. **The JSON keys are left as a
+  Legacy entries embed a full category copy; `withEmbeddedCategories` adds
+  any missing from the list so no entry loses its label. (`fromMap` reads
+  both `categoryUuid` and the old embedded `category`.) Then the flag is set. **The JSON keys are left as a
   frozen recovery copy and never written again.**
 - SQLite fails before the copy → stays on SharedPreferences (old behaviour).
   Fails after → `init` rethrows: the JSON is stale, and falling back would

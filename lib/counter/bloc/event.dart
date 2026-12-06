@@ -88,12 +88,11 @@ class ChangeSearchQuery extends CounterEvent {
   List<Object?> get props => [query];
 }
 
-class CategoryUpdate extends CounterEvent {
-  CategoryUpdate({required this.category});
-  final CounterCategory category;
-
+/// A category was edited. Entries only hold its uuid, so nothing is
+/// rewritten; the filtered list is rebuilt because search matches names.
+class CategoriesChanged extends CounterEvent {
   @override
-  List<Object?> get props => [category];
+  List<Object?> get props => [];
 }
 
 class CategoryDelete extends CounterEvent {
@@ -109,8 +108,8 @@ class RestoreBackUp extends CounterEvent {
   final List<IncomeExpense> list;
 
   /// Whether [list] replaces every current entry instead of being merged in
-  /// (newer `updatedAt` wins per uuid). Restore categories first: replaced
-  /// entries are re-linked to the category list by uuid.
+  /// (the more recent edit wins per uuid). Restore the backup's categories
+  /// first: an entry whose category is unknown gets the fallback one.
   final bool replace;
 
   @override

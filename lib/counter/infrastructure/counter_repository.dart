@@ -42,7 +42,12 @@ class CounterRepository {
             ? null
             : LegacyData(
                 entries: _legacyIncomeExpenseList(),
-                categories: _legacyCounterCategoryList(),
+                // Entries used to embed a full copy of their category. Keep
+                // any missing from the list, so no entry loses its label.
+                categories: withEmbeddedCategories(
+                  _legacyCounterCategoryList(),
+                  SingletonSharedPreference.loadIncomeExpenseList(),
+                ),
                 budgets: _legacyCategoryBudgetList(),
               ),
       );
@@ -125,6 +130,30 @@ class CounterRepository {
     return decoded
         .map((e) => IncomeExpense.fromMap(e as Map<String, dynamic>))
         .toList();
+  }
+
+  /// The categories the pre-migration snapshot's entries embedded.
+  static List<CounterCategory> getIncomeExpenseBackupCategories() =>
+      withEmbeddedCategories(
+        const [],
+        SingletonSharedPreference.loadIncomeExpenseBackup(),
+      );
+
+  /// [categories] plus every category embedded in the legacy JSON entry
+  /// list [rawEntries] whose uuid is not among them, in first-seen order.
+  @visibleForTesting
+  static List<CounterCategory> withEmbeddedCategories(
+    List<CounterCategory> categories,
+    String? rawEntries,
+  ) {
+    final result = [...categories];
+    if (rawEntries == null || rawEntries.isEmpty) return result;
+    final known = {for (final c in categories) c.uuid};
+    for (final e in jsonDecode(rawEntries) as List) {
+      final c = IncomeExpense.embeddedCategoryOf(e as Map<String, dynamic>);
+      if (c != null && known.add(c.uuid)) result.add(c);
+    }
+    return result;
   }
 
   /// Drops the pre-migration snapshot once it is no longer needed (e.g. after

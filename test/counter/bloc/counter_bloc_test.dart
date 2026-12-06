@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
+import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
@@ -138,7 +139,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final updated = bloc.data.firstWhere((e) => e.uuid == entry.uuid);
-      expect(updated.category?.uuid, equals('recategorized'));
+      expect(updated.categoryUuid, equals('recategorized'));
       expect(updated.updatedAt, equals(picked));
     });
 
@@ -149,7 +150,7 @@ void main() {
       final lastMonth = DateTime.now().subtract(const Duration(days: 40));
       bloc.add(IncomeExpenseEvent(amount: -10, updatedAt: lastMonth));
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      final categoryUuid = bloc.data.last.category!.uuid;
+      final categoryUuid = bloc.data.last.categoryUuid!;
       expect(BudgetCubit.spentThisMonth(categoryUuid), equals(0));
 
       bloc.add(IncomeExpenseEvent(amount: -3));
@@ -222,26 +223,7 @@ void main() {
       bloc.add(SelectUpdateCategory(uuids: [entry.uuid], category: category));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      expect(inState(bloc, entry.uuid).category?.uuid, equals('moved-here'));
-    });
-
-    test('renaming the category the entry uses', () async {
-      final bloc = CounterBloc();
-      final entry = await addEntry(bloc);
-
-      // Dispatched directly rather than through CounterCategoryCubit so the
-      // shared category singleton is left untouched for other tests.
-      bloc.add(
-        CategoryUpdate(
-          category: entry.category!.copyWith(
-            name: 'Renamed',
-            updatedAt: DateTime.now(),
-          ),
-        ),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-
-      expect(inState(bloc, entry.uuid).category?.name, equals('Renamed'));
+      expect(inState(bloc, entry.uuid).categoryUuid, equals('moved-here'));
     });
   });
 
@@ -300,7 +282,7 @@ void main() {
       final bloc = CounterBloc()..add(IncomeExpenseEvent(amount: -50));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final entry = bloc.data.last;
-      expect(entry.category?.uuid, equals(categoryUuid));
+      expect(entry.categoryUuid, equals(categoryUuid));
       alerts.clear();
 
       bloc.add(
@@ -376,7 +358,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     final restored = bloc.data.firstWhere((e) => e.uuid == 'orphan');
-    expect(restored.category?.uuid, equals(kDefaultExpenseCategoryUuid));
+    expect(restored.categoryUuid, equals(kDefaultExpenseCategoryUuid));
   });
 
   group('search', () {
@@ -430,6 +412,28 @@ void main() {
     test('an empty query matches everything', () async {
       final bloc = await seeded();
       expect(await search(bloc, '  '), hasLength(2));
+    });
+
+    test('a renamed category is found by its new name at once', () async {
+      final bloc = await seeded();
+      final categories = CounterCategoryCubit.instance;
+      final before = categories.state;
+      // The category singleton outlives this test; put it back.
+      addTearDown(() => categories.replaceAll(before));
+      expect(await search(bloc, 'Groceries2'), isEmpty);
+
+      // Entries only hold the uuid, so the rename changes no entry; the
+      // filtered list must still be rebuilt with the active query.
+      categories.updateCategory(
+        uuid: kDefaultExpenseCategoryUuid,
+        name: 'Groceries2',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(
+        bloc.state.data.map((e) => e.description),
+        equals(['Morning coffee']),
+      );
     });
   });
 

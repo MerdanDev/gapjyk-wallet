@@ -40,11 +40,8 @@ Lint: `very_good_analysis`.
   and platform setup before touching the scan flow.
 - CI (`.github/workflows/main.yaml`) enforces `very_good_analysis` + coverage. Test suite was
   recently repaired to be "order-independent under a shared isolate" — keep tests isolate-safe.
-- **`bootstrap.dart` must not block the first frame.** Only SharedPreferences,
-  `CounterRepository.init()` (local SQLite) and a guarded Firebase init run before `runApp`;
-  everything else is deferred and time-boxed via `_guard`.
-  A blocking pre-`runApp` call strands the app on the splash screen (this bit the FCM
-  `getToken()` call). See **Deeper notes → backup**.
+- **`bootstrap.dart` must not block the first frame** — a blocking pre-`runApp` call strands
+  the app on the splash screen. Allowed list and `_guard`: **Deeper notes → backup**.
 - **A transaction's date is `updatedAt` (via `IncomeExpense.occurredAt`), not `createdAt`.**
   `updatedAt` holds the user-picked time; every filter, sort, calendar/chart bucket and budget
   total keys off it. Don't bump it on non-time edits (e.g. recategorizing) — the entry would
@@ -52,6 +49,9 @@ Lint: `very_good_analysis`.
 - **`IncomeExpense` / `CounterCategory` equality must cover every field.** `CounterState`
   compares its list element-wise and Bloc drops a state equal to the last one, so narrower
   `props` silently swallow edits. To match "the same entity" across edits, compare `uuid`.
+- **An entry holds only `categoryUuid`; resolve it with `CounterCategoryCubit.byUuid`.** A
+  rename changes no entry, so `CounterState` stays equal: a widget that shows a category must
+  rebuild on the cubit too (`CategoryBuilder`, or a listener as in the calendar).
 - **Show categories via `displayName(l10n)`, never `.name`.** Unedited defaults carry a
   `nameKey` (translated per locale); a rename clears it. Data without the field infers the
   key from the English default name (`defaultCategoryKeyFor`). New default → add key + ARB.

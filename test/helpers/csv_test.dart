@@ -61,6 +61,48 @@ final categoryList = [
   ),
 ];
 
+/// The categories [incomeExpenseList] refers to, which a legacy CSV line
+/// carries inline.
+final entryCategories = [
+  CounterCategory(
+    uuid: '713a2c10-01ff-1fc2-9bbf-bf5e3294f43a',
+    name: 'Transaction',
+    type: CategoryType.income,
+    colorCode: 4282279424,
+    iconCode: 58459,
+    createdAt: DateTime.parse('2024-05-11 14:00:38.921277'),
+    updatedAt: DateTime.parse('2024-05-11 14:00:38.921277'),
+  ),
+  CounterCategory(
+    uuid: 'a0ed5970-7050-1f88-a514-01494298e55b',
+    name: 'Nahar',
+    type: CategoryType.expense,
+    colorCode: 4289572686,
+    iconCode: 57946,
+    createdAt: DateTime.parse('2024-04-22 19:53:33.549989'),
+    updatedAt: DateTime.parse('2024-04-25 17:05:17.817019'),
+  ),
+  CounterCategory(
+    uuid: '4247ddc0-6fd1-1f88-a514-01494298e55b',
+    name: 'Transport',
+    nameKey: 'transport',
+    type: CategoryType.expense,
+    colorCode: 4280992511,
+    iconCode: 57728,
+    createdAt: DateTime.parse('2024-04-22 19:52:38.849084'),
+    updatedAt: DateTime.parse('2024-04-24 17:44:42.763317'),
+  ),
+  CounterCategory(
+    uuid: '39ff6eb0-02ed-1fc2-9bbf-bf5e3294f43a',
+    name: 'Aýlyk',
+    type: CategoryType.income,
+    colorCode: 4278231640,
+    iconCode: 58474,
+    createdAt: DateTime.parse('2024-05-11 14:02:21.045416'),
+    updatedAt: DateTime.parse('2024-05-11 14:02:21.045416'),
+  ),
+];
+
 final incomeExpenseList = [
   IncomeExpense(
     uuid: 'a547e340-5e6a-1fd1-a7e5-bd5bc590d70d',
@@ -73,15 +115,7 @@ final incomeExpenseList = [
     uuid: '3c121f10-8d2e-1fb8-82ff-05c742b486c7',
     amount: 500,
     description: 'Algy',
-    category: CounterCategory(
-      uuid: '713a2c10-01ff-1fc2-9bbf-bf5e3294f43a',
-      name: 'Transaction',
-      type: CategoryType.income,
-      colorCode: 4282279424,
-      iconCode: 58459,
-      createdAt: DateTime.parse('2024-05-11 14:00:38.921277'),
-      updatedAt: DateTime.parse('2024-05-11 14:00:38.921277'),
-    ),
+    categoryUuid: '713a2c10-01ff-1fc2-9bbf-bf5e3294f43a',
     createdAt: DateTime.parse('2024-05-08 12:04:27.255515'),
     updatedAt: DateTime.parse('2024-05-11 14:00:49.604038'),
   ),
@@ -89,15 +123,7 @@ final incomeExpenseList = [
     uuid: '272028e0-8cac-1fb8-82ff-05c742b486c7',
     amount: -25,
     description: 'Nahar',
-    category: CounterCategory(
-      uuid: 'a0ed5970-7050-1f88-a514-01494298e55b',
-      name: 'Nahar',
-      type: CategoryType.expense,
-      colorCode: 4289572686,
-      iconCode: 57946,
-      createdAt: DateTime.parse('2024-04-22 19:53:33.549989'),
-      updatedAt: DateTime.parse('2024-04-25 17:05:17.817019'),
-    ),
+    categoryUuid: 'a0ed5970-7050-1f88-a514-01494298e55b',
     createdAt: DateTime.parse('2024-05-08 12:03:31.387009'),
     updatedAt: DateTime.parse('2024-05-08 12:03:31.387009'),
   ),
@@ -105,16 +131,7 @@ final incomeExpenseList = [
     uuid: '77045570-8c5c-1fb8-82ff-05c742b486c7',
     amount: -50,
     description: 'Taksi',
-    category: CounterCategory(
-      uuid: '4247ddc0-6fd1-1f88-a514-01494298e55b',
-      name: 'Transport',
-      nameKey: 'transport',
-      type: CategoryType.expense,
-      colorCode: 4280992511,
-      iconCode: 57728,
-      createdAt: DateTime.parse('2024-04-22 19:52:38.849084'),
-      updatedAt: DateTime.parse('2024-04-24 17:44:42.763317'),
-    ),
+    categoryUuid: '4247ddc0-6fd1-1f88-a514-01494298e55b',
     createdAt: DateTime.parse('2024-05-08 12:02:57.168704'),
     updatedAt: DateTime.parse('2024-05-08 12:03:17.395031'),
   ),
@@ -122,15 +139,7 @@ final incomeExpenseList = [
     uuid: 'bab0a750-4981-1f91-974c-53c976491ab5',
     amount: -20,
     description: 'Günortan nahar',
-    category: CounterCategory(
-      uuid: 'a0ed5970-7050-1f88-a514-01494298e55b',
-      name: 'Nahar',
-      type: CategoryType.expense,
-      colorCode: 4289572686,
-      iconCode: 57946,
-      createdAt: DateTime.parse('2024-04-22 19:53:33.549989'),
-      updatedAt: DateTime.parse('2024-04-25 17:05:17.817019'),
-    ),
+    categoryUuid: 'a0ed5970-7050-1f88-a514-01494298e55b',
     createdAt: DateTime.parse('2024-04-25 17:04:34.044549'),
     updatedAt: DateTime.parse('2024-04-25 17:04:34.044549'),
   ),
@@ -138,15 +147,7 @@ final incomeExpenseList = [
     uuid: 'c0ab1170-5bd8-1f8e-badc-2d1de34b5641',
     amount: 2500,
     description: 'Awans',
-    category: CounterCategory(
-      uuid: '39ff6eb0-02ed-1fc2-9bbf-bf5e3294f43a',
-      name: 'Aýlyk',
-      type: CategoryType.income,
-      colorCode: 4278231640,
-      iconCode: 58474,
-      createdAt: DateTime.parse('2024-05-11 14:02:21.045416'),
-      updatedAt: DateTime.parse('2024-05-11 14:02:21.045416'),
-    ),
+    categoryUuid: '39ff6eb0-02ed-1fc2-9bbf-bf5e3294f43a',
     createdAt: DateTime.parse('2024-04-24 18:10:48.040158'),
     updatedAt: DateTime.parse('2024-05-11 14:02:25.796062'),
   ),
@@ -170,7 +171,11 @@ void main() {
   const filePath2 = 'income_expense_list.csv';
   test(
     'IncomeExpense csv write test',
-    () => writeIncomeExpenseToCsv(incomeExpenseList, filePath2),
+    () => writeIncomeExpenseToCsv(
+      incomeExpenseList,
+      filePath2,
+      categories: entryCategories,
+    ),
   );
   test(
     'IncomeExpense csv read test',
@@ -193,9 +198,9 @@ void main() {
     'IncomeExpense csv read and categoryList test',
     () async {
       final result = await csvToIncomeExpense('note.csv');
-      final categorySet = <CounterCategory>{};
+      final categorySet = <String>{};
       for (final item in result) {
-        if (item.category != null) categorySet.add(item.category!);
+        if (item.categoryUuid != null) categorySet.add(item.categoryUuid!);
       }
       // final categoryList = categorySet.toList();
       // print('Ended $categoryList');
@@ -233,14 +238,19 @@ Future<List<CounterCategory>> csvToCounterCategory(String filePath) async {
   return data;
 }
 
+/// Writes [data] as a legacy CSV, each line followed by its category's
+/// columns when it has one in [categories].
 Future<void> writeIncomeExpenseToCsv(
   List<IncomeExpense> data,
-  String filePath,
-) async {
+  String filePath, {
+  List<CounterCategory> categories = const [],
+}) async {
   final file = File(filePath);
   final sink = file.openWrite();
   for (final item in data) {
-    final row = item.toListString();
+    final category =
+        categories.where((c) => c.uuid == item.categoryUuid).firstOrNull;
+    final row = [...item.toListString(), ...?category?.toListString()];
     sink
       ..writeAll(row, ',')
       ..writeln();
@@ -281,10 +291,10 @@ Future<List<IncomeExpense>> noteToIncomeExpense(String filePath) async {
         description: raw[2],
         createdAt: createdAt,
         updatedAt: createdAt,
-        category: amount > 5000
-            ? categoryList.last
+        categoryUuid: amount > 5000
+            ? categoryList.last.uuid
             : amount > 0
-                ? categoryList[4]
+                ? categoryList[4].uuid
                 : null,
       ),
     );

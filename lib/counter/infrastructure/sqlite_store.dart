@@ -49,14 +49,7 @@ class SqliteStore {
   }
 
   Future<void> _migrate(LegacyData legacy) async {
-    // Entries used to embed a full copy of their category. Keep any whose
-    // category is missing from the list, so no entry loses its label.
-    final categories = [...legacy.categories];
-    final known = {for (final c in categories) c.uuid};
-    for (final e in legacy.entries) {
-      final c = e.category;
-      if (c != null && known.add(c.uuid)) categories.add(c);
-    }
+    final categories = legacy.categories;
     await _db.transaction(() async {
       await _db.delete(_db.entries).go();
       await _db.delete(_db.categories).go();
@@ -92,13 +85,12 @@ class SqliteStore {
 
     _categoryRows = categoryRows;
     categories = categoryRows.map(_category).toList();
-    final byUuid = {for (final c in categories) c.uuid: c};
 
     _entryRows = {for (final r in entryRows) r.uuid: r};
     _entryOrder = entryRows.map((r) => r.uuid).toList();
-    // A row whose category is gone loads without one; the bloc then assigns
-    // the fallback category, as it does for any uncategorized entry.
-    entries = entryRows.map((r) => _entry(r, byUuid[r.categoryUuid])).toList();
+    // A row whose category is gone keeps its uuid; the bloc then assigns the
+    // fallback category, as it does for any uncategorized entry.
+    entries = entryRows.map(_entry).toList();
 
     _budgetRows = budgetRows;
     budgets = budgetRows.map(_budget).toList();
@@ -147,8 +139,6 @@ class SqliteStore {
       final old = _entryRows[e.uuid];
       final row = _entryRow(e, old?.position ?? nextPosition++);
       rows[e.uuid] = row;
-      // Compares stored columns only, so re-saving entries whose embedded
-      // category object changed (a rename) writes nothing.
       if (row != old) upserts.add(row);
     }
     _entryRows = rows;
@@ -227,19 +217,18 @@ class SqliteStore {
         uuid: e.uuid,
         amount: e.amount,
         description: e.description,
-        categoryUuid: e.category?.uuid,
+        categoryUuid: e.categoryUuid,
         createdAt: e.createdAt.toIso8601String(),
         updatedAt: e.updatedAt.toIso8601String(),
         editedAt: e.editedAt?.toIso8601String(),
         position: position,
       );
 
-  static IncomeExpense _entry(EntryRow r, CounterCategory? category) =>
-      IncomeExpense(
+  static IncomeExpense _entry(EntryRow r) => IncomeExpense(
         uuid: r.uuid,
         amount: r.amount,
         description: r.description,
-        category: category,
+        categoryUuid: r.categoryUuid,
         createdAt: DateTime.parse(r.createdAt),
         updatedAt: DateTime.parse(r.updatedAt),
         editedAt: r.editedAt == null ? null : DateTime.parse(r.editedAt!),
@@ -286,7 +275,8 @@ class SqliteStore {
 }
 
 /// The lists as the SharedPreferences JSON store held them, for the one-time
-/// copy into SQLite.
+/// copy into SQLite. [categories] must already include those that entries
+/// only embedded.
 class LegacyData {
   const LegacyData({
     required this.entries,

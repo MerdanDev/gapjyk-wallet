@@ -1,4 +1,3 @@
-
 import 'package:uuid/uuid.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
@@ -73,7 +72,7 @@ class DevSeed {
           uuid: _uuid.v1(),
           amount: amount,
           description: description,
-          category: cat(categoryName),
+          categoryUuid: cat(categoryName).uuid,
           createdAt: createdAt,
           updatedAt: createdAt,
         ),

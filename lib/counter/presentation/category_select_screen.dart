@@ -4,6 +4,7 @@ import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
+import 'package:wallet/counter/presentation/widgets/category_builder.dart';
 import 'package:wallet/l10n/l10n.dart';
 
 class CategorySelectScreen extends StatefulWidget {
@@ -33,7 +34,7 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
               .where(
                 (e) =>
                     (isIncome ? e.amount > 0 : e.amount < 0) &&
-                    e.category?.uuid != widget.category.uuid,
+                    e.categoryUuid != widget.category.uuid,
               )
               .toList()
             ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
@@ -59,9 +60,12 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
                   ),
                 ),
                 selected: selected,
-                title: Text(
-                  '${formatAmount(element.amount, symbol)}'
-                  ' : ${element.category?.displayName(context.l10n) ?? ''}',
+                title: CategoryBuilder(
+                  uuid: element.categoryUuid,
+                  builder: (context, category) => Text(
+                    '${formatAmount(element.amount, symbol)}'
+                    ' : ${category?.displayName(context.l10n) ?? ''}',
+                  ),
                 ),
                 subtitle: element.description != null
                     ? Text(element.description!)

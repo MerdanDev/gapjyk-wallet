@@ -48,7 +48,8 @@ void main() {
         ),
       );
       expect(e.description, isNull);
-      expect(e.category?.name, 'Food');
+      expect(e.categoryUuid, 'c1');
+      expect(IncomeExpense.embeddedCategoryOf(e.toMap()), isNull);
     });
 
     test('missing title key does not crash', () {
@@ -80,7 +81,7 @@ void main() {
       ];
       final e = IncomeExpense.fromList(row);
       expect(e.description, 'Taksi');
-      expect(e.category, isNull);
+      expect(e.categoryUuid, isNull);
     });
 
     test('13-column row (with category) still parses', () {
@@ -101,7 +102,8 @@ void main() {
         '2024-05-11 14:00:38.921277',
       ];
       final e = IncomeExpense.fromList(row);
-      expect(e.category?.name, 'Transaction');
+      expect(e.categoryUuid, 'c1');
+      expect(IncomeExpense.embeddedCategoryOfRow(row)?.name, 'Transaction');
       expect(e.description, 'Algy desc');
     });
   });

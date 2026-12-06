@@ -188,7 +188,7 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
   double _spentFor(CounterCategory category) {
     var spent = 0.0;
     for (final e in widget.data) {
-      if (e.category?.uuid == category.uuid && e.amount < 0) {
+      if (e.categoryUuid == category.uuid && e.amount < 0) {
         spent += e.amount.abs();
       }
     }
