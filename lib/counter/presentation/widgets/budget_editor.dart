@@ -23,9 +23,9 @@ Future<void> showBudgetEditor(
   // Read before the dialog: the context may be gone once it closes.
   final budgets = context.read<BudgetCubit>();
   final controller = TextEditingController(
-    text: existing != null ? _trimZeros(existing.limit) : '',
+    text: existing != null ? _trimZeros(existing.limitCents) : '',
   );
-  final result = await showDialog<double>(
+  final result = await showDialog<int>(
     context: context,
     builder: (context) {
       String? error;
@@ -37,7 +37,7 @@ Future<void> showBudgetEditor(
               setState(() => error = context.l10n.invalidAmount);
               return;
             }
-            Navigator.pop<double>(context, value);
+            Navigator.pop<int>(context, value);
           }
 
           return AlertDialog(
@@ -65,9 +65,8 @@ Future<void> showBudgetEditor(
             actions: [
               if (existing != null)
                 TextButton(
-                  // 0 (promoted to 0.0 in this double context) clears the
-                  // budget.
-                  onPressed: () => Navigator.pop<double>(context, 0),
+                  // A limit of 0 clears the budget.
+                  onPressed: () => Navigator.pop<int>(context, 0),
                   child: Text(
                     context.l10n.removeBudget,
                     style:
@@ -90,26 +89,24 @@ Future<void> showBudgetEditor(
   );
   if (result == null) return;
   // A zero/blank limit clears the budget; the cubit treats <= 0 as "remove".
-  budgets.setBudget(categoryUuid: category.uuid, limit: result);
+  budgets.setBudget(categoryUuid: category.uuid, limitCents: result);
 }
 
-/// Parses the budget field. Blank means 0 (clear the budget); `,` is accepted
-/// as the decimal separator. Returns null for input that isn't a single
-/// number, e.g. `1.2.3` — which used to fall back to 0 and silently delete the
-/// existing budget.
+/// Parses the budget field into cents. Blank means 0 (clear the budget); `,`
+/// is accepted as the decimal separator. Returns null for input that isn't a
+/// single number, e.g. `1.2.3` — which used to fall back to 0 and silently
+/// delete the existing budget.
 @visibleForTesting
-double? parseBudgetLimit(String input) {
+int? parseBudgetLimit(String input) {
   final text = input.trim().replaceAll(',', '.');
   if (text.isEmpty) return 0;
   final value = double.tryParse(text);
   if (value == null || value.isNaN || value.isInfinite || value < 0) {
     return null;
   }
-  return value;
+  return toCents(value);
 }
 
-/// Renders a limit without a trailing `.0`, so editing shows `50` not `50.0`.
-String _trimZeros(double value) {
-  if (value == value.roundToDouble()) return value.toStringAsFixed(0);
-  return value.toString();
-}
+/// Renders a limit without empty cents, so editing shows `50` not `50.00`.
+String _trimZeros(int cents) =>
+    cents % 100 == 0 ? '${cents ~/ 100}' : formatCents(cents);

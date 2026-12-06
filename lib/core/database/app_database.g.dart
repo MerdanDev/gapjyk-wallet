@@ -13,11 +13,12 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
   late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
       'uuid', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  static const VerificationMeta _amountCentsMeta =
+      const VerificationMeta('amountCents');
   @override
-  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
-      'amount', aliasedName, false,
-      type: DriftSqlType.double, requiredDuringInsert: true);
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+      'amount_cents', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
   static const VerificationMeta _descriptionMeta =
       const VerificationMeta('description');
   @override
@@ -57,7 +58,7 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
   @override
   List<GeneratedColumn> get $columns => [
         uuid,
-        amount,
+        amountCents,
         description,
         categoryUuid,
         createdAt,
@@ -81,11 +82,13 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
     } else if (isInserting) {
       context.missing(_uuidMeta);
     }
-    if (data.containsKey('amount')) {
-      context.handle(_amountMeta,
-          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+          _amountCentsMeta,
+          amountCents.isAcceptableOrUnknown(
+              data['amount_cents']!, _amountCentsMeta));
     } else if (isInserting) {
-      context.missing(_amountMeta);
+      context.missing(_amountCentsMeta);
     }
     if (data.containsKey('description')) {
       context.handle(
@@ -132,8 +135,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
     return EntryRow(
       uuid: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
-      amount: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}amount'])!,
+      amountCents: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}amount_cents'])!,
       description: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}description']),
       categoryUuid: attachedDatabase.typeMapping
@@ -157,7 +160,9 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
 
 class EntryRow extends DataClass implements Insertable<EntryRow> {
   final String uuid;
-  final double amount;
+
+  /// Whole cents (schema v2; v1 stored decimal units in a REAL `amount`).
+  final int amountCents;
   final String? description;
   final String? categoryUuid;
   final String createdAt;
@@ -170,7 +175,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   final int position;
   const EntryRow(
       {required this.uuid,
-      required this.amount,
+      required this.amountCents,
       this.description,
       this.categoryUuid,
       required this.createdAt,
@@ -181,7 +186,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['uuid'] = Variable<String>(uuid);
-    map['amount'] = Variable<double>(amount);
+    map['amount_cents'] = Variable<int>(amountCents);
     if (!nullToAbsent || description != null) {
       map['description'] = Variable<String>(description);
     }
@@ -200,7 +205,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   EntriesCompanion toCompanion(bool nullToAbsent) {
     return EntriesCompanion(
       uuid: Value(uuid),
-      amount: Value(amount),
+      amountCents: Value(amountCents),
       description: description == null && nullToAbsent
           ? const Value.absent()
           : Value(description),
@@ -221,7 +226,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return EntryRow(
       uuid: serializer.fromJson<String>(json['uuid']),
-      amount: serializer.fromJson<double>(json['amount']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
       description: serializer.fromJson<String?>(json['description']),
       categoryUuid: serializer.fromJson<String?>(json['categoryUuid']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
@@ -235,7 +240,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'uuid': serializer.toJson<String>(uuid),
-      'amount': serializer.toJson<double>(amount),
+      'amountCents': serializer.toJson<int>(amountCents),
       'description': serializer.toJson<String?>(description),
       'categoryUuid': serializer.toJson<String?>(categoryUuid),
       'createdAt': serializer.toJson<String>(createdAt),
@@ -247,7 +252,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
 
   EntryRow copyWith(
           {String? uuid,
-          double? amount,
+          int? amountCents,
           Value<String?> description = const Value.absent(),
           Value<String?> categoryUuid = const Value.absent(),
           String? createdAt,
@@ -256,7 +261,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           int? position}) =>
       EntryRow(
         uuid: uuid ?? this.uuid,
-        amount: amount ?? this.amount,
+        amountCents: amountCents ?? this.amountCents,
         description: description.present ? description.value : this.description,
         categoryUuid:
             categoryUuid.present ? categoryUuid.value : this.categoryUuid,
@@ -268,7 +273,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   EntryRow copyWithCompanion(EntriesCompanion data) {
     return EntryRow(
       uuid: data.uuid.present ? data.uuid.value : this.uuid,
-      amount: data.amount.present ? data.amount.value : this.amount,
+      amountCents:
+          data.amountCents.present ? data.amountCents.value : this.amountCents,
       description:
           data.description.present ? data.description.value : this.description,
       categoryUuid: data.categoryUuid.present
@@ -285,7 +291,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   String toString() {
     return (StringBuffer('EntryRow(')
           ..write('uuid: $uuid, ')
-          ..write('amount: $amount, ')
+          ..write('amountCents: $amountCents, ')
           ..write('description: $description, ')
           ..write('categoryUuid: $categoryUuid, ')
           ..write('createdAt: $createdAt, ')
@@ -297,14 +303,14 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   }
 
   @override
-  int get hashCode => Object.hash(uuid, amount, description, categoryUuid,
+  int get hashCode => Object.hash(uuid, amountCents, description, categoryUuid,
       createdAt, updatedAt, editedAt, position);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is EntryRow &&
           other.uuid == this.uuid &&
-          other.amount == this.amount &&
+          other.amountCents == this.amountCents &&
           other.description == this.description &&
           other.categoryUuid == this.categoryUuid &&
           other.createdAt == this.createdAt &&
@@ -315,7 +321,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
 
 class EntriesCompanion extends UpdateCompanion<EntryRow> {
   final Value<String> uuid;
-  final Value<double> amount;
+  final Value<int> amountCents;
   final Value<String?> description;
   final Value<String?> categoryUuid;
   final Value<String> createdAt;
@@ -325,7 +331,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
   final Value<int> rowid;
   const EntriesCompanion({
     this.uuid = const Value.absent(),
-    this.amount = const Value.absent(),
+    this.amountCents = const Value.absent(),
     this.description = const Value.absent(),
     this.categoryUuid = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -336,7 +342,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
   });
   EntriesCompanion.insert({
     required String uuid,
-    required double amount,
+    required int amountCents,
     this.description = const Value.absent(),
     this.categoryUuid = const Value.absent(),
     required String createdAt,
@@ -345,13 +351,13 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     required int position,
     this.rowid = const Value.absent(),
   })  : uuid = Value(uuid),
-        amount = Value(amount),
+        amountCents = Value(amountCents),
         createdAt = Value(createdAt),
         updatedAt = Value(updatedAt),
         position = Value(position);
   static Insertable<EntryRow> custom({
     Expression<String>? uuid,
-    Expression<double>? amount,
+    Expression<int>? amountCents,
     Expression<String>? description,
     Expression<String>? categoryUuid,
     Expression<String>? createdAt,
@@ -362,7 +368,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
   }) {
     return RawValuesInsertable({
       if (uuid != null) 'uuid': uuid,
-      if (amount != null) 'amount': amount,
+      if (amountCents != null) 'amount_cents': amountCents,
       if (description != null) 'description': description,
       if (categoryUuid != null) 'category_uuid': categoryUuid,
       if (createdAt != null) 'created_at': createdAt,
@@ -375,7 +381,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
 
   EntriesCompanion copyWith(
       {Value<String>? uuid,
-      Value<double>? amount,
+      Value<int>? amountCents,
       Value<String?>? description,
       Value<String?>? categoryUuid,
       Value<String>? createdAt,
@@ -385,7 +391,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
       Value<int>? rowid}) {
     return EntriesCompanion(
       uuid: uuid ?? this.uuid,
-      amount: amount ?? this.amount,
+      amountCents: amountCents ?? this.amountCents,
       description: description ?? this.description,
       categoryUuid: categoryUuid ?? this.categoryUuid,
       createdAt: createdAt ?? this.createdAt,
@@ -402,8 +408,8 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     if (uuid.present) {
       map['uuid'] = Variable<String>(uuid.value);
     }
-    if (amount.present) {
-      map['amount'] = Variable<double>(amount.value);
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
     }
     if (description.present) {
       map['description'] = Variable<String>(description.value);
@@ -433,7 +439,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
   String toString() {
     return (StringBuffer('EntriesCompanion(')
           ..write('uuid: $uuid, ')
-          ..write('amount: $amount, ')
+          ..write('amountCents: $amountCents, ')
           ..write('description: $description, ')
           ..write('categoryUuid: $categoryUuid, ')
           ..write('createdAt: $createdAt, ')
@@ -926,11 +932,12 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
   late final GeneratedColumn<String> categoryUuid = GeneratedColumn<String>(
       'category_uuid', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _limitMeta = const VerificationMeta('limit');
+  static const VerificationMeta _limitCentsMeta =
+      const VerificationMeta('limitCents');
   @override
-  late final GeneratedColumn<double> limit = GeneratedColumn<double>(
-      'limit_amount', aliasedName, false,
-      type: DriftSqlType.double, requiredDuringInsert: true);
+  late final GeneratedColumn<int> limitCents = GeneratedColumn<int>(
+      'limit_cents', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -951,7 +958,7 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
       type: DriftSqlType.int, requiredDuringInsert: true);
   @override
   List<GeneratedColumn> get $columns =>
-      [categoryUuid, limit, createdAt, updatedAt, position];
+      [categoryUuid, limitCents, createdAt, updatedAt, position];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -970,11 +977,13 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     } else if (isInserting) {
       context.missing(_categoryUuidMeta);
     }
-    if (data.containsKey('limit_amount')) {
-      context.handle(_limitMeta,
-          limit.isAcceptableOrUnknown(data['limit_amount']!, _limitMeta));
+    if (data.containsKey('limit_cents')) {
+      context.handle(
+          _limitCentsMeta,
+          limitCents.isAcceptableOrUnknown(
+              data['limit_cents']!, _limitCentsMeta));
     } else if (isInserting) {
-      context.missing(_limitMeta);
+      context.missing(_limitCentsMeta);
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -1005,8 +1014,8 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
     return BudgetRow(
       categoryUuid: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}category_uuid'])!,
-      limit: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}limit_amount'])!,
+      limitCents: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}limit_cents'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -1024,13 +1033,15 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, BudgetRow> {
 
 class BudgetRow extends DataClass implements Insertable<BudgetRow> {
   final String categoryUuid;
-  final double limit;
+
+  /// Whole cents (schema v2; v1 stored decimal units in `limit_amount`).
+  final int limitCents;
   final String createdAt;
   final String updatedAt;
   final int position;
   const BudgetRow(
       {required this.categoryUuid,
-      required this.limit,
+      required this.limitCents,
       required this.createdAt,
       required this.updatedAt,
       required this.position});
@@ -1038,7 +1049,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['category_uuid'] = Variable<String>(categoryUuid);
-    map['limit_amount'] = Variable<double>(limit);
+    map['limit_cents'] = Variable<int>(limitCents);
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     map['position'] = Variable<int>(position);
@@ -1048,7 +1059,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
   BudgetsCompanion toCompanion(bool nullToAbsent) {
     return BudgetsCompanion(
       categoryUuid: Value(categoryUuid),
-      limit: Value(limit),
+      limitCents: Value(limitCents),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       position: Value(position),
@@ -1060,7 +1071,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return BudgetRow(
       categoryUuid: serializer.fromJson<String>(json['categoryUuid']),
-      limit: serializer.fromJson<double>(json['limit']),
+      limitCents: serializer.fromJson<int>(json['limitCents']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
       position: serializer.fromJson<int>(json['position']),
@@ -1071,7 +1082,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'categoryUuid': serializer.toJson<String>(categoryUuid),
-      'limit': serializer.toJson<double>(limit),
+      'limitCents': serializer.toJson<int>(limitCents),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
       'position': serializer.toJson<int>(position),
@@ -1080,13 +1091,13 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
 
   BudgetRow copyWith(
           {String? categoryUuid,
-          double? limit,
+          int? limitCents,
           String? createdAt,
           String? updatedAt,
           int? position}) =>
       BudgetRow(
         categoryUuid: categoryUuid ?? this.categoryUuid,
-        limit: limit ?? this.limit,
+        limitCents: limitCents ?? this.limitCents,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         position: position ?? this.position,
@@ -1096,7 +1107,8 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
       categoryUuid: data.categoryUuid.present
           ? data.categoryUuid.value
           : this.categoryUuid,
-      limit: data.limit.present ? data.limit.value : this.limit,
+      limitCents:
+          data.limitCents.present ? data.limitCents.value : this.limitCents,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       position: data.position.present ? data.position.value : this.position,
@@ -1107,7 +1119,7 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
   String toString() {
     return (StringBuffer('BudgetRow(')
           ..write('categoryUuid: $categoryUuid, ')
-          ..write('limit: $limit, ')
+          ..write('limitCents: $limitCents, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('position: $position')
@@ -1117,13 +1129,13 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
 
   @override
   int get hashCode =>
-      Object.hash(categoryUuid, limit, createdAt, updatedAt, position);
+      Object.hash(categoryUuid, limitCents, createdAt, updatedAt, position);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is BudgetRow &&
           other.categoryUuid == this.categoryUuid &&
-          other.limit == this.limit &&
+          other.limitCents == this.limitCents &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.position == this.position);
@@ -1131,14 +1143,14 @@ class BudgetRow extends DataClass implements Insertable<BudgetRow> {
 
 class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
   final Value<String> categoryUuid;
-  final Value<double> limit;
+  final Value<int> limitCents;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   final Value<int> position;
   final Value<int> rowid;
   const BudgetsCompanion({
     this.categoryUuid = const Value.absent(),
-    this.limit = const Value.absent(),
+    this.limitCents = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.position = const Value.absent(),
@@ -1146,19 +1158,19 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
   });
   BudgetsCompanion.insert({
     required String categoryUuid,
-    required double limit,
+    required int limitCents,
     required String createdAt,
     required String updatedAt,
     required int position,
     this.rowid = const Value.absent(),
   })  : categoryUuid = Value(categoryUuid),
-        limit = Value(limit),
+        limitCents = Value(limitCents),
         createdAt = Value(createdAt),
         updatedAt = Value(updatedAt),
         position = Value(position);
   static Insertable<BudgetRow> custom({
     Expression<String>? categoryUuid,
-    Expression<double>? limit,
+    Expression<int>? limitCents,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
     Expression<int>? position,
@@ -1166,7 +1178,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
   }) {
     return RawValuesInsertable({
       if (categoryUuid != null) 'category_uuid': categoryUuid,
-      if (limit != null) 'limit_amount': limit,
+      if (limitCents != null) 'limit_cents': limitCents,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (position != null) 'position': position,
@@ -1176,14 +1188,14 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
 
   BudgetsCompanion copyWith(
       {Value<String>? categoryUuid,
-      Value<double>? limit,
+      Value<int>? limitCents,
       Value<String>? createdAt,
       Value<String>? updatedAt,
       Value<int>? position,
       Value<int>? rowid}) {
     return BudgetsCompanion(
       categoryUuid: categoryUuid ?? this.categoryUuid,
-      limit: limit ?? this.limit,
+      limitCents: limitCents ?? this.limitCents,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       position: position ?? this.position,
@@ -1197,8 +1209,8 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
     if (categoryUuid.present) {
       map['category_uuid'] = Variable<String>(categoryUuid.value);
     }
-    if (limit.present) {
-      map['limit_amount'] = Variable<double>(limit.value);
+    if (limitCents.present) {
+      map['limit_cents'] = Variable<int>(limitCents.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
@@ -1219,7 +1231,7 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
   String toString() {
     return (StringBuffer('BudgetsCompanion(')
           ..write('categoryUuid: $categoryUuid, ')
-          ..write('limit: $limit, ')
+          ..write('limitCents: $limitCents, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('position: $position, ')
@@ -1245,7 +1257,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
 
 typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   required String uuid,
-  required double amount,
+  required int amountCents,
   Value<String?> description,
   Value<String?> categoryUuid,
   required String createdAt,
@@ -1256,7 +1268,7 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
 });
 typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String> uuid,
-  Value<double> amount,
+  Value<int> amountCents,
   Value<String?> description,
   Value<String?> categoryUuid,
   Value<String> createdAt,
@@ -1278,8 +1290,8 @@ class $$EntriesTableFilterComposer
   ColumnFilters<String> get uuid => $composableBuilder(
       column: $table.uuid, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get amount => $composableBuilder(
-      column: $table.amount, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get amountCents => $composableBuilder(
+      column: $table.amountCents, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get description => $composableBuilder(
       column: $table.description, builder: (column) => ColumnFilters(column));
@@ -1312,8 +1324,8 @@ class $$EntriesTableOrderingComposer
   ColumnOrderings<String> get uuid => $composableBuilder(
       column: $table.uuid, builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get amount => $composableBuilder(
-      column: $table.amount, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+      column: $table.amountCents, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get description => $composableBuilder(
       column: $table.description, builder: (column) => ColumnOrderings(column));
@@ -1347,8 +1359,8 @@ class $$EntriesTableAnnotationComposer
   GeneratedColumn<String> get uuid =>
       $composableBuilder(column: $table.uuid, builder: (column) => column);
 
-  GeneratedColumn<double> get amount =>
-      $composableBuilder(column: $table.amount, builder: (column) => column);
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+      column: $table.amountCents, builder: (column) => column);
 
   GeneratedColumn<String> get description => $composableBuilder(
       column: $table.description, builder: (column) => column);
@@ -1393,7 +1405,7 @@ class $$EntriesTableTableManager extends RootTableManager<
               $$EntriesTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
             Value<String> uuid = const Value.absent(),
-            Value<double> amount = const Value.absent(),
+            Value<int> amountCents = const Value.absent(),
             Value<String?> description = const Value.absent(),
             Value<String?> categoryUuid = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
@@ -1404,7 +1416,7 @@ class $$EntriesTableTableManager extends RootTableManager<
           }) =>
               EntriesCompanion(
             uuid: uuid,
-            amount: amount,
+            amountCents: amountCents,
             description: description,
             categoryUuid: categoryUuid,
             createdAt: createdAt,
@@ -1415,7 +1427,7 @@ class $$EntriesTableTableManager extends RootTableManager<
           ),
           createCompanionCallback: ({
             required String uuid,
-            required double amount,
+            required int amountCents,
             Value<String?> description = const Value.absent(),
             Value<String?> categoryUuid = const Value.absent(),
             required String createdAt,
@@ -1426,7 +1438,7 @@ class $$EntriesTableTableManager extends RootTableManager<
           }) =>
               EntriesCompanion.insert(
             uuid: uuid,
-            amount: amount,
+            amountCents: amountCents,
             description: description,
             categoryUuid: categoryUuid,
             createdAt: createdAt,
@@ -1681,7 +1693,7 @@ typedef $$CategoriesTableProcessedTableManager = ProcessedTableManager<
     PrefetchHooks Function()>;
 typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
   required String categoryUuid,
-  required double limit,
+  required int limitCents,
   required String createdAt,
   required String updatedAt,
   required int position,
@@ -1689,7 +1701,7 @@ typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
 });
 typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
   Value<String> categoryUuid,
-  Value<double> limit,
+  Value<int> limitCents,
   Value<String> createdAt,
   Value<String> updatedAt,
   Value<int> position,
@@ -1708,8 +1720,8 @@ class $$BudgetsTableFilterComposer
   ColumnFilters<String> get categoryUuid => $composableBuilder(
       column: $table.categoryUuid, builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<double> get limit => $composableBuilder(
-      column: $table.limit, builder: (column) => ColumnFilters(column));
+  ColumnFilters<int> get limitCents => $composableBuilder(
+      column: $table.limitCents, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -1734,8 +1746,8 @@ class $$BudgetsTableOrderingComposer
       column: $table.categoryUuid,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<double> get limit => $composableBuilder(
-      column: $table.limit, builder: (column) => ColumnOrderings(column));
+  ColumnOrderings<int> get limitCents => $composableBuilder(
+      column: $table.limitCents, builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
@@ -1759,8 +1771,8 @@ class $$BudgetsTableAnnotationComposer
   GeneratedColumn<String> get categoryUuid => $composableBuilder(
       column: $table.categoryUuid, builder: (column) => column);
 
-  GeneratedColumn<double> get limit =>
-      $composableBuilder(column: $table.limit, builder: (column) => column);
+  GeneratedColumn<int> get limitCents => $composableBuilder(
+      column: $table.limitCents, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -1796,7 +1808,7 @@ class $$BudgetsTableTableManager extends RootTableManager<
               $$BudgetsTableAnnotationComposer($db: db, $table: table),
           updateCompanionCallback: ({
             Value<String> categoryUuid = const Value.absent(),
-            Value<double> limit = const Value.absent(),
+            Value<int> limitCents = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
             Value<int> position = const Value.absent(),
@@ -1804,7 +1816,7 @@ class $$BudgetsTableTableManager extends RootTableManager<
           }) =>
               BudgetsCompanion(
             categoryUuid: categoryUuid,
-            limit: limit,
+            limitCents: limitCents,
             createdAt: createdAt,
             updatedAt: updatedAt,
             position: position,
@@ -1812,7 +1824,7 @@ class $$BudgetsTableTableManager extends RootTableManager<
           ),
           createCompanionCallback: ({
             required String categoryUuid,
-            required double limit,
+            required int limitCents,
             required String createdAt,
             required String updatedAt,
             required int position,
@@ -1820,7 +1832,7 @@ class $$BudgetsTableTableManager extends RootTableManager<
           }) =>
               BudgetsCompanion.insert(
             categoryUuid: categoryUuid,
-            limit: limit,
+            limitCents: limitCents,
             createdAt: createdAt,
             updatedAt: updatedAt,
             position: position,

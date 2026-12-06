@@ -4,7 +4,7 @@ class CounterState extends Equatable {
   const CounterState({
     required this.entries,
     required this.loading,
-    this.balance = 0,
+    this.balanceCents = 0,
   });
 
   /// Every entry, in entry order, unfiltered. `TransactionFilterCubit` holds
@@ -12,11 +12,11 @@ class CounterState extends Equatable {
   final List<IncomeExpense> entries;
   final bool loading;
 
-  /// All-time balance (income minus expenses) across every entry — the
-  /// headline figure on the main page. Carried in the state so it updates
+  /// All-time balance in cents (income minus expenses) across every entry —
+  /// the headline figure on the main page. Carried in the state so it updates
   /// with every change, including deleting the last entry.
-  final double balance;
+  final int balanceCents;
 
   @override
-  List<Object?> get props => [entries, loading, balance];
+  List<Object?> get props => [entries, loading, balanceCents];
 }

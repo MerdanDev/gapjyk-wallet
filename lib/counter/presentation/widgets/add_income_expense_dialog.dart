@@ -171,8 +171,8 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
       final result = await _scanner.scan(source);
       if (!mounted || result == null) return;
       setState(() {
-        if (result.amount != null) {
-          final (whole, fraction) = splitAmount(result.amount!);
+        if (result.amountCents != null) {
+          final (whole, fraction) = splitAmount(result.amountCents!);
           mainController.text = whole;
           secondaryController.text = fraction;
         }
@@ -209,7 +209,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
       context.read<CounterBloc>().add(
             UpdateIncomeExpenseEvent(
               uuid: widget.value!.uuid,
-              amount: widget.isMinus ? amount * -1 : amount,
+              amountCents: widget.isMinus ? -amount : amount,
               // Passed as-is: an emptied field clears the description.
               description: description,
               category: category,
@@ -219,7 +219,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
     } else {
       context.read<CounterBloc>().add(
             IncomeExpenseEvent(
-              amount: widget.isMinus ? amount * -1 : amount,
+              amountCents: widget.isMinus ? -amount : amount,
               description: description.isNotEmpty ? description : null,
               category: category,
               updatedAt: _when,
@@ -232,7 +232,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   @override
   void initState() {
     if (widget.value != null) {
-      final (whole, fraction) = splitAmount(widget.value!.amount);
+      final (whole, fraction) = splitAmount(widget.value!.amountCents);
       mainController.text = whole;
       secondaryController.text = fraction;
       // The live category object: the dropdown matches its selection by

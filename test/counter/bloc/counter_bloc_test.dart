@@ -28,11 +28,11 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final countBefore = bloc.state.entries.length;
-      bloc.add(IncomeExpenseEvent(amount: 0.1));
+      bloc.add(IncomeExpenseEvent(amountCents: 10));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(bloc.state.entries.length, equals(countBefore + 1));
-      expect(bloc.state.entries.last.amount, equals(0.1));
+      expect(bloc.state.entries.last.amountCents, equals(10));
       expect(bloc.state.loading, isFalse);
     });
 
@@ -41,7 +41,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final picked = DateTime(2020, 3, 4, 9, 30);
-      bloc.add(IncomeExpenseEvent(amount: 1, updatedAt: picked));
+      bloc.add(IncomeExpenseEvent(amountCents: 100, updatedAt: picked));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final entry = bloc.state.entries.last;
@@ -55,7 +55,7 @@ void main() {
       final bloc = app.bloc;
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      bloc.add(IncomeExpenseEvent(amount: 2));
+      bloc.add(IncomeExpenseEvent(amountCents: 200));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final created = bloc.state.entries.last;
 
@@ -63,7 +63,7 @@ void main() {
       bloc.add(
         UpdateIncomeExpenseEvent(
           uuid: created.uuid,
-          amount: 2,
+          amountCents: 200,
           updatedAt: picked,
         ),
       );
@@ -79,7 +79,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final picked = DateTime(2021, 6, 7, 8, 9);
-      bloc.add(IncomeExpenseEvent(amount: -4, updatedAt: picked));
+      bloc.add(IncomeExpenseEvent(amountCents: -400, updatedAt: picked));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final entry = bloc.state.entries.last;
 
@@ -104,14 +104,14 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final lastMonth = DateTime.now().subtract(const Duration(days: 40));
-      bloc.add(IncomeExpenseEvent(amount: -10, updatedAt: lastMonth));
+      bloc.add(IncomeExpenseEvent(amountCents: -1000, updatedAt: lastMonth));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final categoryUuid = bloc.state.entries.last.categoryUuid!;
       expect(spentThisMonth(bloc.state.entries, categoryUuid), equals(0));
 
-      bloc.add(IncomeExpenseEvent(amount: -3));
+      bloc.add(IncomeExpenseEvent(amountCents: -300));
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(spentThisMonth(bloc.state.entries, categoryUuid), equals(3));
+      expect(spentThisMonth(bloc.state.entries, categoryUuid), equals(300));
     });
   });
 
@@ -123,7 +123,7 @@ void main() {
     final picked = DateTime(2022, 5, 6, 7, 8);
 
     Future<IncomeExpense> addEntry(CounterBloc bloc) async {
-      bloc.add(IncomeExpenseEvent(amount: -10, updatedAt: picked));
+      bloc.add(IncomeExpenseEvent(amountCents: -1000, updatedAt: picked));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       return bloc.state.entries.last;
     }
@@ -138,13 +138,13 @@ void main() {
       bloc.add(
         UpdateIncomeExpenseEvent(
           uuid: entry.uuid,
-          amount: -99,
+          amountCents: -9900,
           updatedAt: picked,
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      expect(inState(bloc, entry.uuid).amount, equals(-99));
+      expect(inState(bloc, entry.uuid).amountCents, equals(-9900));
     });
 
     test('changing the description', () async {
@@ -183,7 +183,7 @@ void main() {
 
   group('UpdateIncomeExpenseEvent description', () {
     Future<IncomeExpense> addWithDescription(CounterBloc bloc) async {
-      bloc.add(IncomeExpenseEvent(amount: -1, description: 'coffee'));
+      bloc.add(IncomeExpenseEvent(amountCents: -100, description: 'coffee'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       return bloc.state.entries.last;
     }
@@ -202,7 +202,7 @@ void main() {
       final bloc = app.bloc;
       final entry = await addWithDescription(bloc);
 
-      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, amount: -2));
+      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, amountCents: -200));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(bloc.state.entries.last.description, equals('coffee'));
@@ -210,7 +210,7 @@ void main() {
   });
 
   group('budget alerts', () {
-    final alerts = <(String, double, double)>[];
+    final alerts = <(String, int, int)>[];
     const categoryUuid = kDefaultExpenseCategoryUuid;
 
     setUp(() async {
@@ -223,26 +223,26 @@ void main() {
       }) async {
         alerts.add((category.uuid, spentBefore, spentAfter));
       });
-      app.budgets.setBudget(categoryUuid: categoryUuid, limit: 100);
+      app.budgets.setBudget(categoryUuid: categoryUuid, limitCents: 10000);
     });
 
     test('adding an expense reports the change in spend', () async {
       app.bloc
-        ..add(IncomeExpenseEvent(amount: -30))
-        ..add(IncomeExpenseEvent(amount: -20));
+        ..add(IncomeExpenseEvent(amountCents: -3000))
+        ..add(IncomeExpenseEvent(amountCents: -2000));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(
         alerts,
-        equals([(categoryUuid, 0.0, 30.0), (categoryUuid, 30.0, 50.0)]),
+        equals([(categoryUuid, 0, 3000), (categoryUuid, 3000, 5000)]),
       );
     });
 
     test('a backdated expense or an income does not alert', () async {
       final lastMonth = DateTime.now().subtract(const Duration(days: 40));
       app.bloc
-        ..add(IncomeExpenseEvent(amount: -90, updatedAt: lastMonth))
-        ..add(IncomeExpenseEvent(amount: 90));
+        ..add(IncomeExpenseEvent(amountCents: -9000, updatedAt: lastMonth))
+        ..add(IncomeExpenseEvent(amountCents: 9000));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(alerts, isEmpty);
@@ -255,7 +255,7 @@ void main() {
           list: [
             IncomeExpense(
               uuid: 'restored',
-              amount: -95,
+              amountCents: -9500,
               categoryUuid: categoryUuid,
               createdAt: now,
               updatedAt: now,
@@ -273,7 +273,7 @@ void main() {
     // a category over its limit by editing or recategorizing never alerted.
 
     test('raising an amount reports the change in spend', () async {
-      final bloc = app.bloc..add(IncomeExpenseEvent(amount: -50));
+      final bloc = app.bloc..add(IncomeExpenseEvent(amountCents: -5000));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final entry = bloc.state.entries.last;
       expect(entry.categoryUuid, equals(categoryUuid));
@@ -282,13 +282,13 @@ void main() {
       bloc.add(
         UpdateIncomeExpenseEvent(
           uuid: entry.uuid,
-          amount: -90,
+          amountCents: -9000,
           updatedAt: entry.updatedAt,
         ),
       );
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      expect(alerts, equals([(categoryUuid, 50.0, 90.0)]));
+      expect(alerts, equals([(categoryUuid, 5000, 9000)]));
     });
 
     test('moving an expense into the category reports it', () async {
@@ -300,7 +300,7 @@ void main() {
         updatedAt: DateTime(2024),
       );
       final bloc = app.bloc
-        ..add(IncomeExpenseEvent(amount: -90, category: elsewhere));
+        ..add(IncomeExpenseEvent(amountCents: -9000, category: elsewhere));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final entry = bloc.state.entries.last;
       alerts.clear();
@@ -316,16 +316,16 @@ void main() {
       );
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
-      expect(alerts, equals([(categoryUuid, 0.0, 90.0)]));
+      expect(alerts, equals([(categoryUuid, 0, 9000)]));
     });
 
     test('lowering an amount does not alert', () async {
-      final bloc = app.bloc..add(IncomeExpenseEvent(amount: -90));
+      final bloc = app.bloc..add(IncomeExpenseEvent(amountCents: -9000));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final entry = bloc.state.entries.last;
       alerts.clear();
 
-      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, amount: -10));
+      bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, amountCents: -1000));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(alerts, isEmpty);
@@ -342,7 +342,7 @@ void main() {
         list: [
           IncomeExpense(
             uuid: 'orphan',
-            amount: -4,
+            amountCents: -400,
             createdAt: DateTime(2024),
             updatedAt: DateTime(2024),
           ),
@@ -363,7 +363,7 @@ void main() {
     // E.g. an edit dialog left open while the entry was deleted elsewhere.
     // firstWhere used to throw inside the handler.
     bloc
-      ..add(UpdateIncomeExpenseEvent(uuid: 'gone', amount: -1))
+      ..add(UpdateIncomeExpenseEvent(uuid: 'gone', amountCents: -100))
       ..add(
         SelectUpdateCategory(
           uuids: const ['gone'],

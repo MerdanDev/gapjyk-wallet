@@ -38,7 +38,7 @@ void main() {
     test('IncomeExpense description with a comma survives', () {
       final entry = IncomeExpense(
         uuid: 'u1',
-        amount: -12.5,
+        amountCents: -1250,
         description: 'lunch, coffee & cake',
         createdAt: DateTime.parse('2024-05-16 14:06:52.958501'),
         updatedAt: DateTime.parse('2024-05-16 14:06:52.958501'),
@@ -48,7 +48,7 @@ void main() {
       final restored = IncomeExpense.fromList(line.split(','));
       expect(restored.description, 'lunch, coffee & cake');
       expect(restored.uuid, entry.uuid);
-      expect(restored.amount, entry.amount);
+      expect(restored.amountCents, entry.amountCents);
     });
 
     test('CounterCategory name with a comma survives', () {

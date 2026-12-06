@@ -157,7 +157,7 @@ class CounterText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final count = context.select((CounterBloc bloc) => bloc.state.balance);
+    final count = context.select((CounterBloc bloc) => bloc.state.balanceCents);
     final symbol = context.watch<CurrencyCubit>().state;
     return FittedBox(
       child: Text(

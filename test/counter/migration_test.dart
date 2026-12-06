@@ -117,6 +117,6 @@ void main() {
       'createdAt': '2024-01-01T00:00:00.000',
       'updatedAt': '2024-01-01T00:00:00.000',
     });
-    expect(e.amount, 5.0);
+    expect(e.amountCents, 500);
   });
 }

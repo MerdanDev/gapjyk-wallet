@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:wallet/core/money.dart';
 
 /// A monthly spending limit for a single expense category.
 ///
@@ -8,7 +9,7 @@ import 'package:equatable/equatable.dart';
 class CategoryBudget extends Equatable {
   const CategoryBudget({
     required this.categoryUuid,
-    required this.limit,
+    required this.limitCents,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -16,29 +17,31 @@ class CategoryBudget extends Equatable {
   factory CategoryBudget.fromMap(Map<String, dynamic> map) {
     return CategoryBudget(
       categoryUuid: map['categoryUuid'] as String,
-      limit: (map['limit'] as num).toDouble(),
+      limitCents: toCents(map['limit'] as num),
       createdAt: DateTime.parse(map['createdAt'] as String),
       updatedAt: DateTime.parse(map['updatedAt'] as String),
     );
   }
 
   final String categoryUuid;
-  final double limit;
+
+  /// The monthly limit in whole cents.
+  final int limitCents;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   @override
-  List<Object?> get props => [categoryUuid, limit, updatedAt];
+  List<Object?> get props => [categoryUuid, limitCents, updatedAt];
 
   CategoryBudget copyWith({
     String? categoryUuid,
-    double? limit,
+    int? limitCents,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
     return CategoryBudget(
       categoryUuid: categoryUuid ?? this.categoryUuid,
-      limit: limit ?? this.limit,
+      limitCents: limitCents ?? this.limitCents,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -47,7 +50,7 @@ class CategoryBudget extends Equatable {
   Map<String, dynamic> toMap() {
     return {
       'categoryUuid': categoryUuid,
-      'limit': limit,
+      'limit': centsToUnits(limitCents),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };

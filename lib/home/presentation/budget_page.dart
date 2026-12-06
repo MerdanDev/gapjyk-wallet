@@ -90,7 +90,7 @@ class _BudgetTile extends StatelessWidget {
       );
     }
 
-    final limit = budget.limit;
+    final limit = budget.limitCents;
     final ratio = limit <= 0 ? 0.0 : spent / limit;
     final over = spent > limit;
     final Color barColor;

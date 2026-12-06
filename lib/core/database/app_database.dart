@@ -13,7 +13,9 @@ part 'app_database.g.dart';
 @DataClassName('EntryRow')
 class Entries extends Table {
   TextColumn get uuid => text()();
-  RealColumn get amount => real()();
+
+  /// Whole cents (schema v2; v1 stored decimal units in a REAL `amount`).
+  IntColumn get amountCents => integer()();
   TextColumn get description => text().nullable()();
   TextColumn get categoryUuid => text().nullable()();
   TextColumn get createdAt => text()();
@@ -48,7 +50,9 @@ class Categories extends Table {
 @DataClassName('BudgetRow')
 class Budgets extends Table {
   TextColumn get categoryUuid => text()();
-  RealColumn get limit => real().named('limit_amount')();
+
+  /// Whole cents (schema v2; v1 stored decimal units in `limit_amount`).
+  IntColumn get limitCents => integer()();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
   IntColumn get position => integer()();
@@ -63,7 +67,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'wallet'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -77,6 +81,34 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(
             'CREATE INDEX entries_category_uuid ON entries (category_uuid)',
           );
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            // Money moved from REAL decimal units to INTEGER cents. The tables
+            // are rebuilt (indexes included) with each amount converted.
+            await m.alterTable(
+              TableMigration(
+                entries,
+                columnTransformer: {
+                  entries.amountCents: const CustomExpression<int>(
+                    'CAST(ROUND(amount * 100) AS INTEGER)',
+                  ),
+                },
+                newColumns: [entries.amountCents],
+              ),
+            );
+            await m.alterTable(
+              TableMigration(
+                budgets,
+                columnTransformer: {
+                  budgets.limitCents: const CustomExpression<int>(
+                    'CAST(ROUND(limit_amount * 100) AS INTEGER)',
+                  ),
+                },
+                newColumns: [budgets.limitCents],
+              ),
+            );
+          }
         },
       );
 }

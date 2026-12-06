@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:wallet/core/money.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/csv_codec.dart';
 
@@ -6,7 +7,7 @@ class IncomeExpense extends Equatable {
   //<editor-fold desc="Data Methods">
   const IncomeExpense({
     required this.uuid,
-    required this.amount,
+    required this.amountCents,
     required this.createdAt,
     required this.updatedAt,
     this.description,
@@ -21,9 +22,9 @@ class IncomeExpense extends Equatable {
     final category = embeddedCategoryOf(map);
     return IncomeExpense(
       uuid: map['uuid'] as String,
-      // num, not double: a whole amount written by hand (or by any encoder
-      // that drops ".0") decodes as an int and would fail an `as double`.
-      amount: (map['amount'] as num).toDouble(),
+      // Stored as decimal units. num, not double: a whole amount written by
+      // hand (or by any encoder that drops ".0") decodes as an int.
+      amountCents: toCents(map['amount'] as num),
       // `title` was removed; fold any legacy value into the description so no
       // user-entered text is lost when older data is read.
       description: _foldTitle(
@@ -46,7 +47,7 @@ class IncomeExpense extends Equatable {
     final category = embeddedCategoryOfRow(data);
     return IncomeExpense(
       uuid: data[0],
-      amount: double.parse(data[1]),
+      amountCents: toCents(double.parse(data[1])),
       // index 2 is the legacy `title` column, kept for positional
       // compatibility; fold it into the description on import.
       description: _foldTitle(
@@ -96,7 +97,9 @@ class IncomeExpense extends Equatable {
   //</editor-fold>
 
   final String uuid;
-  final double amount;
+
+  /// Whole cents: negative for an expense, positive for an income.
+  final int amountCents;
   final String? description;
 
   /// The entry's category, by uuid. The category itself lives only in the
@@ -126,15 +129,22 @@ class IncomeExpense extends Equatable {
   /// narrower set (it used to be uuid + updatedAt) silently swallowed edits to
   /// amount, description or category whenever the time was unchanged.
   @override
-  List<Object?> get props =>
-      [uuid, amount, description, categoryUuid, createdAt, updatedAt, editedAt];
+  List<Object?> get props => [
+        uuid,
+        amountCents,
+        description,
+        categoryUuid,
+        createdAt,
+        updatedAt,
+        editedAt,
+      ];
 
   //<editor-fold desc="Data Methods">
   @override
   String toString() {
     return 'IncomeExpense( '
         "uuid: '$uuid', "
-        'amount: $amount, '
+        'amountCents: $amountCents, '
         "description: '$description', "
         "categoryUuid: '$categoryUuid', "
         "createdAt: DateTime.parse('$createdAt'), "
@@ -145,7 +155,7 @@ class IncomeExpense extends Equatable {
 
   IncomeExpense copyWith({
     String? uuid,
-    double? amount,
+    int? amountCents,
     String? description,
     String? categoryUuid,
     DateTime? createdAt,
@@ -154,7 +164,7 @@ class IncomeExpense extends Equatable {
   }) {
     return IncomeExpense(
       uuid: uuid ?? this.uuid,
-      amount: amount ?? this.amount,
+      amountCents: amountCents ?? this.amountCents,
       description: description ?? this.description,
       categoryUuid: categoryUuid ?? this.categoryUuid,
       createdAt: createdAt ?? this.createdAt,
@@ -168,7 +178,7 @@ class IncomeExpense extends Equatable {
   List<String> toListString() {
     return [
       uuid,
-      amount.toString(),
+      centsToUnits(amountCents).toString(),
       // legacy `title` column kept empty for positional CSV compatibility
       '',
       if (description != null) csvEncodeField(description!) else '',
@@ -180,7 +190,8 @@ class IncomeExpense extends Equatable {
   Map<String, dynamic> toMap() {
     return {
       'uuid': uuid,
-      'amount': amount,
+      // Decimal units, as every version has written it.
+      'amount': centsToUnits(amountCents),
       'description': description,
       'categoryUuid': categoryUuid,
       'createdAt': createdAt.toIso8601String(),

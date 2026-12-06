@@ -30,7 +30,7 @@ void main() {
       final unused = _category(uuid: 'c2', name: 'Savings');
       final entry = IncomeExpense(
         uuid: 'e1',
-        amount: -12.5,
+        amountCents: -1250,
         description: 'lunch, coffee\nand cake',
         categoryUuid: food.uuid,
         createdAt: DateTime.parse('2024-05-16 14:06:52.958501'),
@@ -38,7 +38,7 @@ void main() {
       );
       final budget = CategoryBudget(
         categoryUuid: 'c1',
-        limit: 300,
+        limitCents: 30000,
         createdAt: DateTime.parse('2024-05-01 00:00:00.000'),
         updatedAt: DateTime.parse('2024-05-01 00:00:00.000'),
       );
@@ -63,16 +63,48 @@ void main() {
       expect(restored.categories.first.colorCode, 4289572686);
 
       expect(restored.budgets.single.categoryUuid, 'c1');
-      expect(restored.budgets.single.limit, 300);
+      expect(restored.budgets.single.limitCents, 30000);
 
       final e = restored.entries.single;
       expect(e.uuid, 'e1');
-      expect(e.amount, -12.5);
+      expect(e.amountCents, -1250);
       // Commas and newlines live natively in a spreadsheet cell.
       expect(e.description, 'lunch, coffee\nand cake');
       // The transaction refers to its category by the categoryUuid column.
       expect(e.categoryUuid, 'c1');
       expect(e.createdAt, DateTime.parse('2024-05-16 14:06:52.958501'));
+    });
+
+    test('amounts and limits are written as decimals, not cents', () {
+      // Older app versions and spreadsheet formulas read decimal units.
+      final bytes = encodeBackup(
+        currency: 'TMT',
+        categories: [_category()],
+        budgets: [
+          CategoryBudget(
+            categoryUuid: 'c1',
+            limitCents: 12050,
+            createdAt: DateTime(2024),
+            updatedAt: DateTime(2024),
+          ),
+        ],
+        entries: [
+          IncomeExpense(
+            uuid: 'e1',
+            amountCents: -1250,
+            createdAt: DateTime(2024),
+            updatedAt: DateTime(2024),
+          ),
+        ],
+      );
+      final excel = Excel.decodeBytes(bytes);
+      double? cell(String sheet) {
+        final value = excel[sheet].rows[1][1]?.value;
+        return value is DoubleCellValue ? value.value : null;
+      }
+
+      expect(cell('Transactions'), -12.5);
+      expect(cell('Budgets'), 120.5);
     });
 
     test('empty backup produces a readable workbook with no data', () {

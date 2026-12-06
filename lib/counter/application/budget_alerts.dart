@@ -13,11 +13,11 @@ import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/l10n.dart';
 
 /// Alerts that a change moved [category]'s spend this month from
-/// [spentBefore] to [spentAfter].
+/// [spentBefore] to [spentAfter], both in cents.
 typedef BudgetNotifier = Future<void> Function({
   required CounterCategory category,
-  required double spentBefore,
-  required double spentAfter,
+  required int spentBefore,
+  required int spentAfter,
 });
 
 /// Raises the budget alerts for the user's own edits.
@@ -68,15 +68,17 @@ class BudgetAlerts {
   }
 
   /// [spentThisMonth] for every category at once.
-  static Map<String, double> _spentByCategory(List<IncomeExpense> entries) {
+  static Map<String, int> _spentByCategory(List<IncomeExpense> entries) {
     final now = DateTime.now();
-    final spent = <String, double>{};
+    final spent = <String, int>{};
     for (final e in entries) {
       final uuid = e.categoryUuid;
-      if (uuid == null || e.amount >= 0 || !isSameMonth(now, e.occurredAt)) {
+      if (uuid == null ||
+          e.amountCents >= 0 ||
+          !isSameMonth(now, e.occurredAt)) {
         continue;
       }
-      spent[uuid] = (spent[uuid] ?? 0) + e.amount.abs();
+      spent[uuid] = (spent[uuid] ?? 0) + e.amountCents.abs();
     }
     return spent;
   }
@@ -85,8 +87,8 @@ class BudgetAlerts {
   /// and currency.
   Future<void> _notify({
     required CounterCategory category,
-    required double spentBefore,
-    required double spentAfter,
+    required int spentBefore,
+    required int spentAfter,
   }) =>
       maybeNotifyBudgetThreshold(
         category: category,
@@ -112,17 +114,17 @@ const double _budgetWarnRatio = 0.8;
 Future<void> maybeNotifyBudgetThreshold({
   required CounterCategory category,
   required CategoryBudget? budget,
-  required double spentBefore,
-  required double spentAfter,
+  required int spentBefore,
+  required int spentAfter,
   required AppLocalizations l10n,
   required String symbol,
 }) async {
   if (budget == null) return;
-  final limit = budget.limit;
+  final limit = budget.limitCents;
   if (limit <= 0) return;
 
   final warnAt = limit * _budgetWarnRatio;
-  bool crossed(double threshold) =>
+  bool crossed(num threshold) =>
       spentBefore < threshold && spentAfter >= threshold;
 
   final name = category.displayName(l10n);

@@ -215,7 +215,7 @@ class SqliteStore {
 
   static EntryRow _entryRow(IncomeExpense e, int position) => EntryRow(
         uuid: e.uuid,
-        amount: e.amount,
+        amountCents: e.amountCents,
         description: e.description,
         categoryUuid: e.categoryUuid,
         createdAt: e.createdAt.toIso8601String(),
@@ -226,7 +226,7 @@ class SqliteStore {
 
   static IncomeExpense _entry(EntryRow r) => IncomeExpense(
         uuid: r.uuid,
-        amount: r.amount,
+        amountCents: r.amountCents,
         description: r.description,
         categoryUuid: r.categoryUuid,
         createdAt: DateTime.parse(r.createdAt),
@@ -260,7 +260,7 @@ class SqliteStore {
 
   static BudgetRow _budgetRow(CategoryBudget b, int position) => BudgetRow(
         categoryUuid: b.categoryUuid,
-        limit: b.limit,
+        limitCents: b.limitCents,
         createdAt: b.createdAt.toIso8601String(),
         updatedAt: b.updatedAt.toIso8601String(),
         position: position,
@@ -268,7 +268,7 @@ class SqliteStore {
 
   static CategoryBudget _budget(BudgetRow r) => CategoryBudget(
         categoryUuid: r.categoryUuid,
-        limit: r.limit,
+        limitCents: r.limitCents,
         createdAt: DateTime.parse(r.createdAt),
         updatedAt: DateTime.parse(r.updatedAt),
       );

@@ -22,10 +22,12 @@ void main() {
         (tester) async {
       await tester.runAsync(() async {
         app.bloc
-          ..add(IncomeExpenseEvent(amount: -7, description: 'Lunch today'))
+          ..add(
+            IncomeExpenseEvent(amountCents: -700, description: 'Lunch today'),
+          )
           ..add(
             IncomeExpenseEvent(
-              amount: 100,
+              amountCents: 10000,
               description: 'Bonus',
               updatedAt: DateTime(2020, 5, 5),
             ),
@@ -62,8 +64,8 @@ void main() {
     testWidgets('renders the all-time balance', (tester) async {
       await tester.runAsync(() async {
         app.bloc
-          ..add(IncomeExpenseEvent(amount: 50))
-          ..add(IncomeExpenseEvent(amount: -8));
+          ..add(IncomeExpenseEvent(amountCents: 5000))
+          ..add(IncomeExpenseEvent(amountCents: -800));
         await Future<void>.delayed(const Duration(milliseconds: 50));
       });
       await tester.pumpApp(const CounterText(), app: app);
@@ -73,7 +75,7 @@ void main() {
 
     testWidgets('drops to zero when the last entry is deleted', (tester) async {
       final uuid = await tester.runAsync(() async {
-        final bloc = app.bloc..add(IncomeExpenseEvent(amount: 42));
+        final bloc = app.bloc..add(IncomeExpenseEvent(amountCents: 4200));
         await Future<void>.delayed(const Duration(milliseconds: 50));
         return bloc.state.entries.single.uuid;
       });

@@ -14,13 +14,13 @@ class IncomeExpenseSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<TransactionFilterCubit, TransactionFilterState>(
       builder: (context, state) {
-        var income = 0.0;
-        var expense = 0.0;
+        var income = 0;
+        var expense = 0;
         for (final e in state.entries) {
-          if (e.amount > 0) {
-            income += e.amount;
+          if (e.amountCents > 0) {
+            income += e.amountCents;
           } else {
-            expense += e.amount;
+            expense += e.amountCents;
           }
         }
         return Row(
@@ -28,7 +28,7 @@ class IncomeExpenseSummary extends StatelessWidget {
             Expanded(
               child: _SummaryTile(
                 label: context.l10n.income,
-                amount: income,
+                amountCents: income,
                 icon: Icons.arrow_upward_rounded,
                 color: Colors.greenAccent,
               ),
@@ -38,7 +38,7 @@ class IncomeExpenseSummary extends StatelessWidget {
               child: _SummaryTile(
                 label: context.l10n.expense,
                 // expense is stored as a negative sum; show its magnitude.
-                amount: expense.abs(),
+                amountCents: expense.abs(),
                 icon: Icons.arrow_downward_rounded,
                 color: Colors.redAccent,
               ),
@@ -53,13 +53,13 @@ class IncomeExpenseSummary extends StatelessWidget {
 class _SummaryTile extends StatelessWidget {
   const _SummaryTile({
     required this.label,
-    required this.amount,
+    required this.amountCents,
     required this.icon,
     required this.color,
   });
 
   final String label;
-  final double amount;
+  final int amountCents;
   final IconData icon;
   final Color color;
 
@@ -90,7 +90,10 @@ class _SummaryTile extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    formatAmount(amount, context.watch<CurrencyCubit>().state),
+                    formatAmount(
+                      amountCents,
+                      context.watch<CurrencyCubit>().state,
+                    ),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

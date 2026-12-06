@@ -6,16 +6,18 @@ import 'package:flutter_tesseract_ocr/flutter_tesseract_ocr.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:wallet/core/money.dart';
 
 /// Outcome of scanning a payment check.
 ///
-/// [amount] is the detected grand total (`null` when none could be parsed —
-/// the user then types it manually). [fullText] is the entire recognized text
-/// of the check, used to pre-fill the record description so no data is lost.
+/// [amountCents] is the detected grand total in cents (`null` when none could
+/// be parsed — the user then types it manually). [fullText] is the entire
+/// recognized text of the check, used to pre-fill the record description so
+/// no data is lost.
 class ReceiptScanResult {
-  const ReceiptScanResult({required this.fullText, this.amount});
+  const ReceiptScanResult({required this.fullText, this.amountCents});
 
-  final double? amount;
+  final int? amountCents;
   final String fullText;
 }
 
@@ -67,9 +69,10 @@ class ReceiptScannerService {
       language: _language,
       args: _args,
     );
+    final total = parseTotalFromLines(text.split('\n'));
     return ReceiptScanResult(
       fullText: text.trim(),
-      amount: parseTotalFromLines(text.split('\n')),
+      amountCents: total == null ? null : toCents(total),
     );
   }
 

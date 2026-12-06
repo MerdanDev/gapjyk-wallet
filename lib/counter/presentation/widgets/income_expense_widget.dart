@@ -43,7 +43,7 @@ class IncomeExpenseWidget extends StatelessWidget {
             );
       },
       child: ListTile(
-        leading: element.amount > 0
+        leading: element.amountCents > 0
             ? const Icon(
                 Icons.arrow_upward_rounded,
                 color: Colors.greenAccent,
@@ -66,7 +66,7 @@ class IncomeExpenseWidget extends StatelessWidget {
               ],
               Expanded(
                 child: Text(
-                  '${formatAmount(element.amount, symbol)}'
+                  '${formatAmount(element.amountCents, symbol)}'
                   ' : ${category?.displayName(context.l10n) ?? ''}',
                 ),
               ),
@@ -95,7 +95,7 @@ class IncomeExpenseWidget extends StatelessWidget {
               context: context,
               builder: (context) {
                 return IncomeExpenseDialog(
-                  isMinus: element.amount < 0,
+                  isMinus: element.amountCents < 0,
                   value: element,
                 );
               },

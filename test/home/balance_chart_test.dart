@@ -15,9 +15,9 @@ void main() {
   // Only meaningful while "later" still falls in this month.
   final skip = later.month != today.month;
 
-  IncomeExpense entry(DateTime at, double amount) => IncomeExpense(
+  IncomeExpense entry(DateTime at, int amountCents) => IncomeExpense(
         uuid: '$at',
-        amount: amount,
+        amountCents: amountCents,
         createdAt: at,
         updatedAt: at,
       );
@@ -28,9 +28,9 @@ void main() {
       await tester.pumpApp(
         Scaffold(
           body: BalanceChartWidget(
-            data: [entry(today, -10), entry(later, -5)],
+            data: [entry(today, -1000), entry(later, -500)],
             date: today,
-            amount: 100,
+            amountCents: 10000,
           ),
         ),
       );

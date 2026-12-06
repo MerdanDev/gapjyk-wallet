@@ -28,7 +28,7 @@ void main() {
     budgets: [
       CategoryBudget(
         categoryUuid: 'backup-cat',
-        limit: 40,
+        limitCents: 4000,
         createdAt: when,
         updatedAt: when,
       ),
@@ -36,7 +36,7 @@ void main() {
     entries: [
       IncomeExpense(
         uuid: 'from-backup',
-        amount: -9,
+        amountCents: -900,
         categoryUuid: 'backup-cat',
         createdAt: when,
         updatedAt: when,
@@ -46,7 +46,7 @@ void main() {
 
   Future<void> seedLocal() async {
     app.categories.addCategory(name: 'Local only', type: CategoryType.expense);
-    app.bloc.add(IncomeExpenseEvent(amount: -3, description: 'local'));
+    app.bloc.add(IncomeExpenseEvent(amountCents: -300, description: 'local'));
     await Future<void>.delayed(const Duration(milliseconds: 50));
   }
 
@@ -71,7 +71,7 @@ void main() {
       app.categories.state.map((c) => c.uuid),
       containsAll([kDefaultExpenseCategoryUuid, kDefaultIncomeCategoryUuid]),
     );
-    expect(app.budgets.budgetFor('backup-cat')?.limit, equals(40));
+    expect(app.budgets.budgetFor('backup-cat')?.limitCents, equals(4000));
     expect(data.single.categoryUuid, equals('backup-cat'));
     expect(
       app.categories.byUuid('backup-cat'),
@@ -125,7 +125,9 @@ void main() {
   group('merge keeps the most recent edit', () {
     Future<IncomeExpense> addThenEdit() async {
       final bloc = app.bloc
-        ..add(IncomeExpenseEvent(amount: -10, updatedAt: DateTime.now()));
+        ..add(
+          IncomeExpenseEvent(amountCents: -1000, updatedAt: DateTime.now()),
+        );
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final original = bloc.state.entries.last;
       // Fix the amount and move it a week back: the transaction date is now
@@ -133,7 +135,7 @@ void main() {
       bloc.add(
         UpdateIncomeExpenseEvent(
           uuid: original.uuid,
-          amount: -20,
+          amountCents: -2000,
           updatedAt: DateTime.now().subtract(const Duration(days: 7)),
         ),
       );
@@ -158,30 +160,30 @@ void main() {
 
       // Regression: merge compared the transaction dates, so the stale copy
       // (dated today) beat the fresh edit (dated last week).
-      expect((await mergeAndRead(stale)).amount, equals(-20));
+      expect((await mergeAndRead(stale)).amountCents, equals(-2000));
     });
 
     test('over an older backup without edit times', () async {
       final original = await addThenEdit();
       final legacy = IncomeExpense(
         uuid: original.uuid,
-        amount: -10,
+        amountCents: -1000,
         categoryUuid: original.categoryUuid,
         createdAt: original.createdAt,
         updatedAt: DateTime.now(),
       );
 
-      expect((await mergeAndRead(legacy)).amount, equals(-20));
+      expect((await mergeAndRead(legacy)).amountCents, equals(-2000));
     });
 
     test('and takes the backup when its edit is newer', () async {
       final original = await addThenEdit();
       final newer = original.copyWith(
-        amount: -30,
+        amountCents: -3000,
         editedAt: DateTime.now().add(const Duration(minutes: 1)),
       );
 
-      expect((await mergeAndRead(newer)).amount, equals(-30));
+      expect((await mergeAndRead(newer)).amountCents, equals(-3000));
     });
   });
 

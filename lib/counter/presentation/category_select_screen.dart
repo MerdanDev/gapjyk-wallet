@@ -32,7 +32,7 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
           final data = state.entries
               .where(
                 (e) =>
-                    (isIncome ? e.amount > 0 : e.amount < 0) &&
+                    (isIncome ? e.amountCents > 0 : e.amountCents < 0) &&
                     e.categoryUuid != widget.category.uuid,
               )
               .toList()
@@ -62,7 +62,7 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
                 title: CategoryBuilder(
                   uuid: element.categoryUuid,
                   builder: (context, category) => Text(
-                    '${formatAmount(element.amount, symbol)}'
+                    '${formatAmount(element.amountCents, symbol)}'
                     ' : ${category?.displayName(context.l10n) ?? ''}',
                   ),
                 ),

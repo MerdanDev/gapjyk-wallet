@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wallet/core/money.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 
@@ -106,14 +107,14 @@ final entryCategories = [
 final incomeExpenseList = [
   IncomeExpense(
     uuid: 'a547e340-5e6a-1fd1-a7e5-bd5bc590d70d',
-    amount: -500,
+    amountCents: -50000,
     description: 'Sargyt',
     createdAt: DateTime.parse('2024-05-16 14:06:52.958501'),
     updatedAt: DateTime.parse('2024-05-16 14:06:52.958501'),
   ),
   IncomeExpense(
     uuid: '3c121f10-8d2e-1fb8-82ff-05c742b486c7',
-    amount: 500,
+    amountCents: 50000,
     description: 'Algy',
     categoryUuid: '713a2c10-01ff-1fc2-9bbf-bf5e3294f43a',
     createdAt: DateTime.parse('2024-05-08 12:04:27.255515'),
@@ -121,7 +122,7 @@ final incomeExpenseList = [
   ),
   IncomeExpense(
     uuid: '272028e0-8cac-1fb8-82ff-05c742b486c7',
-    amount: -25,
+    amountCents: -2500,
     description: 'Nahar',
     categoryUuid: 'a0ed5970-7050-1f88-a514-01494298e55b',
     createdAt: DateTime.parse('2024-05-08 12:03:31.387009'),
@@ -129,7 +130,7 @@ final incomeExpenseList = [
   ),
   IncomeExpense(
     uuid: '77045570-8c5c-1fb8-82ff-05c742b486c7',
-    amount: -50,
+    amountCents: -5000,
     description: 'Taksi',
     categoryUuid: '4247ddc0-6fd1-1f88-a514-01494298e55b',
     createdAt: DateTime.parse('2024-05-08 12:02:57.168704'),
@@ -137,7 +138,7 @@ final incomeExpenseList = [
   ),
   IncomeExpense(
     uuid: 'bab0a750-4981-1f91-974c-53c976491ab5',
-    amount: -20,
+    amountCents: -2000,
     description: 'Günortan nahar',
     categoryUuid: 'a0ed5970-7050-1f88-a514-01494298e55b',
     createdAt: DateTime.parse('2024-04-25 17:04:34.044549'),
@@ -145,7 +146,7 @@ final incomeExpenseList = [
   ),
   IncomeExpense(
     uuid: 'c0ab1170-5bd8-1f8e-badc-2d1de34b5641',
-    amount: 2500,
+    amountCents: 250000,
     description: 'Awans',
     categoryUuid: '39ff6eb0-02ed-1fc2-9bbf-bf5e3294f43a',
     createdAt: DateTime.parse('2024-04-24 18:10:48.040158'),
@@ -287,7 +288,7 @@ Future<List<IncomeExpense>> noteToIncomeExpense(String filePath) async {
     data.add(
       IncomeExpense(
         uuid: raw[0],
-        amount: amount,
+        amountCents: toCents(amount),
         description: raw[2],
         createdAt: createdAt,
         updatedAt: createdAt,

@@ -80,7 +80,7 @@ class WidgetService {
   Uri? _pendingUri;
 
   /// What the widget last received: totals, symbol and language.
-  (double, double, String, Locale)? _lastShown;
+  (int, int, String, Locale)? _lastShown;
 
   /// Registers the app group, wires up tap handling, pushes an initial
   /// snapshot, and re-syncs whenever the entries, the currency symbol or the
@@ -120,13 +120,13 @@ class WidgetService {
       final data = _bloc.state.entries;
       final symbol = _currency.state;
 
-      var income = 0.0;
-      var expense = 0.0;
+      var income = 0;
+      var expense = 0;
       for (final e in data) {
-        if (e.amount > 0) {
-          income += e.amount;
+        if (e.amountCents > 0) {
+          income += e.amountCents;
         } else {
-          expense += e.amount;
+          expense += e.amountCents;
         }
       }
       final balance = income + expense; // expense is stored negative.

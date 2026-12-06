@@ -25,7 +25,7 @@ void main() {
 
     final entry = IncomeExpense(
       uuid: 'widget-entry',
-      amount: -3,
+      amountCents: -300,
       categoryUuid: coffee.uuid,
       createdAt: DateTime(2024, 5, 6),
       updatedAt: DateTime(2024, 5, 6),

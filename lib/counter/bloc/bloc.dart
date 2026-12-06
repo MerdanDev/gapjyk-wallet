@@ -38,14 +38,14 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       final now = DateTime.now();
       final category = event.category ??
           defaultCategoryFor(
-            event.amount < 0 ? CategoryType.expense : CategoryType.income,
+            event.amountCents < 0 ? CategoryType.expense : CategoryType.income,
             _categories.state,
           );
       _alerts.check(_entries, () {
         _entries.add(
           IncomeExpense(
             uuid: event.uuid,
-            amount: event.amount,
+            amountCents: event.amountCents,
             categoryUuid: category.uuid,
             description: event.description,
             createdAt: now,
@@ -75,7 +75,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         _alerts.check(_entries, () {
           _entries[index] = IncomeExpense(
             uuid: element.uuid,
-            amount: event.amount ?? element.amount,
+            amountCents: event.amountCents ?? element.amountCents,
             categoryUuid: event.category?.uuid ?? element.categoryUuid,
             description: description,
             createdAt: element.createdAt,
@@ -230,7 +230,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   CounterState _loaded() => CounterState(
         entries: List<IncomeExpense>.unmodifiable(_entries),
         loading: false,
-        balance: _entries.fold(0, (sum, e) => sum + e.amount),
+        balanceCents: _entries.fold(0, (sum, e) => sum + e.amountCents),
       );
 
   /// Returns [items] with every entry that has no category, or one missing
@@ -244,7 +244,9 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
               ? e
               : e.copyWith(
                   categoryUuid: defaultCategoryFor(
-                    e.amount < 0 ? CategoryType.expense : CategoryType.income,
+                    e.amountCents < 0
+                        ? CategoryType.expense
+                        : CategoryType.income,
                     cubit.state,
                   ).uuid,
                 ),
