@@ -874,4 +874,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get restoreMerge => 'Объединить';
+
+  @override
+  String get firstDayOfWeek => 'Первый день недели';
+
+  @override
+  String weekStartDevice(String day) {
+    return 'Как на устройстве ($day)';
+  }
+
+  @override
+  String get scanTextSetting => 'Добавлять текст чека в описание';
+
+  @override
+  String get scanTextSettingSubtitle =>
+      'При сканировании весь текст чека попадёт в описание';
 }

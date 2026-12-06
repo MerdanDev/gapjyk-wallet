@@ -309,5 +309,9 @@
   "restoreModeTitle": "Ätiýaçlyk nusgany dikelt",
   "restoreModePrompt": "Ähli maglumatlary ätiýaçlyk nusga bilen çalyşmalymy ýa-da häzirki maglumatlar bilen birleşdirmelimi? Çalşanyňyzda nusgada ýok ýazgylar we kategoriýalar pozular.",
   "restoreReplace": "Çalyş",
-  "restoreMerge": "Birleşdir"
+  "restoreMerge": "Birleşdir",
+  "firstDayOfWeek": "Hepdäniň ilkinji güni",
+  "weekStartDevice": "Enjamdaky ýaly ({day})",
+  "scanTextSetting": "Skanirlenen teksti düşündirişe goş",
+  "scanTextSettingSubtitle": "Skanirlänizde çekiň ähli teksti düşündirişe goşular"
 }

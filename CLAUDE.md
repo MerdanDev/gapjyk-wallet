@@ -74,10 +74,16 @@ lib/
   chose session-granularity; data persists to prefs synchronously so the next open covers a
   crash. To two places: a private copy and a durable one that survives uninstall.
 - **Restore asks Replace or Merge every time** — merge-only resurrected deleted entries.
+- **First day of week follows the device region**, overridable in Settings (`WeekStartCubit`) —
+  drives the week filter and calendar columns.
+- **Scanned receipt text goes into the description only if enabled in Settings** (default off) —
+  the full OCR text is long and noisy.
 - **Home tabs switch only from the bottom bar** (no swipe) — swiping fought swipe-to-delete
   and the calendar's month paging.
 
 ## Deeper notes
+- [roadmap](docs/ROADMAP.md) — agreed architecture changes and feature ideas. Load when
+  planning new work.
 - [backup](.claude/docs/backup.md) — backup/restore, the dual (private + MediaStore/Files)
   auto-backup, and the hardened `bootstrap.dart` startup order. Load when touching startup,
   backup, or the onboarding/settings backup UI.

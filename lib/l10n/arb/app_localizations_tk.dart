@@ -867,4 +867,19 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get restoreMerge => 'Birleşdir';
+
+  @override
+  String get firstDayOfWeek => 'Hepdäniň ilkinji güni';
+
+  @override
+  String weekStartDevice(String day) {
+    return 'Enjamdaky ýaly ($day)';
+  }
+
+  @override
+  String get scanTextSetting => 'Skanirlenen teksti düşündirişe goş';
+
+  @override
+  String get scanTextSettingSubtitle =>
+      'Skanirlänizde çekiň ähli teksti düşündirişe goşular';
 }

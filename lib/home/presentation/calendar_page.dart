@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/utils.dart';
+import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
@@ -86,14 +87,27 @@ class _CalendarPageState extends State<CalendarPage> {
       if (m.isAfter(maxMonth)) maxMonth = m;
     }
 
-    return BlocListener<CounterBloc, CounterState>(
-      bloc: CounterBloc.instance,
-      // setState also recomputes the min/max month range above, so a record
-      // moved to an earlier month stays reachable.
-      listener: (context, state) => setState(_syncEvents),
+    final firstWeekday = WeekStartCubit.instance.firstWeekday;
+
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<CounterBloc, CounterState>(
+          bloc: CounterBloc.instance,
+          // setState also recomputes the min/max month range above, so a
+          // record moved to an earlier month stays reachable.
+          listener: (context, state) => setState(_syncEvents),
+        ),
+        // The first day of the week is a setting; reorder the columns live.
+        BlocListener<WeekStartCubit, WeekStart>(
+          bloc: WeekStartCubit.instance,
+          listener: (context, state) => setState(() {}),
+        ),
+      ],
       child: Scaffold(
         body: MonthView<IncomeExpense>(
           key: _monthViewKey,
+          // WeekDays counts Monday as 0; DateTime counts it as 1.
+          startDay: WeekDays.values[firstWeekday - 1],
           controller: _controller,
           minMonth: minMonth,
           // MonthView asserts min < max, so a single-month range (no records
@@ -157,9 +171,8 @@ class _CalendarPageState extends State<CalendarPage> {
               fontWeight: FontWeight.w500,
             ),
             weekDayStringBuilder: (weekDay) {
-              // The grid starts on Monday, so column 0 is Monday. 2024-01-01
-              // was a Monday, which keeps the label aligned with the actual
-              // column.
+              // MonthView passes the weekday (0 = Monday) whatever the first
+              // column is. 2024-01-01 was a Monday, so this date has it.
               final date = DateTime(2024, 1, weekDay + 1);
               return DateFormat.E(locale).format(date);
             },

@@ -9,6 +9,7 @@ import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/core/utils.dart';
+import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
@@ -409,6 +410,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   /// newest first by each entry's picked time ([IncomeExpense.occurredAt]).
   List<IncomeExpense> filterByDate() {
     final now = DateTime.now();
+    final firstWeekday = WeekStartCubit.instance.firstWeekday;
     // Start from newest-inserted so entries with an identical time keep their
     // entry order; List.sort is not stable, so ties are broken by that index.
     final ordered = data.reversed.toList();
@@ -421,7 +423,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         DateFilter.all => true,
         DateFilter.year => at.year == now.year,
         DateFilter.month => isSameMonth(now, at),
-        DateFilter.week => isSameWeek(now, at),
+        DateFilter.week => isSameWeek(now, at, firstWeekday: firstWeekday),
         DateFilter.day => isSameDay(now, at),
       };
     }).toList()

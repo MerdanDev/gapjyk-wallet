@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/amount_input.dart';
@@ -24,6 +25,11 @@ class IncomeExpenseDialog extends StatefulWidget {
   final bool isMinus;
   final IncomeExpense? value;
 
+  /// Builds the receipt scanner. Swappable so tests can scan without a camera.
+  @visibleForTesting
+  static ReceiptScannerService Function() scannerFactory =
+      ReceiptScannerService.new;
+
   @override
   State<IncomeExpenseDialog> createState() => _IncomeExpenseDialogState();
 }
@@ -34,7 +40,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   final TextEditingController descriptionController = TextEditingController();
   CounterCategory? category;
   final categoryTextController = TextEditingController();
-  final ReceiptScannerService _scanner = ReceiptScannerService();
+  final ReceiptScannerService _scanner = IncomeExpenseDialog.scannerFactory();
   bool _scanning = false;
 
   /// Shown under the amount when save is pressed without a usable amount.
@@ -170,10 +176,14 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
           mainController.text = whole;
           secondaryController.text = fraction;
         }
-        final existing = descriptionController.text.trim();
-        descriptionController.text = existing.isEmpty
-            ? result.fullText
-            : '$existing\n${result.fullText}';
+        // The full receipt text is long and noisy, so it goes into the
+        // description only when the user turned that on in settings.
+        if (SingletonSharedPreference.loadScanTextToDescription()) {
+          final existing = descriptionController.text.trim();
+          descriptionController.text = existing.isEmpty
+              ? result.fullText
+              : '$existing\n${result.fullText}';
+        }
       });
     } catch (_) {
       if (mounted) {

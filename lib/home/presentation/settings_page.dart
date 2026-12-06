@@ -5,8 +5,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:in_app_review/in_app_review.dart';
+import 'package:intl/intl.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/shared_preference.dart';
+import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
@@ -164,6 +167,40 @@ class _SettingsPageState extends State<SettingsPage> {
     return context.l10n.autoBackupLast(stamp);
   }
 
+  /// "Monday", or "Device default (Sunday)" for [WeekStart.device].
+  String _weekStartLabel(BuildContext context, WeekStart value) {
+    final locale = context.l10n.localeName;
+    // 2024-01-01 was a Monday, so day N of that month has DateTime weekday N.
+    String dayName(int weekday) =>
+        DateFormat.EEEE(locale).format(DateTime(2024, 1, weekday));
+    return switch (value) {
+      WeekStart.device => context.l10n.weekStartDevice(
+          dayName(WeekStartCubit.instance.deviceFirstWeekday),
+        ),
+      WeekStart.monday => dayName(DateTime.monday),
+      WeekStart.sunday => dayName(DateTime.sunday),
+      WeekStart.saturday => dayName(DateTime.saturday),
+    };
+  }
+
+  Future<void> _pickWeekStart(BuildContext context, WeekStart current) async {
+    final picked = await showDialog<WeekStart>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(context.l10n.firstDayOfWeek),
+        children: [
+          for (final option in WeekStart.values)
+            ListTile(
+              title: Text(_weekStartLabel(context, option)),
+              trailing: option == current ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, option),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) await WeekStartCubit.instance.change(picked);
+  }
+
   /// Asks whether a restore replaces the current data (true) or merges into
   /// it (false); null when dismissed.
   Future<bool?> _askRestoreMode(BuildContext context) {
@@ -315,6 +352,29 @@ class _SettingsPageState extends State<SettingsPage> {
                 subtitle: symbol.isNotEmpty ? Text(symbol) : null,
                 onTap: () => _editCurrency(context, symbol),
               );
+            },
+          ),
+          BlocBuilder<WeekStartCubit, WeekStart>(
+            bloc: WeekStartCubit.instance,
+            builder: (context, weekStart) {
+              return ListTile(
+                leading: const Icon(Icons.calendar_view_week_outlined),
+                title: Text(context.l10n.firstDayOfWeek),
+                subtitle: Text(_weekStartLabel(context, weekStart)),
+                onTap: () => _pickWeekStart(context, weekStart),
+              );
+            },
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.document_scanner_outlined),
+            title: Text(context.l10n.scanTextSetting),
+            subtitle: Text(context.l10n.scanTextSettingSubtitle),
+            value: SingletonSharedPreference.loadScanTextToDescription(),
+            onChanged: (on) async {
+              await SingletonSharedPreference.setScanTextToDescription(
+                value: on,
+              );
+              if (mounted) setState(() {});
             },
           ),
           SwitchListTile(

@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/infrastructure/receipt_scanner_service.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
 
 import '../../helpers/helpers.dart';
@@ -167,4 +170,47 @@ void main() {
       expect(find.byType(DatePickerDialog), findsOneWidget);
     });
   }
+
+  group('scanning a receipt', () {
+    setUp(() {
+      final original = IncomeExpenseDialog.scannerFactory;
+      IncomeExpenseDialog.scannerFactory = _FakeScanner.new;
+      addTearDown(() => IncomeExpenseDialog.scannerFactory = original);
+    });
+
+    Future<String> scanAndReadDescription(WidgetTester tester) async {
+      await openDialog(tester, const IncomeExpenseDialog(isMinus: true));
+      await tester.tap(find.byIcon(Icons.document_scanner));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take a photo'));
+      await tester.pumpAndSettle();
+
+      expect(amountField(tester, '0').controller!.text, equals('42'));
+      return tester
+          .widget<TextField>(
+            find.byWidgetPredicate(
+              (w) => w is TextField && w.decoration?.hintText == 'Description',
+            ),
+          )
+          .controller!
+          .text;
+    }
+
+    testWidgets('fills only the amount by default', (tester) async {
+      // Regression: every scan dumped the whole receipt into the description.
+      expect(await scanAndReadDescription(tester), isEmpty);
+    });
+
+    testWidgets('adds the receipt text when turned on in settings',
+        (tester) async {
+      await SingletonSharedPreference.setScanTextToDescription(value: true);
+      expect(await scanAndReadDescription(tester), equals('SHOP\nTOTAL 42.00'));
+    });
+  });
+}
+
+class _FakeScanner extends ReceiptScannerService {
+  @override
+  Future<ReceiptScanResult?> scan(ImageSource source) async =>
+      const ReceiptScanResult(fullText: 'SHOP\nTOTAL 42.00', amount: 42);
 }

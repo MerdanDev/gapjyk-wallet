@@ -1713,6 +1713,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Merge'**
   String get restoreMerge;
+
+  /// No description provided for @firstDayOfWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'First day of week'**
+  String get firstDayOfWeek;
+
+  /// No description provided for @weekStartDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device default ({day})'**
+  String weekStartDevice(String day);
+
+  /// No description provided for @scanTextSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Add scanned text to description'**
+  String get scanTextSetting;
+
+  /// No description provided for @scanTextSettingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Puts the receipt\'s full text in the description when you scan'**
+  String get scanTextSettingSubtitle;
 }
 
 class _AppLocalizationsDelegate
