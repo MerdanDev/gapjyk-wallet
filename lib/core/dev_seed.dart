@@ -13,11 +13,9 @@ import 'package:wallet/counter/infrastructure/counter_repository.dart';
 ///
 /// This is a DEV-ONLY helper. It is wired into `main_development.dart` and must
 /// never be called from the production entry point. It writes straight to
-/// [SingletonSharedPreference] (bypassing the repositories and their widget
-/// sync) so it can run before the app's singletons read their initial state.
-///
-/// Call it after `SingletonSharedPreference.init(...)` and before the
-/// bloc/cubit singletons are first constructed.
+/// the repository so it can run before the blocs and cubits read their
+/// initial state: `bootstrap` calls it between opening the repository and
+/// building `AppDependencies`.
 class DevSeed {
   const DevSeed._();
 
@@ -30,8 +28,8 @@ class DevSeed {
 
   static const Uuid _uuid = Uuid();
 
-  static Future<void> seed() async {
-    final hasData = CounterRepository.getIncomeExpenseList().isNotEmpty;
+  static Future<void> seed(CounterRepository repository) async {
+    final hasData = repository.getIncomeExpenseList().isNotEmpty;
     if (hasData && !_forceReseed) return;
 
     final now = DateTime.now();
@@ -97,9 +95,9 @@ class DevSeed {
       _budget(cat('Health').uuid, 120, now),
     ];
 
-    await CounterRepository.setCounterCategoryList(categories);
-    await CounterRepository.setIncomeExpenseList(entries);
-    await CounterRepository.setCategoryBudgetList(budgets);
+    await repository.setCounterCategoryList(categories);
+    await repository.setIncomeExpenseList(entries);
+    await repository.setCategoryBudgetList(budgets);
 
     // Skip onboarding and keep the seeded categories/data as the source of
     // truth so the singletons don't re-seed or run the legacy migration.

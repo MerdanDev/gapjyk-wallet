@@ -237,8 +237,9 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
       secondaryController.text = fraction;
       // The live category object: the dropdown matches its selection by
       // equality.
-      category =
-          CounterCategoryCubit.instance.byUuid(widget.value!.categoryUuid);
+      category = context
+          .read<CounterCategoryCubit>()
+          .byUuid(widget.value!.categoryUuid);
     }
     if (widget.value?.description != null) {
       descriptionController.text = widget.value!.description!;
@@ -396,7 +397,6 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
             ),
             const SizedBox(height: 20),
             BlocBuilder<CounterCategoryCubit, List<CounterCategory>>(
-              bloc: CounterCategoryCubit.instance,
               builder: (context, state) {
                 return DropdownMenu<CounterCategory>(
                   width: width - 40,

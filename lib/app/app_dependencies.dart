@@ -1,0 +1,105 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wallet/core/backup_service.dart';
+import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/notification_service.dart';
+import 'package:wallet/core/week_start_cubit.dart';
+import 'package:wallet/core/widget_service.dart';
+import 'package:wallet/counter/bloc/bloc.dart';
+import 'package:wallet/counter/cubit/budget_cubit.dart';
+import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/cubit/counter_cubit.dart';
+import 'package:wallet/counter/infrastructure/counter_repository.dart';
+import 'package:wallet/home/application/notification_cubit.dart';
+import 'package:wallet/l10n/application/localization_cubit.dart';
+
+/// The app's state objects, built once around an open [repository] and
+/// handed to the widget tree by [provide]. The single place that knows how
+/// they depend on one another; tests build a fresh set per test.
+class AppDependencies {
+  /// [deviceLocale] stands in for the phone's locale, [budgetNotifier] for
+  /// the budget alert and [notifications] for the reminder plugin, all for
+  /// tests.
+  AppDependencies(
+    this.repository, {
+    Locale Function()? deviceLocale,
+    BudgetNotifier? budgetNotifier,
+    NotificationService? notifications,
+  }) {
+    reminders = NotificationCubit(notifications ?? NotificationService());
+    currency = CurrencyCubit();
+    localization =
+        LocalizationCubit(deviceLanguage: deviceLocale?.call().languageCode);
+    weekStart = WeekStartCubit(deviceLocale: deviceLocale);
+    categories = CounterCategoryCubit(repository);
+    budgets = BudgetCubit(repository, categories);
+    bloc = CounterBloc(
+      repository: repository,
+      categories: categories,
+      budgets: budgets,
+      weekStart: weekStart,
+      localization: localization,
+      currency: currency,
+      budgetNotifier: budgetNotifier,
+    );
+    backup = BackupService(
+      bloc: bloc,
+      categories: categories,
+      budgets: budgets,
+      currency: currency,
+    );
+    widgets = WidgetService(
+      bloc: bloc,
+      currency: currency,
+      localization: localization,
+    );
+  }
+
+  final CounterRepository repository;
+  late final CurrencyCubit currency;
+  late final LocalizationCubit localization;
+  late final WeekStartCubit weekStart;
+  late final CounterCategoryCubit categories;
+  late final BudgetCubit budgets;
+  late final CounterBloc bloc;
+  late final BackupService backup;
+  late final WidgetService widgets;
+  late final NotificationCubit reminders;
+
+  /// Makes every object above readable from [child] and its routes. Placed
+  /// above `MaterialApp`, so pushed routes and dialogs see them too.
+  Widget provide({required Widget child}) {
+    return MultiRepositoryProvider(
+      providers: [
+        RepositoryProvider.value(value: repository),
+        RepositoryProvider.value(value: backup),
+        RepositoryProvider.value(value: widgets),
+      ],
+      child: MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: currency),
+          BlocProvider.value(value: localization),
+          BlocProvider.value(value: weekStart),
+          BlocProvider.value(value: categories),
+          BlocProvider.value(value: budgets),
+          BlocProvider.value(value: bloc),
+          BlocProvider.value(value: reminders),
+          BlocProvider(create: (_) => CounterCubit()),
+        ],
+        child: child,
+      ),
+    );
+  }
+
+  /// Closes the blocs and cubits, dependents first. The repository is left
+  /// to its owner.
+  Future<void> close() async {
+    await bloc.close();
+    await budgets.close();
+    await categories.close();
+    await weekStart.close();
+    await localization.close();
+    await currency.close();
+    await reminders.close();
+  }
+}

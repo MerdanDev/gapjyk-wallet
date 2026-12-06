@@ -2,9 +2,8 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wallet/core/backup_service.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/shared_preference.dart';
-import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/backup_codec.dart';
 
@@ -18,10 +17,9 @@ void main() {
   late Directory tempDir;
   late Directory backupsDir;
 
+  late AppDependencies app;
   setUp(() async {
-    // Isolate-safe: clears prefs and the shared CounterBloc (CI runs every file
-    // in one isolate). See resetAppState.
-    await resetAppState();
+    app = await createTestApp();
     await SingletonSharedPreference.setAutoBackupEnabled(value: true);
 
     // Point path_provider at a throwaway dir. On the test host both
@@ -37,7 +35,7 @@ void main() {
 
     // A transaction so backupNow has something worth saving (it skips an empty
     // store to avoid overwriting a good same-day backup).
-    CounterBloc.instance.data.add(
+    app.bloc.data.add(
       IncomeExpense(
         uuid: 'test-entry',
         amount: 12.5,
@@ -55,7 +53,7 @@ void main() {
 
   group('BackupService.backupNow', () {
     test('writes a dated workbook that round-trips the data', () async {
-      await BackupService.instance.backupNow();
+      await app.backup.backupNow();
 
       final files = backupsDir.listSync().whereType<File>().toList();
       expect(files, hasLength(1));
@@ -67,7 +65,7 @@ void main() {
     });
 
     test('a failing durable copy still records the private backup', () async {
-      final service = BackupService.instance;
+      final service = app.backup;
       final original = service.writeDurable;
       addTearDown(() => service.writeDurable = original);
       service.writeDurable = (_, __) async => throw Exception('no Downloads');
@@ -82,7 +80,7 @@ void main() {
     });
 
     test('turning backups on requests storage access, then backs up', () async {
-      final service = BackupService.instance;
+      final service = app.backup;
       final original = service.requestDurableAccess;
       addTearDown(() => service.requestDurableAccess = original);
       var requests = 0;
@@ -100,7 +98,7 @@ void main() {
     });
 
     test('a failed permission request still takes the backup', () async {
-      final service = BackupService.instance;
+      final service = app.backup;
       final original = service.requestDurableAccess;
       addTearDown(() => service.requestDurableAccess = original);
       service.requestDurableAccess = () async => throw Exception('denied');
@@ -111,9 +109,9 @@ void main() {
     });
 
     test('does nothing when the store is empty', () async {
-      CounterBloc.instance.data.clear();
+      app.bloc.data.clear();
 
-      await BackupService.instance.backupNow();
+      await app.backup.backupNow();
 
       final present = backupsDir.existsSync()
           ? backupsDir.listSync()
@@ -124,7 +122,7 @@ void main() {
     test('does nothing when disabled', () async {
       await SingletonSharedPreference.setAutoBackupEnabled(value: false);
 
-      await BackupService.instance.backupNow();
+      await app.backup.backupNow();
 
       final present = backupsDir.existsSync()
           ? backupsDir.listSync()
@@ -141,7 +139,7 @@ void main() {
             .writeAsBytesSync(const [0]);
       }
 
-      await BackupService.instance.backupNow();
+      await app.backup.backupNow();
 
       final names = backupsDir
           .listSync()

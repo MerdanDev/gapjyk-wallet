@@ -8,7 +8,7 @@ onboarding/settings backup UI.
   `lib/counter/infrastructure/backup_codec.dart` — the `.xlsx` workbook (tabs:
   Transactions, Categories, Budgets, Settings) plus legacy-CSV import. `xlsx` is
   the required export format; keep it spreadsheet-openable.
-- Settings → "Back up" builds bytes from the four singletons and hands them to
+- Settings → "Back up" builds bytes from the live bloc and cubits and hands them to
   `FilePicker.saveFile`; "Restore back up" reads a file and applies via
   `_applyBackup` (shared with auto-restore), which asks Replace or Merge and
   calls `BackupService.restore(backup, replace:)`.
@@ -29,8 +29,9 @@ onboarding/settings backup UI.
   gotcha in CLAUDE.md); older files without it infer the key from the name.
 
 ## Automatic backup
-- `lib/core/backup_service.dart` — `BackupService.instance`. `backupNow()`
-  reuses `encodeBackup` from the live singletons and writes two copies, then
+- `lib/core/backup_service.dart` — one `BackupService` in `AppDependencies`
+  (`context.read<BackupService>()`). `backupNow()` reuses `encodeBackup` from
+  the live state and writes two copies, then
   prunes each to the newest 14. **No-op when disabled or when there are zero
   transactions** — the empty-store guard stops a wiped session from overwriting
   a good same-day backup.
@@ -51,7 +52,7 @@ onboarding/settings backup UI.
   No debounce/dirty-flag — safe because every data change persists to
   SharedPreferences synchronously, so the next open captures a crashed session.
 - Enable flow: onboarding `_BackupPage` and the Settings `SwitchListTile` both
-  call `BackupService.instance.setEnabled(value: true)`, which flips the pref
+  call `BackupService.setEnabled(value: true)`, which flips the pref
   and takes an immediate backup. On Android 10+ MediaStore needs no runtime
   permission; on API 23–28 the durable write needs `WRITE_EXTERNAL_STORAGE`
   (manifest maxSdk 28), requested at runtime by `setEnabled(true)` through the
@@ -64,7 +65,7 @@ onboarding/settings backup UI.
 ## Startup order (hardened)
 `bootstrap.dart` runs only the first-frame essentials before `runApp` —
 `WidgetsFlutterBinding`, a guarded+timed `Firebase.initializeApp` +
-`AnalyticsService.attach()`, `SharedPreferences`, and `CounterRepository.init()`
+`AnalyticsService.attach()`, `SharedPreferences`, and `CounterRepository.open()`
 (local SQLite; see [storage](storage.md)). Everything else
 (analytics network calls, notifications, FCM, home widget, the on-open backup)
 runs **after** `runApp` via `_guard` (try/catch + timeout). Keep new startup
@@ -75,5 +76,4 @@ blocking call there is what stranded the app on the splash screen (FCM
 ## Tests
 `test/core/backup_service_test.dart` mocks `plugins.flutter.io/path_provider`
 (no new dependency) and relies on `Platform.isAndroid/isIOS` both being false on
-the test host, so only the private copy is exercised. Uses `resetAppState` and
-is isolate-safe.
+the test host, so only the private copy is exercised. Uses `createTestApp`.

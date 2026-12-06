@@ -7,7 +7,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
-import 'package:wallet/counter/infrastructure/counter_repository.dart';
+import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/arb/app_localizations.dart';
@@ -31,7 +31,17 @@ import 'package:wallet/l10n/arb/app_localizations.dart';
 ///    `SceneDelegate` captures the URL instead and forwards it over
 ///    [_iosChannel].
 class WidgetService {
-  WidgetService._();
+  WidgetService({
+    required CounterBloc bloc,
+    required CurrencyCubit currency,
+    required LocalizationCubit localization,
+  })  : _bloc = bloc,
+        _currency = currency,
+        _localization = localization;
+
+  final CounterBloc _bloc;
+  final CurrencyCubit _currency;
+  final LocalizationCubit _localization;
 
   /// iOS App Group that the Runner target and the widget extension both join.
   /// Must match the group declared in the entitlements of both targets.
@@ -63,15 +73,19 @@ class WidgetService {
   static const String _kAddExpenseLabel = 'add_expense';
   static const String _kAddIncomeLabel = 'add_income';
 
-  static bool _initialized = false;
+  bool _initialized = false;
 
   /// The most recent tap awaiting navigation. Held until the navigator is
   /// mounted (cold launch) and onboarding is complete.
-  static Uri? _pendingUri;
+  Uri? _pendingUri;
 
-  /// Registers the app group, wires up tap handling, and pushes an initial
-  /// snapshot. Call once at startup after SharedPreferences is ready.
-  static Future<void> init() async {
+  /// What the widget last received: totals, symbol and language.
+  (double, double, String, Locale)? _lastShown;
+
+  /// Registers the app group, wires up tap handling, pushes an initial
+  /// snapshot, and re-syncs whenever the entries, the currency symbol or the
+  /// app language (the button labels) change. Call once at startup.
+  Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
 
@@ -92,16 +106,19 @@ class WidgetService {
       unawaited(_consumeIosInitial());
     }
 
+    _bloc.stream.listen((_) => unawaited(sync()));
+    _currency.stream.listen((_) => unawaited(sync()));
+    _localization.stream.listen((_) => unawaited(sync()));
     await sync();
   }
 
   /// Recomputes the all-time totals from persisted data and pushes them to the
   /// native widget. Safe to call after any mutation; failures are swallowed so
   /// widget syncing never breaks the main flow.
-  static Future<void> sync() async {
+  Future<void> sync() async {
     try {
-      final data = CounterRepository.getIncomeExpenseList();
-      final symbol = CurrencyCubit.instance.state;
+      final data = _bloc.data;
+      final symbol = _currency.state;
 
       var income = 0.0;
       var expense = 0.0;
@@ -113,6 +130,11 @@ class WidgetService {
         }
       }
       final balance = income + expense; // expense is stored negative.
+      // Bloc states also come from filtering and search; only push when
+      // something the widget shows has changed.
+      final shown = (income, expense, symbol, _localization.state);
+      if (shown == _lastShown) return;
+      _lastShown = shown;
 
       await HomeWidget.saveWidgetData<String>(
         _kBalance,
@@ -144,14 +166,16 @@ class WidgetService {
       );
     } catch (_) {
       // Widget storage may be unavailable on web/desktop or if the platform
-      // channel is missing; never let that bubble into business logic.
+      // channel is missing; never let that bubble into business logic. Retry
+      // with the next change.
+      _lastShown = null;
     }
   }
 
   /// Pulls the URL that cold-launched the app from the iOS scene channel,
   /// retrying briefly because the `SceneDelegate` may not have created the
   /// channel yet when this runs during bootstrap.
-  static Future<void> _consumeIosInitial() async {
+  Future<void> _consumeIosInitial() async {
     for (var attempt = 0; attempt < 20; attempt++) {
       try {
         final initial = await _iosChannel.invokeMethod<String>('getInitial');
@@ -165,14 +189,13 @@ class WidgetService {
     }
   }
 
-  static Uri? _tryParse(Object? value) =>
-      value is String ? Uri.tryParse(value) : null;
+  Uri? _tryParse(Object? value) => value is String ? Uri.tryParse(value) : null;
 
   /// Resolves [AppLocalizations] for the app's selected locale without a
   /// BuildContext. Falls back to English if that locale isn't supported, so a
   /// device-locale default never aborts the widget sync.
-  static AppLocalizations _localizations() {
-    final locale = LocalizationCubit.instance.state;
+  AppLocalizations _localizations() {
+    final locale = _localization.state;
     try {
       return lookupAppLocalizations(Locale(locale.languageCode));
     } catch (_) {
@@ -181,7 +204,7 @@ class WidgetService {
   }
 
   /// Validates a widget deep link and queues it for navigation.
-  static void _handleUri(Uri? uri) {
+  void _handleUri(Uri? uri) {
     if (uri == null) return;
     if (uri.scheme != _scheme || uri.host != 'add') return;
     _pendingUri = uri;
@@ -192,7 +215,7 @@ class WidgetService {
   /// mount (cold launch delivers the tap during bootstrap, before `runApp`
   /// builds the widget tree) and routes through the global [navigatorKey]
   /// because the tap is handled outside any widget's build context.
-  static Future<void> _consumePending() async {
+  Future<void> _consumePending() async {
     final uri = _pendingUri;
     if (uri == null) return;
 

@@ -88,19 +88,11 @@ class ChangeSearchQuery extends CounterEvent {
   List<Object?> get props => [query];
 }
 
-/// A category was edited. Entries only hold its uuid, so nothing is
-/// rewritten; the filtered list is rebuilt because search matches names.
+/// The category list changed. Entries of a deleted category move to the
+/// fallback; the filtered list is rebuilt because search matches names.
 class CategoriesChanged extends CounterEvent {
   @override
   List<Object?> get props => [];
-}
-
-class CategoryDelete extends CounterEvent {
-  CategoryDelete({required this.uuid});
-  final String uuid;
-
-  @override
-  List<Object?> get props => [uuid];
 }
 
 class RestoreBackUp extends CounterEvent {

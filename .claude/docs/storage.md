@@ -24,7 +24,8 @@ any reorder (e.g. restore) rewrites the table. Categories and budgets are tiny
 and always rewritten when changed. A category rename touches no entry.
 
 ## Migration and fallback (backward compatibility)
-- `init()` runs in `bootstrap.dart` after SharedPreferences, before runApp.
+- `CounterRepository.open()` runs in `bootstrap.dart` after SharedPreferences,
+  before runApp; the instance goes into `AppDependencies`.
 - First run (`KeyData.sqliteMigrationDone` unset): the JSON lists are decoded
   with the existing readers (all legacy formats) and copied in one
   transaction, replacing table contents, so a repeated copy is harmless.
@@ -42,11 +43,10 @@ Bump `schemaVersion`, add an `onUpgrade` step, run
 `dart run build_runner build`, commit `app_database.g.dart`.
 
 ## Tests
-`resetAppState` calls `CounterRepository.init(database: testDatabase())`, a
-fresh in-memory DB per test migrated from the seeded preferences. The previous
-one is dropped with `detachForTest()`, not closed: a write queued inside a
-widget test's fake-async zone never completes after that test, so awaiting
-`close()` hangs the shared-isolate CI run. Storage
+`createTestApp` opens `CounterRepository.open(database: testDatabase())`, a
+fresh in-memory DB per test migrated from the seeded preferences. It is never
+closed: a write queued inside a widget test's fake-async zone never completes
+after that test, so awaiting `close()` would hang the run. Storage
 behaviour (migration, reopen, order, fallback) is in
 `test/counter/sqlite_storage_test.dart`, using a temp-file database. sqlite3
 3.x bundles SQLite via build hooks, so no system library is needed.

@@ -33,6 +33,7 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   Future<void> _editCurrency(BuildContext context, String current) async {
+    final currency = context.read<CurrencyCubit>();
     final controller = TextEditingController(text: current);
     final symbol = await showDialog<String>(
       context: context,
@@ -63,9 +64,7 @@ class _SettingsPageState extends State<SettingsPage> {
         );
       },
     );
-    if (symbol != null) {
-      await CurrencyCubit.instance.changeSymbol(symbol);
-    }
+    if (symbol != null) await currency.changeSymbol(symbol);
   }
 
   Future<void> _restoreBackup(BuildContext context) async {
@@ -104,7 +103,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final messenger = ScaffoldMessenger.of(context);
     final failedMessage = context.l10n.restoreFailed;
 
-    final backup = await BackupService.instance.latestPrivateBackup();
+    final backup = await context.read<BackupService>().latestPrivateBackup();
     if (backup == null) {
       messenger.showSnackBar(SnackBar(content: Text(failedMessage)));
       return;
@@ -117,6 +116,8 @@ class _SettingsPageState extends State<SettingsPage> {
   /// "restore latest automatic backup" so both behave identically.
   Future<void> _applyBackup(BuildContext context, BackupData backup) async {
     final messenger = ScaffoldMessenger.of(context);
+    final service = context.read<BackupService>();
+    final currencyCubit = context.read<CurrencyCubit>();
     // Rows the decoder couldn't read were left out; say so rather than
     // reporting a clean success.
     final successMessage = backup.skippedRows > 0
@@ -127,17 +128,17 @@ class _SettingsPageState extends State<SettingsPage> {
     // backup came back; let the user choose each time.
     final replace = await _askRestoreMode(context);
     if (replace == null) return;
-    BackupService.instance.restore(backup, replace: replace);
+    service.restore(backup, replace: replace);
 
     // The currency is a personal choice, so only adopt the backup's when it
     // actually differs and the user confirms — never overwrite it silently.
     final currency = backup.currency;
     if (currency != null &&
         currency.isNotEmpty &&
-        currency != CurrencyCubit.instance.state &&
+        currency != currencyCubit.state &&
         context.mounted &&
         await _confirmCurrencyChange(context, currency)) {
-      await CurrencyCubit.instance.changeSymbol(currency);
+      await currencyCubit.changeSymbol(currency);
     }
 
     messenger.showSnackBar(SnackBar(content: Text(successMessage)));
@@ -150,7 +151,7 @@ class _SettingsPageState extends State<SettingsPage> {
     final messenger = ScaffoldMessenger.of(context);
     final enabledMessage = context.l10n.autoBackupEnabledMessage;
 
-    await BackupService.instance.setEnabled(value: on);
+    await context.read<BackupService>().setEnabled(value: on);
     if (!mounted) return;
     setState(() {});
     if (on) {
@@ -159,7 +160,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   String _autoBackupSubtitle(BuildContext context) {
-    final last = BackupService.instance.lastBackupAt;
+    final last = context.read<BackupService>().lastBackupAt;
     if (last == null) return context.l10n.autoBackupSubtitle;
     String two(int n) => n.toString().padLeft(2, '0');
     final stamp = '${last.year}-${two(last.month)}-${two(last.day)} '
@@ -175,7 +176,7 @@ class _SettingsPageState extends State<SettingsPage> {
         DateFormat.EEEE(locale).format(DateTime(2024, 1, weekday));
     return switch (value) {
       WeekStart.device => context.l10n.weekStartDevice(
-          dayName(WeekStartCubit.instance.deviceFirstWeekday),
+          dayName(context.read<WeekStartCubit>().deviceFirstWeekday),
         ),
       WeekStart.monday => dayName(DateTime.monday),
       WeekStart.sunday => dayName(DateTime.sunday),
@@ -184,6 +185,7 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> _pickWeekStart(BuildContext context, WeekStart current) async {
+    final weekStart = context.read<WeekStartCubit>();
     final picked = await showDialog<WeekStart>(
       context: context,
       builder: (context) => SimpleDialog(
@@ -198,7 +200,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ],
       ),
     );
-    if (picked != null) await WeekStartCubit.instance.change(picked);
+    if (picked != null) await weekStart.change(picked);
   }
 
   /// Asks whether a restore replaces the current data (true) or merges into
@@ -257,6 +259,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _restorePreUpdate(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    final bloc = context.read<CounterBloc>();
     final successMessage = context.l10n.restoreSuccess;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -281,8 +284,8 @@ class _SettingsPageState extends State<SettingsPage> {
       // Wait for the bloc to actually apply the restore (which also clears the
       // snapshot) before rebuilding, so the now-redundant restore tile is gone
       // on the next frame rather than lingering for a beat.
-      final applied = CounterBloc.instance.stream.first;
-      CounterBloc.instance.add(RestorePreUpdateBackup());
+      final applied = bloc.stream.first;
+      bloc.add(RestorePreUpdateBackup());
       await applied;
       messenger.showSnackBar(
         SnackBar(content: Text(successMessage)),
@@ -344,7 +347,6 @@ class _SettingsPageState extends State<SettingsPage> {
             },
           ),
           BlocBuilder<CurrencyCubit, String>(
-            bloc: CurrencyCubit.instance,
             builder: (context, symbol) {
               return ListTile(
                 leading: const Icon(Icons.payments_outlined),
@@ -355,7 +357,6 @@ class _SettingsPageState extends State<SettingsPage> {
             },
           ),
           BlocBuilder<WeekStartCubit, WeekStart>(
-            bloc: WeekStartCubit.instance,
             builder: (context, weekStart) {
               return ListTile(
                 leading: const Icon(Icons.calendar_view_week_outlined),
@@ -381,10 +382,10 @@ class _SettingsPageState extends State<SettingsPage> {
             secondary: const Icon(Icons.cloud_sync_outlined),
             title: Text(context.l10n.autoBackup),
             subtitle: Text(_autoBackupSubtitle(context)),
-            value: BackupService.instance.enabled,
+            value: context.read<BackupService>().enabled,
             onChanged: (on) => _toggleAutoBackup(context, on: on),
           ),
-          if (BackupService.instance.enabled)
+          if (context.read<BackupService>().enabled)
             ListTile(
               leading: const Icon(Icons.history),
               title: Text(context.l10n.restoreLatest),
@@ -405,10 +406,10 @@ class _SettingsPageState extends State<SettingsPage> {
               // picker gets the bytes directly, with no scratch file left
               // behind.
               final bytes = encodeBackup(
-                currency: CurrencyCubit.instance.state,
-                categories: CounterCategoryCubit.instance.state,
-                budgets: BudgetCubit.instance.state,
-                entries: CounterBloc.instance.data,
+                currency: context.read<CurrencyCubit>().state,
+                categories: context.read<CounterCategoryCubit>().state,
+                budgets: context.read<BudgetCubit>().state,
+                entries: context.read<CounterBloc>().data,
               );
 
               final outputFile = await FilePicker.saveFile(
@@ -431,7 +432,7 @@ class _SettingsPageState extends State<SettingsPage> {
             title: Text(context.l10n.restore_backUp),
             onTap: () => _restoreBackup(context),
           ),
-          if (CounterRepository.hasIncomeExpenseBackup())
+          if (context.read<CounterRepository>().hasIncomeExpenseBackup())
             ListTile(
               leading: const Icon(Icons.restore),
               title: Text(context.l10n.restorePreUpdate),
@@ -442,6 +443,7 @@ class _SettingsPageState extends State<SettingsPage> {
             leading: const Icon(Icons.language),
             title: Text(context.l10n.languageSettings),
             onTap: () async {
+              final localization = context.read<LocalizationCubit>();
               final selectedLanguage = await showDialog<String>(
                 context: context,
                 builder: (BuildContext context) {
@@ -465,7 +467,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               );
               if (selectedLanguage != null) {
-                await LocalizationCubit.instance.changeLocale(selectedLanguage);
+                await localization.changeLocale(selectedLanguage);
               }
             },
           ),

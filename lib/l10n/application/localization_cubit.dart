@@ -1,24 +1,22 @@
-import 'dart:async';
 import 'dart:ui';
 
 import 'package:bloc/bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:wallet/core/shared_preference.dart';
-import 'package:wallet/core/widget_service.dart';
 import 'package:wallet/l10n/arb/app_localizations.dart';
 
 class LocalizationCubit extends Cubit<Locale> {
-  factory LocalizationCubit() => instance;
-  LocalizationCubit._internal()
+  /// [deviceLanguage] is the phone's language code; tests pass their own.
+  LocalizationCubit({String? deviceLanguage})
       : super(
           Locale(
             resolveLanguageCode(
               saved: SingletonSharedPreference.loadLangCode(),
-              device: PlatformDispatcher.instance.locale.languageCode,
+              device: deviceLanguage ??
+                  PlatformDispatcher.instance.locale.languageCode,
             ),
           ),
         );
-  static final LocalizationCubit instance = LocalizationCubit._internal();
 
   /// Used when neither the saved choice nor the device language is one the
   /// app ships.
@@ -48,9 +46,6 @@ class LocalizationCubit extends Cubit<Locale> {
     if (selectedLanguage != state.languageCode) {
       await SingletonSharedPreference.setLangCode(selectedLanguage);
       emit(Locale(selectedLanguage));
-      // Refresh the home-screen widget so its button labels follow the newly
-      // selected language.
-      unawaited(WidgetService.sync());
     }
   }
 }

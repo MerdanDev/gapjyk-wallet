@@ -1,21 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wallet/counter/cubit/budget_cubit.dart';
-import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/app/app_dependencies.dart';
+import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
 
 import '../../helpers/helpers.dart';
 
 void main() {
-  setUp(resetAppState);
+  late AppDependencies app;
+  setUp(() async => app = await createTestApp());
 
   test('the "Other" fallback categories cannot be deleted', () {
-    final cubit = CounterCategoryCubit.instance;
-    BudgetCubit.instance.setBudget(
+    final cubit = app.categories;
+    app.budgets.setBudget(
       categoryUuid: kDefaultExpenseCategoryUuid,
       limit: 50,
-    );
-    addTearDown(
-      () => BudgetCubit.instance.removeBudget(kDefaultExpenseCategoryUuid),
     );
 
     cubit
@@ -27,8 +26,28 @@ void main() {
     expect(uuids, contains(kDefaultIncomeCategoryUuid));
     // Regression: deleting it also silently dropped its budget.
     expect(
-      BudgetCubit.instance.budgetFor(kDefaultExpenseCategoryUuid),
+      app.budgets.budgetFor(kDefaultExpenseCategoryUuid),
       isNotNull,
     );
+  });
+
+  test('deleting a category moves its entries to "Other" and drops its budget',
+      () async {
+    final cubit = app.categories
+      ..addCategory(name: 'Doomed', type: CategoryType.expense);
+    final doomed = cubit.state.last;
+    app.budgets.setBudget(categoryUuid: doomed.uuid, limit: 40);
+    app.bloc.add(IncomeExpenseEvent(amount: -5, category: doomed));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    cubit.deleteCategory(uuid: doomed.uuid);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    // The cubit calls neither of them; both react to the category list.
+    expect(
+      app.bloc.data.single.categoryUuid,
+      equals(kDefaultExpenseCategoryUuid),
+    );
+    expect(app.budgets.budgetFor(doomed.uuid), isNull);
   });
 }

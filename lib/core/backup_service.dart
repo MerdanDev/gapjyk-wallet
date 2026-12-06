@@ -22,11 +22,22 @@ import 'package:wallet/counter/infrastructure/backup_codec.dart';
 ///
 /// Files are named `gapjyk-backup-YYYY-MM-DD.xlsx`, so same-day writes
 /// overwrite and only [_retain] days are kept. The workbook is produced by the
-/// same [encodeBackup] used for manual export, from the live singletons.
+/// same [encodeBackup] used for manual export, from the live state.
 class BackupService {
-  BackupService._();
+  BackupService({
+    required CounterBloc bloc,
+    required CounterCategoryCubit categories,
+    required BudgetCubit budgets,
+    required CurrencyCubit currency,
+  })  : _bloc = bloc,
+        _categories = categories,
+        _budgets = budgets,
+        _currency = currency;
 
-  static final BackupService instance = BackupService._();
+  final CounterBloc _bloc;
+  final CounterCategoryCubit _categories;
+  final BudgetCubit _budgets;
+  final CurrencyCubit _currency;
 
   /// How many dated backups to keep in each location.
   static const int _retain = 14;
@@ -76,16 +87,16 @@ class BackupService {
   /// backup is best-effort and must not disrupt app open/close.
   Future<void> backupNow() async {
     if (!enabled || _inProgress) return;
-    final entries = CounterBloc.instance.data;
+    final entries = _bloc.data;
     if (entries.isEmpty) return;
 
     _inProgress = true;
     try {
       final bytes = Uint8List.fromList(
         encodeBackup(
-          currency: CurrencyCubit.instance.state,
-          categories: CounterCategoryCubit.instance.state,
-          budgets: BudgetCubit.instance.state,
+          currency: _currency.state,
+          categories: _categories.state,
+          budgets: _budgets.state,
           entries: entries,
         ),
       );
@@ -115,8 +126,8 @@ class BackupService {
   /// entries stay deleted); otherwise the backup is merged in, the newer copy
   /// of each record winning. The currency is left to the caller to confirm.
   void restore(BackupData backup, {required bool replace}) {
-    final categories = CounterCategoryCubit.instance;
-    final budgets = BudgetCubit.instance;
+    final categories = _categories;
+    final budgets = _budgets;
     if (replace) {
       categories.replaceAll(backup.categories);
       budgets
@@ -128,9 +139,7 @@ class BackupService {
       categories.restoreBackup(backup.categories);
       budgets.restoreBackup(backup.budgets);
     }
-    CounterBloc.instance.add(
-      RestoreBackUp(list: backup.entries, replace: replace),
-    );
+    _bloc.add(RestoreBackUp(list: backup.entries, replace: replace));
   }
 
   /// Decodes the most recent private backup, or null when none exists. Used by

@@ -16,10 +16,10 @@ import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
 import 'package:wallet/counter/presentation/widgets/income_expense_widget.dart';
 import 'package:wallet/l10n/l10n.dart';
 
-/// Resolves the display color for a transaction: its category color when set,
-/// otherwise a green/red fallback keyed off the income/expense sign.
-Color eventColor(IncomeExpense e) {
-  final code = CounterCategoryCubit.instance.byUuid(e.categoryUuid)?.colorCode;
+/// Resolves the display color for a transaction: its [category]'s color when
+/// set, otherwise a green/red fallback keyed off the income/expense sign.
+Color eventColor(IncomeExpense e, CounterCategory? category) {
+  final code = category?.colorCode;
   if (code != null) return Color(code);
   return e.amount >= 0 ? Colors.green.shade600 : Colors.red.shade600;
 }
@@ -46,20 +46,21 @@ class _CalendarPageState extends State<CalendarPage> {
   /// otherwise adding a record, or moving one to another date from the day
   /// screen pushed on top of this page, leaves the grid showing stale days.
   void _syncEvents() {
-    final events = CounterBloc.instance.data
-        .map(
-          // The cell renders its own net figure and category dots, so the
-          // event only needs to carry the domain payload and its date.
-          (e) => CalendarEventData(
-            title: CounterCategoryCubit.instance.byUuid(e.categoryUuid)?.name ??
-                e.amount.toStringAsFixed(0),
-            description: e.description,
-            event: e,
-            date: e.occurredAt,
-            color: eventColor(e),
-          ),
-        )
-        .toList();
+    final categories = context.read<CounterCategoryCubit>();
+    final events = context.read<CounterBloc>().data.map(
+      // The cell renders its own net figure and category dots, so the event
+      // only needs to carry the domain payload and its date.
+      (e) {
+        final category = categories.byUuid(e.categoryUuid);
+        return CalendarEventData(
+          title: category?.name ?? e.amount.toStringAsFixed(0),
+          description: e.description,
+          event: e,
+          date: e.occurredAt,
+          color: eventColor(e, category),
+        );
+      },
+    ).toList();
     _controller
       ..removeWhere((_) => true)
       ..addAll(events);
@@ -84,18 +85,17 @@ class _CalendarPageState extends State<CalendarPage> {
     final now = monthOf(DateTime.now());
     var minMonth = now;
     var maxMonth = now;
-    for (final e in CounterBloc.instance.data) {
+    for (final e in context.read<CounterBloc>().data) {
       final m = monthOf(e.occurredAt);
       if (m.isBefore(minMonth)) minMonth = m;
       if (m.isAfter(maxMonth)) maxMonth = m;
     }
 
-    final firstWeekday = WeekStartCubit.instance.firstWeekday;
+    final firstWeekday = context.read<WeekStartCubit>().firstWeekday;
 
     return MultiBlocListener(
       listeners: [
         BlocListener<CounterBloc, CounterState>(
-          bloc: CounterBloc.instance,
           // setState also recomputes the min/max month range above, so a
           // record moved to an earlier month stays reachable.
           listener: (context, state) => setState(_syncEvents),
@@ -103,12 +103,10 @@ class _CalendarPageState extends State<CalendarPage> {
         // Entries hold only their category's uuid: a renamed or recoloured
         // category changes no entry, so redraw the chips from here.
         BlocListener<CounterCategoryCubit, List<CounterCategory>>(
-          bloc: CounterCategoryCubit.instance,
           listener: (context, state) => setState(_syncEvents),
         ),
         // The first day of the week is a setting; reorder the columns live.
         BlocListener<WeekStartCubit, WeekStart>(
-          bloc: WeekStartCubit.instance,
           listener: (context, state) => setState(() {}),
         ),
       ],
@@ -254,9 +252,9 @@ class _DayCell extends StatelessWidget {
     for (final e in events) {
       final event = e.event;
       if (event == null) continue;
-      final category = CounterCategoryCubit.instance.byUuid(
-        event.categoryUuid,
-      );
+      final category = context.read<CounterCategoryCubit>().byUuid(
+            event.categoryUuid,
+          );
       final key = category?.uuid ?? (event.amount >= 0 ? '+' : '-');
       final existing = categories[key];
       if (existing != null) {
@@ -265,7 +263,7 @@ class _DayCell extends StatelessWidget {
         categories[key] = _DayCategory(
           name: category?.displayName(context.l10n) ??
               event.amount.toStringAsFixed(0),
-          color: eventColor(event),
+          color: eventColor(event, category),
           iconCode: category?.iconCode ?? 0,
           amount: event.amount,
         );
@@ -435,7 +433,7 @@ class _CalendarDayScreenState extends State<CalendarDayScreen> {
     final tapped = _dayOf(widget.date);
     var min = tapped;
     var max = tapped;
-    for (final e in CounterBloc.instance.data) {
+    for (final e in context.read<CounterBloc>().data) {
       final d = _dayOf(e.occurredAt);
       if (d.isBefore(min)) min = d;
       if (d.isAfter(max)) max = d;
@@ -489,9 +487,10 @@ class _DayView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<CounterBloc, CounterState>(
-      bloc: CounterBloc.instance,
       builder: (context, state) {
-        final items = CounterBloc.instance.data
+        final items = context
+            .read<CounterBloc>()
+            .data
             .where((e) => isSameDay(e.occurredAt, date))
             .toList()
           ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));

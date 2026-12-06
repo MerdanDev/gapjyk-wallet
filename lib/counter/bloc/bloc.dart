@@ -12,6 +12,7 @@ import 'package:wallet/core/utils.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
@@ -24,16 +25,44 @@ import 'package:wallet/l10n/l10n.dart';
 part 'event.dart';
 part 'state.dart';
 
+/// Alerts that a change moved [category]'s spend this month from
+/// [spentBefore] to [spentAfter].
+typedef BudgetNotifier = Future<void> Function({
+  required CounterCategory category,
+  required double spentBefore,
+  required double spentAfter,
+});
+
+/// Every transaction, plus the date filter and search applied to them.
+///
+/// Reacts to the other state rather than being called by it: a category
+/// change re-checks entries against the category list (a deleted category's
+/// entries move to the fallback) and re-runs search; a new first day of the
+/// week re-runs the date filter.
 class CounterBloc extends Bloc<CounterEvent, CounterState> {
-  factory CounterBloc() => instance;
-  CounterBloc._internal()
-      : super(
+  /// [budgetNotifier] raises budget alerts; tests pass one to observe them.
+  CounterBloc({
+    required CounterRepository repository,
+    required CounterCategoryCubit categories,
+    required BudgetCubit budgets,
+    required WeekStartCubit weekStart,
+    required LocalizationCubit localization,
+    required CurrencyCubit currency,
+    BudgetNotifier? budgetNotifier,
+  })  : _repository = repository,
+        _categories = categories,
+        _budgets = budgets,
+        _weekStart = weekStart,
+        _localization = localization,
+        _currency = currency,
+        super(
           const CounterState(
             data: [],
             dateFilter: DateFilter.all,
             loading: true,
           ),
         ) {
+    _budgetNotifier = budgetNotifier ?? _notifyBudget;
     on<InitEvent>(
       (event, emit) {
         final migrationDone =
@@ -50,7 +79,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         }
 
         // get data from cache;
-        final dataFromCache = CounterRepository.getIncomeExpenseList();
+        final dataFromCache = _repository.getIncomeExpenseList();
         // Migration: entries without a (known) category get the
         // type-appropriate fallback so the list always has a label. (Legacy
         // `title` text is already folded into the description by
@@ -62,13 +91,13 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         // `title` keys, folds them into descriptions, fills default
         // categories), and on any later launch that still had to fill a gap.
         if (!migrationDone || migrated) {
-          CounterRepository.setIncomeExpenseList(data);
+          _repository.setIncomeExpenseList(data);
         }
         if (!migrationDone) {
           SingletonSharedPreference.setTitleCategoryMigrationDone(value: true);
         }
         // get date filter from cache;
-        dateFilter = CounterRepository.getDateFilter();
+        dateFilter = _repository.getDateFilter();
         // complete loading;
         emit(_loaded());
       },
@@ -78,7 +107,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       final category = event.category ??
           defaultCategoryFor(
             event.amount < 0 ? CategoryType.expense : CategoryType.income,
-            CounterCategoryCubit.instance.state,
+            _categories.state,
           );
       final occurredAt = event.updatedAt ?? now;
       // Budgets track the current month, so only an expense dated this month
@@ -88,7 +117,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       // Snapshot the month-to-date spend before this entry lands so a budget
       // threshold crossing can be detected (expenses are negative amounts).
       final spentBefore =
-          countsTowardBudget ? BudgetCubit.spentThisMonth(category.uuid) : 0.0;
+          countsTowardBudget ? spentThisMonth(data, category.uuid) : 0.0;
       data.add(
         IncomeExpense(
           uuid: event.uuid,
@@ -102,10 +131,10 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         ),
       );
 
-      CounterRepository.setIncomeExpenseList(data);
+      _repository.setIncomeExpenseList(data);
       if (countsTowardBudget) {
         unawaited(
-          budgetNotifier(
+          _budgetNotifier(
             category: category,
             spentBefore: spentBefore,
             spentAfter: spentBefore + event.amount.abs(),
@@ -147,7 +176,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
             );
         });
 
-        CounterRepository.setIncomeExpenseList(data);
+        _repository.setIncomeExpenseList(data);
         emit(_loaded());
       },
     );
@@ -176,7 +205,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
           }
         });
 
-        CounterRepository.setIncomeExpenseList(data);
+        _repository.setIncomeExpenseList(data);
         emit(_loaded());
       },
     );
@@ -185,14 +214,14 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       (event, emit) {
         data.removeWhere((element) => element.uuid == event.uuid);
 
-        CounterRepository.setIncomeExpenseList(data);
+        _repository.setIncomeExpenseList(data);
         emit(_loaded());
       },
     );
 
     on<ChangeDateFilter>((event, emit) {
       dateFilter = event.dateFilter;
-      CounterRepository.setDateFilter(event.dateFilter);
+      _repository.setDateFilter(event.dateFilter);
       emit(_loaded());
     });
 
@@ -201,29 +230,16 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       emit(_loaded());
     });
 
-    on<CategoriesChanged>((event, emit) => emit(_loaded()));
-
-    on<CategoryDelete>((event, emit) {
-      final result = data.map(
-        (e) {
-          if (e.categoryUuid == event.uuid) {
-            // Reassign the fallback category so the entry keeps a label
-            // instead of dropping back to an uncategorised state.
-            return e.copyWith(
-              categoryUuid: _fallbackFor(
-                e,
-                CounterCategoryCubit.instance.state,
-              ).uuid,
-            );
-          } else {
-            return e;
-          }
-        },
-      ).toList();
-      data
-        ..clear()
-        ..addAll(result);
-      CounterRepository.setIncomeExpenseList(data);
+    on<CategoriesChanged>((event, emit) {
+      // A deleted category's entries take the fallback, so they keep a label.
+      final checked = _withDefaultCategories(data);
+      if (!listEquals(checked, data)) {
+        data
+          ..clear()
+          ..addAll(checked);
+        _repository.setIncomeExpenseList(data);
+      }
+      // Search matches category names, so a rename can change the results.
       emit(_loaded());
     });
 
@@ -236,7 +252,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
           data
             ..clear()
             ..addAll(incoming);
-          CounterRepository.setIncomeExpenseList(data);
+          _repository.setIncomeExpenseList(data);
           emit(_loaded());
           return;
         }
@@ -262,34 +278,55 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
             data.add(item);
           }
         }
-        CounterRepository.setIncomeExpenseList(data);
+        _repository.setIncomeExpenseList(data);
         emit(_loaded());
       },
     );
 
     on<RestorePreUpdateBackup>((event, emit) {
-      final backup = CounterRepository.getIncomeExpenseBackup();
+      final backup = _repository.getIncomeExpenseBackup();
       if (backup == null) {
         return;
       }
       // Its entries may embed categories that are no longer in the list.
-      CounterCategoryCubit.instance.restoreBackup(
-        CounterRepository.getIncomeExpenseBackupCategories(),
+      _categories.restoreBackup(
+        _repository.getIncomeExpenseBackupCategories(),
       );
       data
         ..clear()
         ..addAll(_withDefaultCategories(backup));
-      CounterRepository.setIncomeExpenseList(data);
-      // The snapshot has served its purpose; drop it so it can't later
-      // overwrite newer data and the restore option disappears.
-      CounterRepository.clearIncomeExpenseBackup();
+      _repository
+        ..setIncomeExpenseList(data)
+        // The snapshot has served its purpose; drop it so it can't later
+        // overwrite newer data and the restore option disappears.
+        ..clearIncomeExpenseBackup();
       emit(_loaded());
     });
 
+    _subscriptions = [
+      categories.stream.listen((_) => add(CategoriesChanged())),
+      // "This week" depends on the first day of the week.
+      weekStart.stream.listen((_) => add(ChangeDateFilter(dateFilter))),
+    ];
     add(InitEvent());
   }
 
-  static CounterBloc instance = CounterBloc._internal();
+  final CounterRepository _repository;
+  final CounterCategoryCubit _categories;
+  final BudgetCubit _budgets;
+  final WeekStartCubit _weekStart;
+  final LocalizationCubit _localization;
+  final CurrencyCubit _currency;
+  late final BudgetNotifier _budgetNotifier;
+  late final List<StreamSubscription<Object?>> _subscriptions;
+
+  @override
+  Future<void> close() async {
+    for (final s in _subscriptions) {
+      await s.cancel();
+    }
+    return super.close();
+  }
 
   final List<IncomeExpense> data = [];
   DateFilter dateFilter = DateFilter.all;
@@ -311,8 +348,8 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   /// Returns [items] with every entry that has no category, or one missing
   /// from the category list, assigned the type-appropriate fallback, so the
   /// list always has a label.
-  static List<IncomeExpense> _withDefaultCategories(List<IncomeExpense> items) {
-    final cubit = CounterCategoryCubit.instance;
+  List<IncomeExpense> _withDefaultCategories(List<IncomeExpense> items) {
+    final cubit = _categories;
     return items
         .map(
           (e) => cubit.byUuid(e.categoryUuid) != null
@@ -334,15 +371,21 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   /// Fraction of the limit that raises the "approaching" alert.
   static const double _budgetWarnRatio = 0.8;
 
-  /// Raises the budget alert, if any, for a change in a category's
-  /// month-to-date spend. Swappable so tests can observe alerts without the
-  /// notification plugin.
-  @visibleForTesting
-  static Future<void> Function({
+  /// The app's budget alert: a local notification in the chosen language
+  /// and currency.
+  Future<void> _notifyBudget({
     required CounterCategory category,
     required double spentBefore,
     required double spentAfter,
-  }) budgetNotifier = maybeNotifyBudgetThreshold;
+  }) =>
+      maybeNotifyBudgetThreshold(
+        category: category,
+        budget: _budgets.budgetFor(category.uuid),
+        spentBefore: spentBefore,
+        spentAfter: spentAfter,
+        l10n: lookupAppLocalizations(_localization.state),
+        symbol: _currency.state,
+      );
 
   /// Runs [mutate], then alerts if it pushed the spend this month of the
   /// category with [categoryUuid] across a budget threshold. Used by edits
@@ -350,14 +393,14 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   /// an entry can.
   void _withBudgetCheck(String? categoryUuid, void Function() mutate) {
     final before =
-        categoryUuid == null ? 0.0 : BudgetCubit.spentThisMonth(categoryUuid);
+        categoryUuid == null ? 0.0 : spentThisMonth(data, categoryUuid);
     mutate();
-    final category = CounterCategoryCubit.instance.byUuid(categoryUuid);
+    final category = _categories.byUuid(categoryUuid);
     if (category == null) return;
-    final after = BudgetCubit.spentThisMonth(category.uuid);
+    final after = spentThisMonth(data, category.uuid);
     if (after > before) {
       unawaited(
-        budgetNotifier(
+        _budgetNotifier(
           category: category,
           spentBefore: before,
           spentAfter: after,
@@ -370,7 +413,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   /// newest first by each entry's picked time ([IncomeExpense.occurredAt]).
   List<IncomeExpense> filterByDate() {
     final now = DateTime.now();
-    final firstWeekday = WeekStartCubit.instance.firstWeekday;
+    final firstWeekday = _weekStart.firstWeekday;
     // Start from newest-inserted so entries with an identical time keep their
     // entry order; List.sort is not stable, so ties are broken by that index.
     final ordered = data.reversed.toList();
@@ -405,11 +448,11 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     final query = searchQuery.trim().toLowerCase();
     if (query.isEmpty) return (_) => true;
 
-    final locale = LocalizationCubit.instance.state.languageCode;
-    final l10n = lookupAppLocalizations(LocalizationCubit.instance.state);
+    final locale = _localization.state.languageCode;
+    final l10n = lookupAppLocalizations(_localization.state);
     final numeric = DateFormat('yyyy-MM-dd');
     final spelled = DateFormat.yMMMMd(locale);
-    final categories = CounterCategoryCubit.instance;
+    final categories = _categories;
     return (element) {
       final category = categories.byUuid(element.categoryUuid);
       final haystack = [
@@ -442,10 +485,12 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
 /// swallowed so they can never disrupt saving a transaction.
 Future<void> maybeNotifyBudgetThreshold({
   required CounterCategory category,
+  required CategoryBudget? budget,
   required double spentBefore,
   required double spentAfter,
+  required AppLocalizations l10n,
+  required String symbol,
 }) async {
-  final budget = BudgetCubit.instance.budgetFor(category.uuid);
   if (budget == null) return;
   final limit = budget.limit;
   if (limit <= 0) return;
@@ -453,9 +498,6 @@ Future<void> maybeNotifyBudgetThreshold({
   final warnAt = limit * CounterBloc._budgetWarnRatio;
   bool crossed(double threshold) =>
       spentBefore < threshold && spentAfter >= threshold;
-
-  final l10n = lookupAppLocalizations(LocalizationCubit.instance.state);
-  final symbol = CurrencyCubit.instance.state;
 
   final name = category.displayName(l10n);
   String? title;

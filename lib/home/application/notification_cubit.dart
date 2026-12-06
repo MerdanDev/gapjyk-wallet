@@ -1,13 +1,11 @@
 import 'package:bloc/bloc.dart';
-import 'package:flutter/foundation.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/home/domain/scheduled_notification.dart';
 import 'package:wallet/home/infrastructure/notification_repository.dart';
 
 class NotificationCubit extends Cubit<List<ScheduledNotification>> {
-  factory NotificationCubit() => instance;
-
-  NotificationCubit._internal(this._service) : super([]) {
+  /// [_service] schedules and cancels the reminders; tests pass a fake.
+  NotificationCubit(this._service) : super([]) {
     final data = NotificationRepository.getNotificationList()
       ..removeWhere(
         (element) => 0 < DateTime.now().compareTo(element.dateTime),
@@ -15,15 +13,6 @@ class NotificationCubit extends Cubit<List<ScheduledNotification>> {
     NotificationRepository.setNotificationList(data);
     emit(data);
   }
-
-  /// A non-singleton instance backed by [service], so tests can check what
-  /// gets scheduled and cancelled without the real plugin.
-  @visibleForTesting
-  NotificationCubit.withService(NotificationService service)
-      : this._internal(service);
-
-  static NotificationCubit instance =
-      NotificationCubit._internal(NotificationService());
 
   final NotificationService _service;
 

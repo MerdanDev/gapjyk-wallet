@@ -23,7 +23,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
         actions: [
           IconButton(
             onPressed: () async {
-              // NotificationCubit.instance.addNotification(dateTime: dateTime);
               await Navigator.push(
                 context,
                 MaterialPageRoute<NotificationAddScreen>(
@@ -36,7 +35,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
         ],
       ),
       body: BlocBuilder<NotificationCubit, List<ScheduledNotification>>(
-        bloc: NotificationCubit.instance,
         builder: (context, state) {
           return ListView.builder(
             itemBuilder: (context, index) {
@@ -59,9 +57,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   return result;
                 },
                 onDismissed: (direction) {
-                  NotificationCubit.instance.deleteNotification(
-                    notification.id,
-                  );
+                  context.read<NotificationCubit>().deleteNotification(
+                        notification.id,
+                      );
                 },
                 child: ListTile(
                   title: Text(

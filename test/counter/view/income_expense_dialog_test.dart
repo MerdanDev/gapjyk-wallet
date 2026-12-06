@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
@@ -12,7 +13,8 @@ import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.da
 import '../../helpers/helpers.dart';
 
 void main() {
-  setUp(resetAppState);
+  late AppDependencies app;
+  setUp(() async => app = await createTestApp());
 
   /// Pumps a button that opens [dialog], then opens it. The dialog pops itself
   /// on save, so it needs a route underneath to return to.
@@ -25,21 +27,21 @@ void main() {
             // The harness provides blocs below MaterialApp, so a dialog route
             // can't see them (the app provides them above it). Re-provide.
             builder: (_) => BlocProvider<CounterBloc>.value(
-              value: CounterBloc(),
+              value: app.bloc,
               child: dialog,
             ),
           ),
           child: const Text('open'),
         ),
       ),
-      withAppBlocs: true,
+      app: app,
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
 
   Future<IncomeExpense> seed(double amount) async {
-    final bloc = CounterBloc()
+    final bloc = app.bloc
       ..add(ChangeDateFilter(DateFilter.all))
       ..add(IncomeExpenseEvent(amount: amount, updatedAt: DateTime(2024)));
     await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -71,7 +73,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
 
-    final saved = CounterBloc().data.firstWhere((e) => e.uuid == entry!.uuid);
+    final saved = app.bloc.data.firstWhere((e) => e.uuid == entry!.uuid);
     expect(saved.amount, equals(-12.5));
   });
 
@@ -92,12 +94,12 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
 
-    expect(CounterBloc().data.last.amount, equals(-12.5));
+    expect(app.bloc.data.last.amount, equals(-12.5));
   });
 
   testWidgets('saving without an amount shows an error and keeps the dialog',
       (tester) async {
-    final before = CounterBloc().data.length;
+    final before = app.bloc.data.length;
     await openDialog(tester, const IncomeExpenseDialog(isMinus: true));
 
     await tester.tap(find.text('Save'));
@@ -106,7 +108,7 @@ void main() {
     // Regression: this used to close the dialog without saving or saying why.
     expect(find.text('Enter a valid amount'), findsOneWidget);
     expect(find.byType(IncomeExpenseDialog), findsOneWidget);
-    expect(CounterBloc().data, hasLength(before));
+    expect(app.bloc.data, hasLength(before));
   });
 
   testWidgets('a zero amount is rejected too', (tester) async {
@@ -121,7 +123,7 @@ void main() {
 
   testWidgets('emptying the description on edit clears it', (tester) async {
     final entry = await tester.runAsync(() async {
-      final bloc = CounterBloc()
+      final bloc = app.bloc
         ..add(IncomeExpenseEvent(amount: -3, description: 'coffee'));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       return bloc.data.last;
@@ -140,7 +142,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
 
-    final saved = CounterBloc().data.firstWhere((e) => e.uuid == entry!.uuid);
+    final saved = app.bloc.data.firstWhere((e) => e.uuid == entry!.uuid);
     expect(saved.description, isNull);
   });
 

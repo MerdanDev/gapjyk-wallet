@@ -1,31 +1,25 @@
+import 'dart:ui';
+
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/database/app_database.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 
 /// Initializes [SingletonSharedPreference] with an in-memory
-/// [SharedPreferences] instance.
+/// [SharedPreferences] instance, seeded with [values].
 ///
-/// Many cubits, blocs and pages (e.g. `LocalizationCubit`, `CounterBloc`,
-/// `CounterRepository`) read from `SingletonSharedPreference.instance` at
-/// construction time. Without this call they throw a
-/// `LateInitializationError`, so this must run before pumping any widget or
-/// building any of those blocs in a test.
-///
-/// Pass [values] to seed the preferences with initial data.
+/// The blocs, cubits and the repository read settings from it when they are
+/// built, so this runs first. [createTestApp] calls it; call it directly only
+/// for code that needs the preferences and nothing else.
 Future<void> initTestPreferences([
   Map<String, Object> values = const <String, Object>{},
 ]) async {
   TestWidgetsFlutterBinding.ensureInitialized();
-  // Drop any database an earlier test opened, so the repository reads these
-  // fresh preferences instead of that test's rows. Not closed: its queued
-  // writes may belong to a finished widget test's fake-async zone and never
-  // complete. In-memory databases need no cleanup.
-  CounterRepository.detachForTest();
   SharedPreferences.setMockInitialValues(values);
   // getInstance() caches the instance it built the first time, along with its
   // in-memory copy of the store. Without this, a second call in the same
@@ -36,35 +30,30 @@ Future<void> initTestPreferences([
   SingletonSharedPreference.init(pref);
 }
 
-/// Resets preferences *and* resyncs the singleton [CounterBloc] to them.
+/// A fresh set of the app's state for one test: preferences seeded with
+/// [values], a repository on a new in-memory database (migrated from those
+/// preferences exactly as an upgrading install would be), and new blocs and
+/// cubits around it.
 ///
-/// Prefer this over [initTestPreferences] in any test that pumps a widget or
-/// touches [CounterBloc].
-///
-/// CI runs `very_good test --optimization`, which merges every test file into
-/// one isolate, so [CounterBloc] is shared process-wide and keeps whatever an
-/// earlier test left in it — while [initTestPreferences] wipes the store
-/// underneath. The two then disagree, and tests see a previous test's entries
-/// and balance. Re-running [InitEvent] re-reads the fresh preferences so the
-/// two agree again.
-///
-/// Ordering is also randomized, so this must run per-test (`setUp`), not once
-/// per file (`setUpAll`) — tests from other files interleave.
-Future<void> resetAppState([
+/// Nothing is shared between tests, so ordering doesn't matter (CI runs every
+/// file in one isolate, in random order). Build it in `setUp`, not inside a
+/// `testWidgets` body: it waits for [CounterBloc] to load, which a widget
+/// test's fake clock would never let happen.
+Future<AppDependencies> createTestApp([
   Map<String, Object> values = const <String, Object>{},
+  BudgetNotifier? budgetNotifier,
+  Locale Function()? deviceLocale,
 ]) async {
   await initTestPreferences(values);
-  // A fresh in-memory database per test, migrated from the seeded
-  // preferences exactly as an upgrading install would be.
-  await CounterRepository.init(database: testDatabase());
-  // InitEvent does `data.addAll(...)`, appending rather than replacing, so it
-  // cannot clear entries on its own — the list has to be emptied first or the
-  // previous test's rows survive the re-init.
-  CounterBloc()
-    ..data.clear()
-    ..add(InitEvent());
-  // Let the event be processed so state.data reflects the store again.
+  final repository = await CounterRepository.open(database: testDatabase());
+  final app = AppDependencies(
+    repository,
+    budgetNotifier: budgetNotifier,
+    deviceLocale: deviceLocale,
+  );
+  // Let InitEvent load the entries.
   await Future<void>.delayed(const Duration(milliseconds: 50));
+  return app;
 }
 
 /// An in-memory SQLite database for tests.

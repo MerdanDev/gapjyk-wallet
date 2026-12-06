@@ -7,7 +7,8 @@ import 'package:wallet/home/presentation/charts_page.dart';
 import '../helpers/helpers.dart';
 
 void main() {
-  setUp(resetAppState);
+  // The amounts read the currency symbol from the preferences.
+  setUp(initTestPreferences);
 
   final today = DateTime.now();
   final later = DateTime(today.year, today.month, today.day + 2, 9);

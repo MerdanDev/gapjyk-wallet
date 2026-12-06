@@ -1,10 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wallet/core/backup_service.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/counter/counter.dart';
-import 'package:wallet/counter/cubit/budget_cubit.dart';
-import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
@@ -15,17 +13,10 @@ import 'package:wallet/counter/infrastructure/backup_codec.dart';
 import '../helpers/helpers.dart';
 
 void main() {
+  late AppDependencies app;
   setUp(() async {
-    await resetAppState();
-    // Replacing swaps out the singleton cubits' lists; put them back so later
-    // tests in the shared isolate see the usual categories and budgets.
-    final categories = CounterCategoryCubit.instance.state;
-    final budgets = BudgetCubit.instance.state;
-    addTearDown(() {
-      CounterCategoryCubit.instance.replaceAll(categories);
-      BudgetCubit.instance.replaceAll(budgets);
-    });
-    CounterBloc().add(ChangeDateFilter(DateFilter.all));
+    app = await createTestApp();
+    app.bloc.add(ChangeDateFilter(DateFilter.all));
   });
 
   final when = DateTime(2025, 3, 4, 10);
@@ -58,14 +49,13 @@ void main() {
   );
 
   Future<void> seedLocal() async {
-    CounterCategoryCubit.instance
-        .addCategory(name: 'Local only', type: CategoryType.expense);
-    CounterBloc().add(IncomeExpenseEvent(amount: -3, description: 'local'));
+    app.categories.addCategory(name: 'Local only', type: CategoryType.expense);
+    app.bloc.add(IncomeExpenseEvent(amount: -3, description: 'local'));
     await Future<void>.delayed(const Duration(milliseconds: 50));
   }
 
   Future<void> restore({required bool replace}) async {
-    BackupService.instance.restore(backup, replace: replace);
+    app.backup.restore(backup, replace: replace);
     await Future<void>.delayed(const Duration(milliseconds: 50));
   }
 
@@ -73,22 +63,22 @@ void main() {
     await seedLocal();
     await restore(replace: true);
 
-    final data = CounterBloc().data;
+    final data = app.bloc.data;
     // Regression: restore only merged, so deleted entries came back and local
     // ones stayed.
     expect(data.map((e) => e.uuid), equals(['from-backup']));
-    final names = CounterCategoryCubit.instance.state.map((c) => c.name);
+    final names = app.categories.state.map((c) => c.name);
     expect(names, contains('From backup'));
     expect(names, isNot(contains('Local only')));
     // The fallback categories entries rely on survive a replace.
     expect(
-      CounterCategoryCubit.instance.state.map((c) => c.uuid),
+      app.categories.state.map((c) => c.uuid),
       containsAll([kDefaultExpenseCategoryUuid, kDefaultIncomeCategoryUuid]),
     );
-    expect(BudgetCubit.instance.budgetFor('backup-cat')?.limit, equals(40));
+    expect(app.budgets.budgetFor('backup-cat')?.limit, equals(40));
     expect(data.single.categoryUuid, equals('backup-cat'));
     expect(
-      CounterCategoryCubit.instance.byUuid('backup-cat'),
+      app.categories.byUuid('backup-cat'),
       equals(backupCategory),
     );
   });
@@ -102,19 +92,18 @@ void main() {
 
     for (final replace in [true, false]) {
       test('keeps that category (${replace ? 'replace' : 'merge'})', () async {
-        BackupService.instance.restore(
+        app.backup.restore(
           decodeBackup(utf8.encode(csv)),
           replace: replace,
         );
         await Future<void>.delayed(const Duration(milliseconds: 50));
 
         expect(
-          CounterCategoryCubit.instance.byUuid('backup-cat')?.name,
+          app.categories.byUuid('backup-cat')?.name,
           equals('From backup'),
         );
         expect(
-          CounterBloc()
-              .data
+          app.bloc.data
               .where((e) => e.uuid == 'from-backup')
               .single
               .categoryUuid,
@@ -128,18 +117,18 @@ void main() {
     await seedLocal();
     await restore(replace: false);
 
-    final uuids = CounterBloc().data.map((e) => e.uuid);
+    final uuids = app.bloc.data.map((e) => e.uuid);
     expect(uuids, contains('from-backup'));
-    expect(CounterBloc().data.any((e) => e.description == 'local'), isTrue);
+    expect(app.bloc.data.any((e) => e.description == 'local'), isTrue);
     expect(
-      CounterCategoryCubit.instance.state.map((c) => c.name),
+      app.categories.state.map((c) => c.name),
       containsAll(['From backup', 'Local only']),
     );
   });
 
   group('merge keeps the most recent edit', () {
     Future<IncomeExpense> addThenEdit() async {
-      final bloc = CounterBloc()
+      final bloc = app.bloc
         ..add(IncomeExpenseEvent(amount: -10, updatedAt: DateTime.now()));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final original = bloc.data.last;
@@ -157,12 +146,12 @@ void main() {
     }
 
     Future<IncomeExpense> mergeAndRead(IncomeExpense stale) async {
-      BackupService.instance.restore(
+      app.backup.restore(
         BackupData(entries: [stale]),
         replace: false,
       );
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      return CounterBloc().data.firstWhere((e) => e.uuid == stale.uuid);
+      return app.bloc.data.firstWhere((e) => e.uuid == stale.uuid);
     }
 
     test('over a backup copy dated later but edited earlier', () async {

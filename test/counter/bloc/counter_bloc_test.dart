@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
-import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
@@ -11,28 +11,23 @@ import 'package:wallet/counter/domain/income_expense.dart';
 import '../../helpers/helpers.dart';
 
 void main() {
-  // CounterBloc is a singleton that reads from SingletonSharedPreference when
-  // its InitEvent is processed. resetAppState clears the store and re-runs
-  // InitEvent, which must happen per-test: CI merges every file into one
-  // isolate and randomizes ordering, so sibling and cross-file tests would
-  // otherwise leave their entries in the shared instance.
-  setUp(resetAppState);
+  late AppDependencies app;
+  setUp(() async => app = await createTestApp());
 
   group('CounterBloc', () {
-    test('settles into a non-loading state over an empty store', () async {
-      final bloc = CounterBloc();
+    test('starts loading, then settles over an empty store', () async {
+      // A bloc of its own, observed from construction.
+      final bloc = AppDependencies(app.repository).bloc;
+      expect(bloc.state.loading, isTrue);
 
-      // The initial `loading: true` state is deliberately not asserted here.
-      // It exists only between the constructor adding InitEvent and that event
-      // being processed, and a singleton is constructed once per process — so
-      // after any other test has touched it, that window is unobservable.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(bloc.state.loading, isFalse);
       expect(bloc.state.data, isEmpty);
       expect(bloc.state.dateFilter, equals(DateFilter.all));
     });
 
     test('adding an IncomeExpenseEvent stores the entry', () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final countBefore = bloc.data.length;
@@ -45,14 +40,14 @@ void main() {
     });
 
     test('changing the date filter is reflected in the state', () async {
-      final bloc = CounterBloc()..add(ChangeDateFilter(DateFilter.month));
+      final bloc = app.bloc..add(ChangeDateFilter(DateFilter.month));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       expect(bloc.state.dateFilter, equals(DateFilter.month));
     });
 
     test('IncomeExpenseEvent honors a user-picked updatedAt', () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final picked = DateTime(2020, 3, 4, 9, 30);
@@ -67,7 +62,7 @@ void main() {
 
     test('UpdateIncomeExpenseEvent sets updatedAt and leaves createdAt',
         () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       bloc.add(IncomeExpenseEvent(amount: 2));
@@ -89,7 +84,7 @@ void main() {
       expect(updated.createdAt, equals(created.createdAt));
     });
     test('date filters key off the picked time, not the entry time', () async {
-      final bloc = CounterBloc()..add(ChangeDateFilter(DateFilter.day));
+      final bloc = app.bloc..add(ChangeDateFilter(DateFilter.day));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final yesterday = DateTime.now().subtract(const Duration(days: 1));
@@ -107,7 +102,7 @@ void main() {
     });
 
     test('the list is ordered newest first by picked time', () async {
-      final bloc = CounterBloc()..add(ChangeDateFilter(DateFilter.all));
+      final bloc = app.bloc..add(ChangeDateFilter(DateFilter.all));
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       bloc
@@ -120,7 +115,7 @@ void main() {
     });
 
     test('SelectUpdateCategory keeps the picked time', () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final picked = DateTime(2021, 6, 7, 8, 9);
@@ -144,18 +139,18 @@ void main() {
     });
 
     test('a backdated expense does not count toward this month', () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       await Future<void>.delayed(const Duration(milliseconds: 50));
 
       final lastMonth = DateTime.now().subtract(const Duration(days: 40));
       bloc.add(IncomeExpenseEvent(amount: -10, updatedAt: lastMonth));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final categoryUuid = bloc.data.last.categoryUuid!;
-      expect(BudgetCubit.spentThisMonth(categoryUuid), equals(0));
+      expect(spentThisMonth(bloc.data, categoryUuid), equals(0));
 
       bloc.add(IncomeExpenseEvent(amount: -3));
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(BudgetCubit.spentThisMonth(categoryUuid), equals(3));
+      expect(spentThisMonth(bloc.data, categoryUuid), equals(3));
     });
   });
 
@@ -178,7 +173,7 @@ void main() {
         bloc.state.data.firstWhere((e) => e.uuid == uuid);
 
     test('changing the amount', () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       final entry = await addEntry(bloc);
 
       bloc.add(
@@ -194,7 +189,7 @@ void main() {
     });
 
     test('changing the description', () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       final entry = await addEntry(bloc);
 
       bloc.add(
@@ -210,7 +205,7 @@ void main() {
     });
 
     test('recategorizing', () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       final entry = await addEntry(bloc);
 
       final category = CounterCategory(
@@ -235,7 +230,7 @@ void main() {
     }
 
     test('an empty string clears it', () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       final entry = await addWithDescription(bloc);
 
       bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, description: ' '));
@@ -245,7 +240,7 @@ void main() {
     });
 
     test('null keeps it', () async {
-      final bloc = CounterBloc();
+      final bloc = app.bloc;
       final entry = await addWithDescription(bloc);
 
       bloc.add(UpdateIncomeExpenseEvent(uuid: entry.uuid, amount: -2));
@@ -261,25 +256,21 @@ void main() {
     final alerts = <(String, double, double)>[];
     const categoryUuid = kDefaultExpenseCategoryUuid;
 
-    setUp(() {
+    setUp(() async {
       alerts.clear();
-      CounterBloc.budgetNotifier = ({
+      // An app whose budget alerts are recorded instead of shown.
+      app = await createTestApp(const {}, ({
         required category,
         required spentBefore,
         required spentAfter,
       }) async {
         alerts.add((category.uuid, spentBefore, spentAfter));
-      };
-      BudgetCubit.instance.setBudget(categoryUuid: categoryUuid, limit: 100);
-    });
-
-    tearDown(() {
-      CounterBloc.budgetNotifier = maybeNotifyBudgetThreshold;
-      BudgetCubit.instance.removeBudget(categoryUuid);
+      });
+      app.budgets.setBudget(categoryUuid: categoryUuid, limit: 100);
     });
 
     test('raising an amount reports the change in spend', () async {
-      final bloc = CounterBloc()..add(IncomeExpenseEvent(amount: -50));
+      final bloc = app.bloc..add(IncomeExpenseEvent(amount: -50));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final entry = bloc.data.last;
       expect(entry.categoryUuid, equals(categoryUuid));
@@ -305,7 +296,7 @@ void main() {
         createdAt: DateTime(2024),
         updatedAt: DateTime(2024),
       );
-      final bloc = CounterBloc()
+      final bloc = app.bloc
         ..add(IncomeExpenseEvent(amount: -90, category: elsewhere));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final entry = bloc.data.last;
@@ -326,7 +317,7 @@ void main() {
     });
 
     test('lowering an amount does not alert', () async {
-      final bloc = CounterBloc()..add(IncomeExpenseEvent(amount: -90));
+      final bloc = app.bloc..add(IncomeExpenseEvent(amount: -90));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final entry = bloc.data.last;
       alerts.clear();
@@ -339,7 +330,7 @@ void main() {
   });
 
   test('a restored entry without a category gets the fallback', () async {
-    final bloc = CounterBloc();
+    final bloc = app.bloc;
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     // E.g. a hand-edited backup row whose category isn't on its sheet.
@@ -363,7 +354,7 @@ void main() {
 
   group('search', () {
     Future<CounterBloc> seeded() async {
-      final bloc = CounterBloc()
+      final bloc = app.bloc
         ..add(ChangeDateFilter(DateFilter.all))
         ..add(
           IncomeExpenseEvent(
@@ -393,13 +384,6 @@ void main() {
     // unit test has to do it for the spelled-out date the search matches.
     setUpAll(() => initializeDateFormatting('en'));
 
-    // The query lives on the shared bloc singleton, so clear it — and wait
-    // for that to land — before the next test.
-    tearDown(() async {
-      CounterBloc().add(ChangeSearchQuery(''));
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    });
-
     test('matches description, amount and date', () async {
       final bloc = await seeded();
 
@@ -416,10 +400,7 @@ void main() {
 
     test('a renamed category is found by its new name at once', () async {
       final bloc = await seeded();
-      final categories = CounterCategoryCubit.instance;
-      final before = categories.state;
-      // The category singleton outlives this test; put it back.
-      addTearDown(() => categories.replaceAll(before));
+      final categories = app.categories;
       expect(await search(bloc, 'Groceries2'), isEmpty);
 
       // Entries only hold the uuid, so the rename changes no entry; the
@@ -438,7 +419,7 @@ void main() {
   });
 
   test('updating an entry that no longer exists is a no-op', () async {
-    final bloc = CounterBloc();
+    final bloc = app.bloc;
     await Future<void>.delayed(const Duration(milliseconds: 50));
     final before = bloc.state;
 

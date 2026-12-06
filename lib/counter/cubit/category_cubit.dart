@@ -1,24 +1,24 @@
 import 'package:bloc/bloc.dart';
 import 'package:uuid/uuid.dart';
 import 'package:wallet/core/shared_preference.dart';
-import 'package:wallet/counter/bloc/bloc.dart';
-import 'package:wallet/counter/counter.dart';
-import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 
+/// The category list. Other state reacts to its changes rather than being
+/// called from here: `CounterBloc` reassigns the entries of a deleted
+/// category and re-runs search after a rename, and `BudgetCubit` drops the
+/// budget of a deleted category.
 class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
-  factory CounterCategoryCubit() => instance;
-  CounterCategoryCubit._internal() : super([]) {
-    var categories = CounterRepository.getCounterCategoryList();
+  CounterCategoryCubit(this._repository) : super([]) {
+    var categories = _repository.getCounterCategoryList();
     // Seed default categories on first launch so the user has something to
     // start with. Guarded by a flag so they are not re-created if the user
     // later deletes all of them.
     if (categories.isEmpty &&
         !SingletonSharedPreference.loadDefaultCategoriesSeeded()) {
       categories = buildDefaultCategories();
-      CounterRepository.setCounterCategoryList(categories);
+      _repository.setCounterCategoryList(categories);
       SingletonSharedPreference.setDefaultCategoriesSeeded(value: true);
     } else {
       // Migration: ensure the fallback "Other" categories exist for users who
@@ -28,7 +28,7 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
     emit(categories);
   }
 
-  static CounterCategoryCubit instance = CounterCategoryCubit._internal();
+  final CounterRepository _repository;
 
   List<CounterCategory>? _indexed;
   Map<String, CounterCategory> _byUuid = const {};
@@ -48,7 +48,7 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
 
   /// Adds the per-type fallback categories if they are missing, persisting the
   /// updated list. Returns the (possibly unchanged) list.
-  static List<CounterCategory> _ensureDefaultCategories(
+  List<CounterCategory> _ensureDefaultCategories(
     List<CounterCategory> categories,
   ) {
     final missing = <CounterCategory>[];
@@ -63,7 +63,7 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
       return categories;
     }
     final updated = [...missing, ...categories];
-    CounterRepository.setCounterCategoryList(updated);
+    _repository.setCounterCategoryList(updated);
     return updated;
   }
 
@@ -87,7 +87,7 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
         updatedAt: now,
       ),
     ];
-    CounterRepository.setCounterCategoryList(categories);
+    _repository.setCounterCategoryList(categories);
     emit(categories);
   }
 
@@ -117,10 +117,8 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
           updatedAt: now,
         ),
       );
-    CounterRepository.setCounterCategoryList(update);
+    _repository.setCounterCategoryList(update);
     emit(update);
-    // Search matches category names, so re-run it against the new name.
-    CounterBloc.instance.add(CategoriesChanged());
   }
 
   /// Whether [uuid] is one of the per-type "Other" fallbacks, which entries
@@ -134,11 +132,8 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
     // but silently dropped its budget.
     if (isFallback(uuid)) return;
     final update = [...state]..removeWhere((element) => element.uuid == uuid);
-    CounterRepository.setCounterCategoryList(update);
-    CounterBloc.instance.add(CategoryDelete(uuid: uuid));
-    // Drop any monthly budget tied to the removed category so it doesn't
-    // linger as an orphan.
-    BudgetCubit.instance.removeBudget(uuid);
+    if (update.length == state.length) return;
+    _repository.setCounterCategoryList(update);
     emit(update);
   }
 
@@ -146,7 +141,7 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
   /// mode), keeping the fallback "Other" categories that entries rely on.
   void replaceAll(List<CounterCategory> categories) {
     final update = _ensureDefaultCategories([...categories]);
-    CounterRepository.setCounterCategoryList(update);
+    _repository.setCounterCategoryList(update);
     emit(update);
   }
 
@@ -178,7 +173,7 @@ class CounterCategoryCubit extends Cubit<List<CounterCategory>> {
         categories.add(category);
       }
     }
-    CounterRepository.setCounterCategoryList(categories);
+    _repository.setCounterCategoryList(categories);
     emit(categories);
     return updateList;
   }

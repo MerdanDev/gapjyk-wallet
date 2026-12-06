@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/category_icons.dart';
@@ -54,24 +55,24 @@ class _AddCounterCategoryDialogState extends State<AddCounterCategoryDialog> {
     // category with no visible label.
     if (name.isEmpty) return;
     if (widget.value != null) {
-      CounterCategoryCubit.instance.updateCategory(
-        uuid: widget.value!.uuid,
-        // An untouched name stays as is, so a default category keeps
-        // following the app's language; only a real rename replaces it.
-        name: name == _shownName ? null : name,
-        colorCode: colorCode,
-        iconCode: iconCode,
-      );
+      context.read<CounterCategoryCubit>().updateCategory(
+            uuid: widget.value!.uuid,
+            // An untouched name stays as is, so a default category keeps
+            // following the app's language; only a real rename replaces it.
+            name: name == _shownName ? null : name,
+            colorCode: colorCode,
+            iconCode: iconCode,
+          );
       Navigator.pop(
         context,
       );
     } else {
-      CounterCategoryCubit.instance.addCategory(
-        name: name,
-        type: widget.isMinus ? CategoryType.expense : CategoryType.income,
-        colorCode: colorCode,
-        iconCode: iconCode,
-      );
+      context.read<CounterCategoryCubit>().addCategory(
+            name: name,
+            type: widget.isMinus ? CategoryType.expense : CategoryType.income,
+            colorCode: colorCode,
+            iconCode: iconCode,
+          );
       Navigator.pop(
         context,
       );

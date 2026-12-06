@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:wallet/home/application/notification_cubit.dart';
 import 'package:wallet/l10n/l10n.dart';
@@ -28,11 +29,12 @@ class _NotificationAddScreenState extends State<NotificationAddScreen> {
   }
 
   void _save() {
-    final added = NotificationCubit.instance.addNotification(
-      dateTime: date,
-      title: _titleController.text.isNotEmpty ? _titleController.text : null,
-      body: _bodyController.text.isNotEmpty ? _bodyController.text : null,
-    );
+    final added = context.read<NotificationCubit>().addNotification(
+          dateTime: date,
+          title:
+              _titleController.text.isNotEmpty ? _titleController.text : null,
+          body: _bodyController.text.isNotEmpty ? _bodyController.text : null,
+        );
     if (!added) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.reminderInPast)),
