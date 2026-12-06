@@ -15,6 +15,7 @@ import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/core/widget_service.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/counter_cubit.dart';
+import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/firebase_options.dart';
 
 class AppBlocObserver extends BlocObserver {
@@ -60,8 +61,15 @@ Future<void> bootstrap(
   final pref = await SharedPreferences.getInstance();
   SingletonSharedPreference.init(pref);
 
-  // Optional hook (dev flavor only) to prime SharedPreferences before the
-  // bloc/cubit singletons read their initial state — e.g. seeding demo data.
+  // Also before runApp: the bloc/cubit singletons read their initial lists
+  // from here synchronously. Local I/O only (open, and on the first launch
+  // after the upgrade a one-time copy of the JSON store), so not time-boxed
+  // like the network-bound steps; a failure before that copy falls back to
+  // SharedPreferences inside init.
+  await CounterRepository.init();
+
+  // Optional hook (dev flavor only) to prime storage before the bloc/cubit
+  // singletons read their initial state — e.g. seeding demo data.
   if (onPrefsReady != null) {
     await onPrefsReady();
   }

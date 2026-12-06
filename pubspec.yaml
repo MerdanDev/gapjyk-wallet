@@ -10,6 +10,8 @@ dependencies:
   bloc: ^9.0.0
   calendar_view: ^1.4.0
   device_info_plus: ^11.3.0
+  drift: ^2.34.4
+  drift_flutter: ^0.3.1
   equatable: ^2.0.7
   excel: ^4.0.6
   file_picker: ^11.0.0
@@ -38,6 +40,8 @@ dev_dependencies:
   bloc_test: ^10.0.0
   # Test-only: provides setupFirebaseCoreMocks() via its test.dart entrypoint,
   # so widget tests can build App without a real Firebase app.
+  build_runner: ^2.15.1
+  drift_dev: ^2.34.0
   firebase_core_platform_interface: ^6.0.3
   flutter_test:
     sdk: flutter

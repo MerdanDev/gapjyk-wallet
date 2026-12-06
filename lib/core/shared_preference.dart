@@ -140,4 +140,12 @@ class SingletonSharedPreference {
   static Future<bool> setScanTextToDescription({required bool value}) {
     return instance._pref.setBool(KeyData.scanTextToDescription, value);
   }
+
+  static bool loadSqliteMigrationDone() {
+    return instance._pref.getBool(KeyData.sqliteMigrationDone) ?? false;
+  }
+
+  static Future<bool> setSqliteMigrationDone({required bool value}) {
+    return instance._pref.setBool(KeyData.sqliteMigrationDone, value);
+  }
 }

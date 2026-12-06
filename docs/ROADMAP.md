@@ -7,13 +7,13 @@ are not commitments. Remove each item when it ships.
 
 | # | Change | Why |
 |---|---|---|
-| 1 | Move storage from SharedPreferences to SQLite (drift) | Every change re-saves the whole transaction list as one JSON string; startup, saving and memory all grow with the data |
-| 2 | Store only the category id in each transaction | The embedded copy caused stale-name bugs and makes a rename rewrite every entry |
-| 3 | Replace singletons with injected repositories | Global state makes tests depend on shared state across the isolate |
-| 4 | Split `CounterBloc` (transactions, filters/search, budgets) | One bloc does entries, filters, search, restore, migration and budget alerts |
-| 5 | Store money as whole cents (`int`) | Rules out rounding drift in totals; input already works in cents |
-| 6 | Delete markers alongside `editedAt` | Deletions survive a merge; groundwork for cloud sync |
-| 7 | Heavy work off the UI thread | Charts, calendar and budget totals as database queries or in an isolate |
+| 1 | Drop the embedded category from `IncomeExpense` | The database already stores only the id; the in-memory copy still has to be kept in sync on every rename |
+| 2 | Replace singletons with injected repositories | Global state makes tests depend on shared state across the isolate |
+| 3 | Split `CounterBloc` (transactions, filters/search, budgets) | One bloc does entries, filters, search, restore, migration and budget alerts |
+| 4 | Store money as whole cents (`int`) | Rules out rounding drift in totals; input already works in cents |
+| 5 | Delete markers alongside `editedAt` | Deletions survive a merge; groundwork for cloud sync |
+| 6 | Heavy work off the UI thread | Charts, calendar and budget totals as SQL queries (indexes on date and category exist) |
+| 7 | Delete the frozen SharedPreferences JSON copy, one release after the SQLite migration | It is kept only as a recovery net for the upgrade |
 
 ## Features with the best payoff
 

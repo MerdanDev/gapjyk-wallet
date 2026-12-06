@@ -26,4 +26,8 @@ class KeyData {
   static const String lastAutoBackupAt = 'lastAutoBackupAt';
   static const String weekStart = 'weekStart';
   static const String scanTextToDescription = 'scanTextToDescription';
+
+  /// Set once the JSON lists above have been copied into SQLite; from then on
+  /// the database is the source of truth and those keys are a frozen copy.
+  static const String sqliteMigrationDone = 'sqliteMigrationDone';
 }

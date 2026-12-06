@@ -1,4 +1,3 @@
-import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
 import 'package:wallet/core/shared_preference.dart';
@@ -6,6 +5,7 @@ import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/infrastructure/counter_repository.dart';
 
 /// Populates the local store with realistic demo data for taking Play Store /
 /// marketing screenshots that show off the newer UI (category icons in the
@@ -32,8 +32,7 @@ class DevSeed {
   static const Uuid _uuid = Uuid();
 
   static Future<void> seed() async {
-    final hasData =
-        (SingletonSharedPreference.loadIncomeExpenseList() ?? '').isNotEmpty;
+    final hasData = CounterRepository.getIncomeExpenseList().isNotEmpty;
     if (hasData && !_forceReseed) return;
 
     final now = DateTime.now();
@@ -99,15 +98,9 @@ class DevSeed {
       _budget(cat('Health').uuid, 120, now),
     ];
 
-    await SingletonSharedPreference.setCounterCategory(
-      jsonEncode(categories.map((e) => e.toMap()).toList()),
-    );
-    await SingletonSharedPreference.setIncomeExpenseList(
-      jsonEncode(entries.map((e) => e.toMap()).toList()),
-    );
-    await SingletonSharedPreference.setCategoryBudgetList(
-      jsonEncode(budgets.map((e) => e.toMap()).toList()),
-    );
+    await CounterRepository.setCounterCategoryList(categories);
+    await CounterRepository.setIncomeExpenseList(entries);
+    await CounterRepository.setCategoryBudgetList(budgets);
 
     // Skip onboarding and keep the seeded categories/data as the source of
     // truth so the singletons don't re-seed or run the legacy migration.
