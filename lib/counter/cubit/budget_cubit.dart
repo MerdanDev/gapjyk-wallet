@@ -1,19 +1,31 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:wallet/core/utils.dart';
-import 'package:wallet/counter/bloc/bloc.dart';
+import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
+import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 
-/// Holds the per-category monthly spending limits and exposes the derived
-/// "spent this month" figures used by the budgets UI and threshold alerts.
+/// Holds the per-category monthly spending limits.
 ///
 /// Budgets are keyed by category uuid; a category has at most one budget.
+/// Deleting a category drops its budget: it watches the category cubit.
 class BudgetCubit extends Cubit<List<CategoryBudget>> {
-  factory BudgetCubit() => instance;
-  BudgetCubit._internal() : super(CounterRepository.getCategoryBudgetList());
+  BudgetCubit(this._repository, CounterCategoryCubit categories)
+      : super(_repository.getCategoryBudgetList()) {
+    _categories = categories.stream.listen(pruneOrphans);
+  }
 
-  static final BudgetCubit instance = BudgetCubit._internal();
+  final CounterRepository _repository;
+  late final StreamSubscription<List<CounterCategory>> _categories;
+
+  @override
+  Future<void> close() async {
+    await _categories.cancel();
+    return super.close();
+  }
 
   /// The budget for [categoryUuid], or null if none is set.
   CategoryBudget? budgetFor(String categoryUuid) {
@@ -46,7 +58,7 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
       final index = update.indexWhere((b) => b.categoryUuid == categoryUuid);
       update[index] = existing.copyWith(limit: limit, updatedAt: now);
     }
-    CounterRepository.setCategoryBudgetList(update);
+    _repository.setCategoryBudgetList(update);
     emit(update);
   }
 
@@ -54,7 +66,7 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
     final update = [...state]
       ..removeWhere((b) => b.categoryUuid == categoryUuid);
     if (update.length == state.length) return;
-    CounterRepository.setCategoryBudgetList(update);
+    _repository.setCategoryBudgetList(update);
     emit(update);
   }
 
@@ -64,7 +76,7 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
   /// Replaces every budget with [incoming] (a restore in "replace" mode).
   void replaceAll(List<CategoryBudget> incoming) {
     final update = [...incoming];
-    CounterRepository.setCategoryBudgetList(update);
+    _repository.setCategoryBudgetList(update);
     emit(update);
   }
 
@@ -80,33 +92,33 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
         update[index] = budget;
       }
     }
-    CounterRepository.setCategoryBudgetList(update);
+    _repository.setCategoryBudgetList(update);
     emit(update);
   }
 
   /// Drops budgets whose category no longer exists, so a deleted category does
-  /// not leave an orphan limit behind. Call after category deletions.
+  /// not leave an orphan limit behind. Runs on every category change.
   void pruneOrphans(List<CounterCategory> categories) {
     final ids = categories.map((c) => c.uuid).toSet();
     final update = state.where((b) => ids.contains(b.categoryUuid)).toList();
     if (update.length == state.length) return;
-    CounterRepository.setCategoryBudgetList(update);
+    _repository.setCategoryBudgetList(update);
     emit(update);
   }
+}
 
-  /// Total spent this calendar month against [categoryUuid], as a positive
-  /// amount. Sums only expense entries (stored as negative amounts) dated in
-  /// the current month, read from the single source of truth in [CounterBloc].
-  static double spentThisMonth(String categoryUuid) {
-    final now = DateTime.now();
-    var total = 0.0;
-    for (final e in CounterBloc.instance.data) {
-      if (e.categoryUuid == categoryUuid &&
-          e.amount < 0 &&
-          isSameMonth(now, e.occurredAt)) {
-        total += e.amount.abs();
-      }
+/// Total spent this calendar month against [categoryUuid] in [entries], as a
+/// positive amount. Sums only expenses (stored as negative amounts) dated in
+/// the current month.
+double spentThisMonth(Iterable<IncomeExpense> entries, String categoryUuid) {
+  final now = DateTime.now();
+  var total = 0.0;
+  for (final e in entries) {
+    if (e.categoryUuid == categoryUuid &&
+        e.amount < 0 &&
+        isSameMonth(now, e.occurredAt)) {
+      total += e.amount.abs();
     }
-    return total;
   }
+  return total;
 }

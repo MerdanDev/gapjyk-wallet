@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
@@ -19,6 +20,8 @@ Future<void> showBudgetEditor(
   CounterCategory category,
   CategoryBudget? existing,
 ) async {
+  // Read before the dialog: the context may be gone once it closes.
+  final budgets = context.read<BudgetCubit>();
   final controller = TextEditingController(
     text: existing != null ? _trimZeros(existing.limit) : '',
   );
@@ -55,7 +58,7 @@ Future<void> showBudgetEditor(
               decoration: InputDecoration(
                 labelText: context.l10n.monthlyLimit,
                 border: const OutlineInputBorder(),
-                suffixText: CurrencyCubit.instance.state,
+                suffixText: context.read<CurrencyCubit>().state,
                 errorText: error,
               ),
             ),
@@ -87,7 +90,7 @@ Future<void> showBudgetEditor(
   );
   if (result == null) return;
   // A zero/blank limit clears the budget; the cubit treats <= 0 as "remove".
-  BudgetCubit.instance.setBudget(categoryUuid: category.uuid, limit: result);
+  budgets.setBudget(categoryUuid: category.uuid, limit: result);
 }
 
 /// Parses the budget field. Blank means 0 (clear the budget); `,` is accepted

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/counter.dart';
@@ -9,13 +10,9 @@ import 'package:wallet/counter/domain/date_filter.dart';
 import '../helpers/helpers.dart';
 
 void main() {
+  late AppDependencies app;
   setUp(() async {
-    await resetAppState();
-    final original = WeekStartCubit.deviceLocale;
-    addTearDown(() async {
-      WeekStartCubit.deviceLocale = original;
-      await WeekStartCubit.instance.change(WeekStart.device);
-    });
+    app = await createTestApp(const {}, null, () => const Locale('en', 'US'));
   });
 
   test('the locale decides the default first day', () {
@@ -28,8 +25,7 @@ void main() {
   });
 
   test('"device" follows the device region; a choice overrides it', () async {
-    final cubit = WeekStartCubit.instance;
-    WeekStartCubit.deviceLocale = () => const Locale('en', 'US');
+    final cubit = app.weekStart;
     expect(cubit.firstWeekday, DateTime.sunday);
 
     await cubit.change(WeekStart.monday);
@@ -44,13 +40,13 @@ void main() {
     final probe = isSunday
         ? DateTime(now.year, now.month, now.day - 1, 12)
         : DateTime(now.year, now.month, now.day - now.weekday, 12);
-    final bloc = CounterBloc()
+    final bloc = app.bloc
       ..add(IncomeExpenseEvent(amount: -1, updatedAt: probe))
       ..add(ChangeDateFilter(DateFilter.week));
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     Future<bool> shown(WeekStart start) async {
-      await WeekStartCubit.instance.change(start);
+      await app.weekStart.change(start);
       await Future<void>.delayed(const Duration(milliseconds: 50));
       return bloc.state.data.any((e) => e.occurredAt == probe);
     }

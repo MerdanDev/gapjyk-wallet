@@ -69,16 +69,15 @@ class CandleChartPageState extends State<CandleChartPage> {
           child: SizedBox(
             height: areaHeight,
             child: BlocBuilder<CounterBloc, CounterState>(
-              bloc: CounterBloc.instance,
               builder: (context, state) {
-                if (CounterBloc.instance.data.isEmpty) {
+                if (context.read<CounterBloc>().data.isEmpty) {
                   return Center(
                     child: Text(context.l10n.noData),
                   );
                 }
                 // Sort a copy: sorting the bloc's master list in place would
                 // reorder the source of truth every other screen reads.
-                final data = [...CounterBloc.instance.data]..sort(
+                final data = [...context.read<CounterBloc>().data]..sort(
                     (a, b) => a.occurredAt.compareTo(b.occurredAt),
                   );
                 final date =
@@ -211,9 +210,11 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
     final budgeted = <CounterCategory>[];
     final unbudgeted = <CounterCategory>[];
 
-    for (final category in CounterCategoryCubit.instance.state
+    for (final category in context
+        .read<CounterCategoryCubit>()
+        .state
         .where((e) => e.type == CategoryType.expense)) {
-      final budget = BudgetCubit.instance.budgetFor(category.uuid);
+      final budget = context.read<BudgetCubit>().budgetFor(category.uuid);
       if (budget != null && budget.limit > 0) {
         budgeted.add(category);
       } else if (_spentFor(category) > 0) {
@@ -237,14 +238,14 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
       );
     }
 
-    final symbol = CurrencyCubit.instance.state;
+    final symbol = context.read<CurrencyCubit>().state;
     // Largest budget outermost so the most prominent ring is the biggest limit.
     final slices = [
       for (final c in budgeted)
         _BudgetSlice(
           category: c,
           spent: _spentFor(c),
-          limit: BudgetCubit.instance.budgetFor(c.uuid)!.limit,
+          limit: context.read<BudgetCubit>().budgetFor(c.uuid)!.limit,
         ),
     ]..sort((a, b) => b.limit.compareTo(a.limit));
 
@@ -257,7 +258,8 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
             slices: slices,
             totalSpent: slices.fold<double>(0, (s, e) => s + e.spent),
             totalLimit: slices.fold<double>(0, (s, e) => s + e.limit),
-            onEdit: (c) => _edit(c, BudgetCubit.instance.budgetFor(c.uuid)),
+            onEdit: (c) =>
+                _edit(c, context.read<BudgetCubit>().budgetFor(c.uuid)),
           ),
           const SizedBox(height: 16),
           for (var i = 0; i < slices.length; i++)
@@ -267,7 +269,7 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
               symbol: symbol,
               onTap: () => _edit(
                 slices[i].category,
-                BudgetCubit.instance.budgetFor(slices[i].category.uuid),
+                context.read<BudgetCubit>().budgetFor(slices[i].category.uuid),
               ),
             ),
         ],

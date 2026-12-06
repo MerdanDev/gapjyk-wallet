@@ -21,8 +21,7 @@ class CategoryBuilder extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocSelector<CounterCategoryCubit, List<CounterCategory>,
         CounterCategory?>(
-      bloc: CounterCategoryCubit.instance,
-      selector: (_) => CounterCategoryCubit.instance.byUuid(uuid),
+      selector: (_) => context.read<CounterCategoryCubit>().byUuid(uuid),
       builder: builder,
     );
   }

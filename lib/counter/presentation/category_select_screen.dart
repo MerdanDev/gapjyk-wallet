@@ -24,13 +24,14 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
         title: Text(widget.category.displayName(context.l10n)),
       ),
       body: BlocBuilder<CounterBloc, CounterState>(
-        bloc: CounterBloc.instance,
         builder: (context, state) {
           // Entries of this category's type that sit in some other
           // category. (It used to list uncategorized entries, but migration
           // gives every entry a category, so the screen was always empty.)
           final isIncome = widget.category.type == CategoryType.income;
-          final data = CounterBloc.instance.data
+          final data = context
+              .read<CounterBloc>()
+              .data
               .where(
                 (e) =>
                     (isIncome ? e.amount > 0 : e.amount < 0) &&
@@ -79,12 +80,12 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
       floatingActionButton: selectedItems.isNotEmpty
           ? FloatingActionButton(
               onPressed: () {
-                CounterBloc.instance.add(
-                  SelectUpdateCategory(
-                    uuids: selectedItems.toList(),
-                    category: widget.category,
-                  ),
-                );
+                context.read<CounterBloc>().add(
+                      SelectUpdateCategory(
+                        uuids: selectedItems.toList(),
+                        category: widget.category,
+                      ),
+                    );
                 // Back to the category, which now lists the moved entries.
                 Navigator.pop(context);
               },

@@ -58,7 +58,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
         ],
       ),
       body: BlocBuilder<CounterCategoryCubit, List<CounterCategory>>(
-        bloc: CounterCategoryCubit.instance,
         builder: (context, state) {
           return ListView.builder(
             itemCount: state.length,
@@ -84,9 +83,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   return result;
                 },
                 onDismissed: (direction) {
-                  CounterCategoryCubit.instance.deleteCategory(
-                    uuid: category.uuid,
-                  );
+                  context.read<CounterCategoryCubit>().deleteCategory(
+                        uuid: category.uuid,
+                      );
                 },
                 child: ListTile(
                   onTap: () {

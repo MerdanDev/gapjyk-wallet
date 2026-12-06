@@ -1,8 +1,8 @@
 import 'package:calendar_view/calendar_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/counter/counter.dart';
-import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/home/presentation/calendar_page.dart';
@@ -10,10 +10,11 @@ import 'package:wallet/home/presentation/calendar_page.dart';
 import '../helpers/helpers.dart';
 
 void main() {
-  setUp(resetAppState);
+  late AppDependencies app;
+  setUp(() async => app = await createTestApp());
 
-  /// The singleton bloc lives outside the test's fake-async zone, so its stream
-  /// only delivers once real time passes.
+  /// The bloc was built in setUp, outside the test's fake-async zone, so its
+  /// stream only delivers once real time passes.
   Future<void> settle(WidgetTester tester) async {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 30)),
@@ -28,10 +29,10 @@ void main() {
 
   testWidgets('grid follows records added and moved while it is open',
       (tester) async {
-    await tester.pumpApp(const CalendarPage(), withAppBlocs: true);
+    await tester.pumpApp(const CalendarPage(), app: app);
     await settle(tester);
 
-    final bloc = CounterBloc()..add(IncomeExpenseEvent(amount: -5));
+    final bloc = app.bloc..add(IncomeExpenseEvent(amount: -5));
     await settle(tester);
     final entry = bloc.data.last;
     final today = DateTime.now();
@@ -70,14 +71,11 @@ void main() {
           iconCode: Icons.star.codePoint,
         ),
     ];
-    // Entries name their category by uuid, so it must be in the list. The
-    // category singleton outlives this test; put it back.
-    final categories = CounterCategoryCubit.instance;
-    final before = categories.state;
-    addTearDown(() => categories.replaceAll(before));
-    categories.replaceAll([...before, ...busy]);
+    // Entries name their category by uuid, so it must be in the list.
+    final categories = app.categories;
+    categories.replaceAll([...categories.state, ...busy]);
 
-    final bloc = CounterBloc();
+    final bloc = app.bloc;
     final today = DateTime.now();
     for (var i = 0; i < busy.length; i++) {
       bloc.add(
@@ -89,7 +87,7 @@ void main() {
       );
     }
 
-    await tester.pumpApp(const CalendarPage(), withAppBlocs: true);
+    await tester.pumpApp(const CalendarPage(), app: app);
     await settle(tester);
 
     // Regression: a fixed six-chip cap overflowed the cell by up to 136px.

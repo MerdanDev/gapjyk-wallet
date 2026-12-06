@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
@@ -24,7 +25,6 @@ class BudgetPage extends StatelessWidget {
       // Rebuild when categories change (add/remove/rename) and when any budget
       // changes; spent amounts are read live from the CounterBloc on build.
       body: BlocBuilder<CounterCategoryCubit, List<CounterCategory>>(
-        bloc: CounterCategoryCubit.instance,
         builder: (context, categories) {
           final expenses =
               categories.where((c) => c.type == CategoryType.expense).toList();
@@ -40,7 +40,6 @@ class BudgetPage extends StatelessWidget {
             );
           }
           return BlocBuilder<BudgetCubit, List<CategoryBudget>>(
-            bloc: BudgetCubit.instance,
             builder: (context, _) {
               return ListView.separated(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -66,9 +65,10 @@ class _BudgetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cls = Theme.of(context).colorScheme;
-    final symbol = CurrencyCubit.instance.state;
-    final budget = BudgetCubit.instance.budgetFor(category.uuid);
-    final spent = BudgetCubit.spentThisMonth(category.uuid);
+    final symbol = context.read<CurrencyCubit>().state;
+    final budget = context.read<BudgetCubit>().budgetFor(category.uuid);
+    final spent =
+        spentThisMonth(context.read<CounterBloc>().data, category.uuid);
 
     final leading = CircleAvatar(
       backgroundColor: category.colorCode != null

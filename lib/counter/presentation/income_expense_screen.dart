@@ -39,9 +39,10 @@ class _IncomeExpenseScreenState extends State<IncomeExpenseScreen> {
         ],
       ),
       body: BlocBuilder<CounterBloc, CounterState>(
-        bloc: CounterBloc.instance,
         builder: (context, state) {
-          final data = CounterBloc.instance.data
+          final data = context
+              .read<CounterBloc>()
+              .data
               .where(
                 // By uuid: the category may have been edited since this
                 // screen was opened, so full equality would miss its entries.

@@ -1,18 +1,12 @@
-import 'dart:async';
-
 import 'package:bloc/bloc.dart';
 import 'package:wallet/core/shared_preference.dart';
-import 'package:wallet/core/widget_service.dart';
 
 /// Holds the currency symbol shown next to every monetary amount. It is a
 /// free-text value chosen during onboarding (and editable in settings), so it
 /// can be a sign like `$`/`€` or a short code like `TMT`/`m`.
 class CurrencyCubit extends Cubit<String> {
-  factory CurrencyCubit() => instance;
-  CurrencyCubit._internal()
+  CurrencyCubit()
       : super(SingletonSharedPreference.loadCurrencySymbol() ?? defaultSymbol);
-
-  static final CurrencyCubit instance = CurrencyCubit._internal();
 
   static const String defaultSymbol = 'TMT';
 
@@ -21,8 +15,6 @@ class CurrencyCubit extends Cubit<String> {
     if (trimmed == state) return;
     await SingletonSharedPreference.setCurrencySymbol(trimmed);
     emit(trimmed);
-    // Re-render the widget so its amounts pick up the new symbol.
-    unawaited(WidgetService.sync());
   }
 }
 

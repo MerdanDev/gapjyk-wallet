@@ -26,7 +26,7 @@ void main() {
       ),
     ).thenAnswer((_) async {});
     when(() => service.deleteNotification(any())).thenAnswer((_) async {});
-    cubit = NotificationCubit.withService(service);
+    cubit = NotificationCubit(service);
   });
 
   tearDown(() => cubit.close());

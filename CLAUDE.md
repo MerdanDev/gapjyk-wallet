@@ -22,9 +22,11 @@ Lint: `very_good_analysis`.
 ## Architecture
 - **Feature-first** (`lib/{counter,home,onboarding,l10n}`, shared code in `lib/core`), each
   layered application / domain / infrastructure / presentation. State is bloc/cubit.
-- Firebase is initialized in `bootstrap.dart` / flavor mains — analytics + push messaging.
-- **3 flavors** with `main_*.dart` entry points; there is also a bare `main.dart`. Prefer the
-  flavored targets for anything shippable.
+- **No singletons:** `lib/app/app_dependencies.dart` builds every bloc/cubit/service once
+  around the opened `CounterRepository` and provides them above `MaterialApp`; widgets use
+  `context.read/watch`. Cubits never call each other — dependents subscribe to streams (a
+  category change → `CounterBloc` re-checks entries, `BudgetCubit` prunes budgets).
+- **3 flavors** (`main_*.dart`) plus a bare `main.dart`; prefer the flavored targets.
 
 ## Gotchas
 - **The release workflow refuses a tag that disagrees with `pubspec.yaml`.** Because this app
@@ -34,12 +36,12 @@ Lint: `very_good_analysis`.
   of a 91MB GitHub APK, but the bundle uploaded to Play must keep it or Chromebooks and x86
   devices can no longer install.
 - `lib/counter/` kept its Very Good CLI name but is the **core transactions feature**
-  (`CounterBloc` singleton holds every entry), not dead scaffold. Only `CounterCubit` is a
+  (`CounterBloc` holds every entry), not dead scaffold. Only `CounterCubit` is a
   scaffold leftover; the balance is `CounterState.balance`.
-- OCR uses `flutter_tesseract_ocr`, which needs trained-data assets bundled — check `assets/`
-  and platform setup before touching the scan flow.
-- CI (`.github/workflows/main.yaml`) enforces `very_good_analysis` + coverage. Test suite was
-  recently repaired to be "order-independent under a shared isolate" — keep tests isolate-safe.
+- OCR (`flutter_tesseract_ocr`) needs its trained-data assets bundled — check `assets/` first.
+- CI (`.github/workflows/main.yaml`) enforces `very_good_analysis` + coverage, all files in one
+  isolate in random order. Each test builds its own state: `app = await createTestApp()` in
+  `setUp` (not in a `testWidgets` body: it waits on real time), then `pumpApp(w, app: app)`.
 - **`bootstrap.dart` must not block the first frame** — a blocking pre-`runApp` call strands
   the app on the splash screen. Allowed list and `_guard`: **Deeper notes → backup**.
 - **A transaction's date is `updatedAt` (via `IncomeExpense.occurredAt`), not `createdAt`.**
@@ -72,8 +74,7 @@ Lint: `very_good_analysis`.
   and the calendar's month paging.
 
 ## Deeper notes
-- [roadmap](docs/ROADMAP.md) — agreed architecture changes and feature ideas. Load when
-  planning new work.
+- [roadmap](docs/ROADMAP.md) — agreed architecture changes and feature ideas; load when planning.
 - [storage](.claude/docs/storage.md) — SQLite schema, the one-time migration from
   SharedPreferences, incremental writes, test databases. Load when touching persistence.
 - [backup](.claude/docs/backup.md) — backup/restore, the dual (private + MediaStore/Files)

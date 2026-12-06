@@ -69,13 +69,22 @@ void main() {
       );
 
   late Directory dir;
+  CounterRepository? open;
+
+  /// Opens a repository on [db], closing the one open before: a restart.
+  Future<CounterRepository> reopen(AppDatabase db) async {
+    await open?.close();
+    return open = await CounterRepository.open(database: db);
+  }
+
   setUp(() async {
+    open = null;
     await initTestPreferences();
     dir = Directory.systemTemp.createTempSync('wallet_db_test');
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
   });
   tearDown(() async {
-    await CounterRepository.close();
+    await open?.close();
     dir.deleteSync(recursive: true);
   });
 
@@ -96,55 +105,55 @@ void main() {
     });
     final json = SingletonSharedPreference.loadIncomeExpenseList();
 
-    await CounterRepository.init(database: fileDb());
+    final repo = await reopen(fileDb());
 
-    expect(CounterRepository.usesSqlite, isTrue);
+    expect(repo.usesSqlite, isTrue);
     expect(SingletonSharedPreference.loadSqliteMigrationDone(), isTrue);
     expect(
-      CounterRepository.getIncomeExpenseList(),
+      repo.getIncomeExpenseList(),
       equals([entry('a', cat: food), entry('b', cat: orphan, editedAt: t)]),
     );
     expect(
-      CounterRepository.getCounterCategoryList(),
+      repo.getCounterCategoryList(),
       equals([food, orphan]),
     );
-    expect(CounterRepository.getCategoryBudgetList(), equals([budget]));
+    expect(repo.getCategoryBudgetList(), equals([budget]));
     // The JSON stays as it was: a recovery copy, never written again.
-    await CounterRepository.setIncomeExpenseList([]);
+    await repo.setIncomeExpenseList([]);
     expect(SingletonSharedPreference.loadIncomeExpenseList(), equals(json));
   });
 
   test('edits survive a restart, in order, without the JSON store', () async {
     final food = category('food');
-    await CounterRepository.init(database: fileDb());
-    await CounterRepository.setCounterCategoryList([food]);
+    final repo = await reopen(fileDb());
+    await repo.setCounterCategoryList([food]);
     final a = entry('a', cat: food);
     final b = entry('bb', cat: food);
     final c = entry('ccc');
-    await CounterRepository.setIncomeExpenseList([a, b]);
+    await repo.setIncomeExpenseList([a, b]);
     // Edit in place, delete, and append: the incremental path.
     final edited = b.copyWith(amount: -99, editedAt: t);
-    await CounterRepository.setIncomeExpenseList([edited, c]);
-    await CounterRepository.setCategoryBudgetList([budget]);
+    await repo.setIncomeExpenseList([edited, c]);
+    await repo.setCategoryBudgetList([budget]);
 
-    await CounterRepository.init(database: fileDb());
+    final restarted = await reopen(fileDb());
 
-    expect(CounterRepository.getIncomeExpenseList(), equals([edited, c]));
-    expect(CounterRepository.getCategoryBudgetList(), equals([budget]));
+    expect(restarted.getIncomeExpenseList(), equals([edited, c]));
+    expect(restarted.getCategoryBudgetList(), equals([budget]));
     expect(SingletonSharedPreference.loadIncomeExpenseList(), isNull);
   });
 
   test('a reordered list (e.g. a restore) is stored in its new order',
       () async {
-    await CounterRepository.init(database: fileDb());
+    final repo = await reopen(fileDb());
     final list = [entry('a'), entry('bb'), entry('ccc')];
-    await CounterRepository.setIncomeExpenseList(list);
-    await CounterRepository.setIncomeExpenseList(list.reversed.toList());
+    await repo.setIncomeExpenseList(list);
+    await repo.setIncomeExpenseList(list.reversed.toList());
 
-    await CounterRepository.init(database: fileDb());
+    final restarted = await reopen(fileDb());
 
     expect(
-      CounterRepository.getIncomeExpenseList().map((e) => e.uuid),
+      restarted.getIncomeExpenseList().map((e) => e.uuid),
       equals(['ccc', 'bb', 'a']),
     );
   });
@@ -161,26 +170,25 @@ void main() {
         KeyData.incomeExpenseList: encode([legacy(entry('a'), food)]),
       });
 
-      await CounterRepository.init(database: broken());
+      final repo = await reopen(broken());
 
-      expect(CounterRepository.usesSqlite, isFalse);
+      expect(repo.usesSqlite, isFalse);
       expect(SingletonSharedPreference.loadSqliteMigrationDone(), isFalse);
       expect(
-        CounterRepository.getIncomeExpenseList(),
+        repo.getIncomeExpenseList(),
         equals([entry('a', cat: food)]),
       );
-      await CounterRepository.setIncomeExpenseList([]);
-      expect(CounterRepository.getIncomeExpenseList(), isEmpty);
+      await repo.setIncomeExpenseList([]);
+      expect(repo.getIncomeExpenseList(), isEmpty);
     });
 
     test('after it, init fails rather than show stale data', () async {
       await initTestPreferences({KeyData.sqliteMigrationDone: true});
 
       await expectLater(
-        CounterRepository.init(database: broken()),
+        CounterRepository.open(database: broken()),
         throwsStateError,
       );
-      expect(CounterRepository.usesSqlite, isFalse);
     });
   });
 }

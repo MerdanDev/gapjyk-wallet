@@ -6,15 +6,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tz;
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/analytics_service.dart';
 import 'package:wallet/core/backup_service.dart';
-import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
-import 'package:wallet/core/widget_service.dart';
-import 'package:wallet/counter/bloc/bloc.dart';
-import 'package:wallet/counter/cubit/counter_cubit.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/firebase_options.dart';
 
@@ -36,7 +33,7 @@ class AppBlocObserver extends BlocObserver {
 
 Future<void> bootstrap(
   FutureOr<Widget> Function() builder, {
-  FutureOr<void> Function()? onPrefsReady,
+  FutureOr<void> Function(CounterRepository repository)? onPrefsReady,
 }) async {
   FlutterError.onError = (details) {
     log(details.exceptionAsString(), stackTrace: details.stack);
@@ -61,48 +58,34 @@ Future<void> bootstrap(
   final pref = await SharedPreferences.getInstance();
   SingletonSharedPreference.init(pref);
 
-  // Also before runApp: the bloc/cubit singletons read their initial lists
-  // from here synchronously. Local I/O only (open, and on the first launch
-  // after the upgrade a one-time copy of the JSON store), so not time-boxed
-  // like the network-bound steps; a failure before that copy falls back to
-  // SharedPreferences inside init.
-  await CounterRepository.init();
+  // Also before runApp: the blocs and cubits read their initial lists from
+  // it synchronously. Local I/O only (open, and on the first launch after
+  // the upgrade a one-time copy of the JSON store), so not time-boxed like
+  // the network-bound steps; a failure before that copy falls back to
+  // SharedPreferences inside open.
+  final repository = await CounterRepository.open();
 
-  // Optional hook (dev flavor only) to prime storage before the bloc/cubit
-  // singletons read their initial state — e.g. seeding demo data.
+  // Optional hook (dev flavor only) to prime storage before the blocs and
+  // cubits read their initial state — e.g. seeding demo data.
   if (onPrefsReady != null) {
-    await onPrefsReady();
+    await onPrefsReady(repository);
   }
 
   // Add cross-flavor configuration here
 
-  runApp(
-    MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (_) => CounterCubit(),
-        ),
-        BlocProvider(
-          create: (_) => CounterBloc(),
-        ),
-        BlocProvider(
-          create: (_) => CurrencyCubit(),
-        ),
-      ],
-      child: await builder(),
-    ),
-  );
+  final dependencies = AppDependencies(repository);
+  runApp(dependencies.provide(child: await builder()));
 
   // Everything below is off the first-frame critical path. Fired after runApp
   // and individually guarded + timed out, so a slow or throwing plugin can
   // never block startup — the app is already on screen.
-  unawaited(_initInBackground());
+  unawaited(_initInBackground(dependencies));
 }
 
 /// Runs the non-essential startup work once the UI is already up. Each step is
 /// isolated by [_guard] so one failure neither aborts the rest nor surfaces to
 /// the user.
-Future<void> _initInBackground() async {
+Future<void> _initInBackground(AppDependencies dependencies) async {
   await _guard('timezones', () async => tz.initializeTimeZones());
 
   // Anonymous usage analytics (DAU/WAU/MAU) — no user is identified.
@@ -121,27 +104,28 @@ Future<void> _initInBackground() async {
   );
 
   // Bridge balance/income/expense to the home-screen widget and start
-  // listening for its button taps. Reads persisted data directly, so it only
-  // needs SharedPreferences to be ready.
-  await _guard('WidgetService.init', WidgetService.init);
+  // listening for its button taps.
+  await _guard('WidgetService.init', dependencies.widgets.init);
 
   // Automatic backup: register the on-close trigger, then take the on-open
   // snapshot. Both no-op unless the user enabled the feature.
-  WidgetsBinding.instance.addObserver(_BackupLifecycleObserver());
-  await _guard(
-    'BackupService.backupNow(open)',
-    BackupService.instance.backupNow,
-  );
+  final backup = dependencies.backup;
+  WidgetsBinding.instance.addObserver(_BackupLifecycleObserver(backup));
+  await _guard('BackupService.backupNow(open)', backup.backupNow);
 }
 
 /// Fires an automatic backup when the app is sent to the background, pairing
 /// with the on-open snapshot above to give the on-open / on-close cadence the
 /// backup feature promises.
 class _BackupLifecycleObserver extends WidgetsBindingObserver {
+  _BackupLifecycleObserver(this._backup);
+
+  final BackupService _backup;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
-      unawaited(BackupService.instance.backupNow());
+      unawaited(_backup.backupNow());
     }
   }
 }

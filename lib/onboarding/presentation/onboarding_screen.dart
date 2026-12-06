@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/notification_service.dart';
@@ -20,9 +21,8 @@ class OnboardingScreen extends StatefulWidget {
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _controller = PageController();
-  final TextEditingController _currencyController = TextEditingController(
-    text: CurrencyCubit.instance.state,
-  );
+  late final TextEditingController _currencyController =
+      TextEditingController(text: context.read<CurrencyCubit>().state);
   int _index = 0;
   static const int _pageCount = 6;
 
@@ -47,7 +47,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _finish() async {
-    await CurrencyCubit.instance.changeSymbol(_currencyController.text);
+    await context.read<CurrencyCubit>().changeSymbol(_currencyController.text);
     await SingletonSharedPreference.setOnboardingCompleted(value: true);
     if (!mounted) return;
     await Navigator.of(context).pushReplacement(
@@ -168,7 +168,7 @@ class _LanguagePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final current = LocalizationCubit.instance.state.languageCode;
+    final current = context.read<LocalizationCubit>().state.languageCode;
     return _OnboardingPage(
       icon: Icons.waving_hand_outlined,
       title: l10n.onbWelcomeTitle,
@@ -182,13 +182,15 @@ class _LanguagePage extends StatelessWidget {
                 width: double.infinity,
                 child: code == current
                     ? FilledButton(
-                        onPressed: () =>
-                            LocalizationCubit.instance.changeLocale(code),
+                        onPressed: () => context
+                            .read<LocalizationCubit>()
+                            .changeLocale(code),
                         child: Text(name),
                       )
                     : OutlinedButton(
-                        onPressed: () =>
-                            LocalizationCubit.instance.changeLocale(code),
+                        onPressed: () => context
+                            .read<LocalizationCubit>()
+                            .changeLocale(code),
                         child: Text(name),
                       ),
               ),
@@ -318,7 +320,7 @@ class _BackupPageState extends State<_BackupPage> {
   Future<void> _enable() async {
     // Turns the feature on. The first backup runs later, once there is data to
     // save and the app is opened/closed — a brand-new user has nothing yet.
-    await BackupService.instance.setEnabled(value: true);
+    await context.read<BackupService>().setEnabled(value: true);
     if (!mounted) return;
     setState(() => _enabled = true);
   }

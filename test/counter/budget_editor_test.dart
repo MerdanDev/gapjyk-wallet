@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wallet/counter/cubit/budget_cubit.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/presentation/widgets/budget_editor.dart';
 
@@ -27,8 +27,6 @@ void main() {
   });
 
   group('showBudgetEditor', () {
-    // A dedicated uuid so the shared BudgetCubit singleton's other entries
-    // are untouched.
     final category = CounterCategory(
       uuid: 'budget-editor-test',
       name: 'Food',
@@ -37,12 +35,11 @@ void main() {
       updatedAt: DateTime(2024),
     );
 
+    late AppDependencies app;
     setUp(() async {
-      await initTestPreferences();
-      BudgetCubit.instance.setBudget(categoryUuid: category.uuid, limit: 100);
+      app = await createTestApp();
+      app.budgets.setBudget(categoryUuid: category.uuid, limit: 100);
     });
-
-    tearDown(() => BudgetCubit.instance.removeBudget(category.uuid));
 
     Future<void> open(WidgetTester tester) async {
       await tester.pumpApp(
@@ -51,11 +48,12 @@ void main() {
             onPressed: () => showBudgetEditor(
               context,
               category,
-              BudgetCubit.instance.budgetFor(category.uuid),
+              app.budgets.budgetFor(category.uuid),
             ),
             child: const Text('open'),
           ),
         ),
+        app: app,
       );
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
@@ -71,7 +69,7 @@ void main() {
 
       // Regression: this used to save 0, deleting the existing budget.
       expect(find.text('Enter a valid amount'), findsOneWidget);
-      expect(BudgetCubit.instance.budgetFor(category.uuid)?.limit, 100);
+      expect(app.budgets.budgetFor(category.uuid)?.limit, 100);
     });
 
     testWidgets('a comma decimal is saved', (tester) async {
@@ -81,7 +79,7 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
-      expect(BudgetCubit.instance.budgetFor(category.uuid)?.limit, 12.5);
+      expect(app.budgets.budgetFor(category.uuid)?.limit, 12.5);
     });
   });
 }

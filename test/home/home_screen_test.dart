@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/home/presentation/calendar_page.dart';
 import 'package:wallet/home/presentation/home_screen.dart';
@@ -7,14 +8,15 @@ import 'package:wallet/home/presentation/home_screen.dart';
 import '../helpers/helpers.dart';
 
 void main() {
-  setUp(resetAppState);
+  late AppDependencies app;
+  setUp(() async => app = await createTestApp());
 
   int selected(WidgetTester tester) =>
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
 
   testWidgets('tabs change from the bottom bar, not by swiping',
       (tester) async {
-    await tester.pumpApp(const HomeScreen(), withAppBlocs: true);
+    await tester.pumpApp(const HomeScreen(), app: app);
     await tester.pumpAndSettle();
 
     // Regression: a horizontal swipe changed tabs, fighting swipe-to-delete

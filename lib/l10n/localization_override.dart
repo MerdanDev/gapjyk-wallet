@@ -14,7 +14,6 @@ class LocalizationOverride extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<LocalizationCubit, Locale>(
-      bloc: LocalizationCubit.instance,
       builder: (_, locale) {
         return Localizations.override(
           context: context,

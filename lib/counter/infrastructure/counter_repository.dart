@@ -5,7 +5,6 @@ import 'dart:developer';
 import 'package:flutter/foundation.dart';
 import 'package:wallet/core/database/app_database.dart';
 import 'package:wallet/core/shared_preference.dart';
-import 'package:wallet/core/widget_service.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
@@ -14,29 +13,38 @@ import 'package:wallet/counter/infrastructure/sqlite_store.dart';
 
 /// Persistence for transactions, categories and budgets.
 ///
-/// Backed by SQLite once [init] has run: the first launch after the upgrade
+/// Backed by SQLite once [open] succeeds: the first launch after the upgrade
 /// copies the SharedPreferences JSON lists into the database (leaving the
 /// JSON in place, untouched, as a recovery copy) and from then on the
-/// database is the source of truth. Without [init], or if SQLite cannot open
-/// before that copy was ever made, everything reads and writes the JSON
-/// store as before.
+/// database is the source of truth. If SQLite cannot open before that copy
+/// was ever made, everything reads and writes the JSON store as before.
+///
+/// One instance is opened at startup and handed to the blocs and cubits that
+/// need it (see `AppDependencies`); tests open their own on an in-memory
+/// database.
 class CounterRepository {
-  static SqliteStore? _store;
+  CounterRepository._(this._store);
+
+  /// A repository on the SharedPreferences JSON store only, as before the
+  /// SQLite migration.
+  @visibleForTesting
+  CounterRepository.legacy() : _store = null;
+
+  SqliteStore? _store;
 
   /// Whether SQLite is the active store.
-  static bool get usesSqlite => _store != null;
+  bool get usesSqlite => _store != null;
 
   /// Opens the database (or [database], e.g. an in-memory one in tests),
   /// migrating the SharedPreferences data into it on first run, and loads
   /// it. Call once SharedPreferences is ready and before any bloc or cubit
   /// reads its initial state.
-  static Future<void> init({AppDatabase? database}) async {
-    await close();
+  static Future<CounterRepository> open({AppDatabase? database}) async {
     final migrated = SingletonSharedPreference.loadSqliteMigrationDone();
     AppDatabase? db;
     try {
       db = database ?? AppDatabase();
-      _store = await SqliteStore.open(
+      final store = await SqliteStore.open(
         db,
         migrateFrom: migrated
             ? null
@@ -54,8 +62,8 @@ class CounterRepository {
       if (!migrated) {
         await SingletonSharedPreference.setSqliteMigrationDone(value: true);
       }
+      return CounterRepository._(store);
     } on Object catch (error, stack) {
-      _store = null;
       await db?.close().catchError((Object _) {});
       // Before the first copy, the JSON store is still current: keep using
       // it. After, it is stale, and silently falling back would show old
@@ -65,36 +73,26 @@ class CounterRepository {
         'SQLite unavailable, staying on SharedPreferences: $error',
         stackTrace: stack,
       );
+      return CounterRepository.legacy();
     }
   }
 
-  /// Forgets the open database without waiting for its queued writes. Tests
-  /// only: a write queued inside a widget test's fake-async zone never
-  /// completes once that test ends, so [close] would wait forever.
-  @visibleForTesting
-  static void detachForTest() => _store = null;
-
   /// Waits for queued writes, then closes the database.
-  static Future<void> close() async {
+  Future<void> close() async {
     final store = _store;
     _store = null;
     await store?.close();
   }
 
-  static Future<bool> setIncomeExpenseList(List<IncomeExpense> data) async {
+  Future<bool> setIncomeExpenseList(List<IncomeExpense> data) async {
     final store = _store;
-    final result = store != null
-        ? await store.saveEntries(data).then((_) => true)
-        : await SingletonSharedPreference.setIncomeExpenseList(
-            jsonEncode(data.map((e) => e.toMap()).toList()),
-          );
-    // Keep the home-screen widget in step with every add/edit/delete. Fire and
-    // forget — widget refresh must never delay or fail the data write.
-    unawaited(WidgetService.sync());
-    return result;
+    if (store != null) return store.saveEntries(data).then((_) => true);
+    return SingletonSharedPreference.setIncomeExpenseList(
+      jsonEncode(data.map((e) => e.toMap()).toList()),
+    );
   }
 
-  static List<IncomeExpense> getIncomeExpenseList() {
+  List<IncomeExpense> getIncomeExpenseList() {
     final store = _store;
     if (store != null) return [...store.entries];
     return _legacyIncomeExpenseList();
@@ -102,30 +100,24 @@ class CounterRepository {
 
   static List<IncomeExpense> _legacyIncomeExpenseList() {
     final rawData = SingletonSharedPreference.loadIncomeExpenseList();
-    if (rawData == null) {
-      return [];
-    } else {
-      final decoded = jsonDecode(rawData) as List;
-
-      return decoded
-          .map((e) => IncomeExpense.fromMap(e as Map<String, dynamic>))
-          .toList();
-    }
+    if (rawData == null) return [];
+    final decoded = jsonDecode(rawData) as List;
+    return decoded
+        .map((e) => IncomeExpense.fromMap(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// Whether a pre-migration snapshot of the income/expense data exists.
-  static bool hasIncomeExpenseBackup() {
+  bool hasIncomeExpenseBackup() {
     final raw = SingletonSharedPreference.loadIncomeExpenseBackup();
     return raw != null && raw.isNotEmpty;
   }
 
   /// Decodes the one-time snapshot taken before the title→category migration,
   /// or null if none was stored.
-  static List<IncomeExpense>? getIncomeExpenseBackup() {
+  List<IncomeExpense>? getIncomeExpenseBackup() {
     final raw = SingletonSharedPreference.loadIncomeExpenseBackup();
-    if (raw == null || raw.isEmpty) {
-      return null;
-    }
+    if (raw == null || raw.isEmpty) return null;
     final decoded = jsonDecode(raw) as List;
     return decoded
         .map((e) => IncomeExpense.fromMap(e as Map<String, dynamic>))
@@ -133,7 +125,7 @@ class CounterRepository {
   }
 
   /// The categories the pre-migration snapshot's entries embedded.
-  static List<CounterCategory> getIncomeExpenseBackupCategories() =>
+  List<CounterCategory> getIncomeExpenseBackupCategories() =>
       withEmbeddedCategories(
         const [],
         SingletonSharedPreference.loadIncomeExpenseBackup(),
@@ -158,11 +150,11 @@ class CounterRepository {
 
   /// Drops the pre-migration snapshot once it is no longer needed (e.g. after
   /// a restore), so it cannot later overwrite newer data.
-  static Future<bool> clearIncomeExpenseBackup() {
+  Future<bool> clearIncomeExpenseBackup() {
     return SingletonSharedPreference.clearIncomeExpenseBackup();
   }
 
-  static Future<bool> setCounterCategoryList(List<CounterCategory> data) async {
+  Future<bool> setCounterCategoryList(List<CounterCategory> data) async {
     final store = _store;
     if (store != null) return store.saveCategories(data).then((_) => true);
     return SingletonSharedPreference.setCounterCategory(
@@ -170,7 +162,7 @@ class CounterRepository {
     );
   }
 
-  static List<CounterCategory> getCounterCategoryList() {
+  List<CounterCategory> getCounterCategoryList() {
     final store = _store;
     if (store != null) return [...store.categories];
     return _legacyCounterCategoryList();
@@ -178,18 +170,14 @@ class CounterRepository {
 
   static List<CounterCategory> _legacyCounterCategoryList() {
     final rawData = SingletonSharedPreference.loadCounterCategory();
-    if (rawData == null) {
-      return [];
-    } else {
-      final decoded = jsonDecode(rawData) as List;
-
-      return decoded
-          .map((e) => CounterCategory.fromMap(e as Map<String, dynamic>))
-          .toList();
-    }
+    if (rawData == null) return [];
+    final decoded = jsonDecode(rawData) as List;
+    return decoded
+        .map((e) => CounterCategory.fromMap(e as Map<String, dynamic>))
+        .toList();
   }
 
-  static Future<bool> setCategoryBudgetList(List<CategoryBudget> data) async {
+  Future<bool> setCategoryBudgetList(List<CategoryBudget> data) async {
     final store = _store;
     if (store != null) return store.saveBudgets(data).then((_) => true);
     return SingletonSharedPreference.setCategoryBudgetList(
@@ -197,7 +185,7 @@ class CounterRepository {
     );
   }
 
-  static List<CategoryBudget> getCategoryBudgetList() {
+  List<CategoryBudget> getCategoryBudgetList() {
     final store = _store;
     if (store != null) return [...store.budgets];
     return _legacyCategoryBudgetList();
@@ -205,22 +193,18 @@ class CounterRepository {
 
   static List<CategoryBudget> _legacyCategoryBudgetList() {
     final rawData = SingletonSharedPreference.loadCategoryBudgetList();
-    if (rawData == null) {
-      return [];
-    } else {
-      final decoded = jsonDecode(rawData) as List;
-
-      return decoded
-          .map((e) => CategoryBudget.fromMap(e as Map<String, dynamic>))
-          .toList();
-    }
+    if (rawData == null) return [];
+    final decoded = jsonDecode(rawData) as List;
+    return decoded
+        .map((e) => CategoryBudget.fromMap(e as Map<String, dynamic>))
+        .toList();
   }
 
-  static Future<bool> setDateFilter(DateFilter dateFilter) async {
+  Future<bool> setDateFilter(DateFilter dateFilter) async {
     return SingletonSharedPreference.setDateFilter(dateFilter.name);
   }
 
-  static DateFilter getDateFilter() {
+  DateFilter getDateFilter() {
     return DateFilter.fromString(SingletonSharedPreference.loadDateFilter());
   }
 }

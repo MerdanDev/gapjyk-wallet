@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
@@ -12,7 +12,8 @@ import 'package:wallet/l10n/l10n.dart';
 import '../helpers/helpers.dart';
 
 void main() {
-  setUp(resetAppState);
+  late AppDependencies app;
+  setUp(() async => app = await createTestApp());
 
   final ru = lookupAppLocalizations(const Locale('ru'));
   final en = lookupAppLocalizations(const Locale('en'));
@@ -55,10 +56,8 @@ void main() {
   });
 
   test('renaming drops the key; other edits keep it', () {
-    final cubit = CounterCategoryCubit.instance;
-    final before = cubit.state;
-    addTearDown(() => cubit.replaceAll(before));
-    final rent = before.firstWhere((c) => c.nameKey == 'rent');
+    final cubit = app.categories;
+    final rent = cubit.state.firstWhere((c) => c.nameKey == 'rent');
 
     cubit.updateCategory(uuid: rent.uuid, colorCode: 0xFF000000);
     expect(
