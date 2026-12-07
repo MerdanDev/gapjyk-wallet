@@ -7,8 +7,7 @@ are not commitments. Remove each item when it ships.
 
 | # | Change | Why |
 |---|---|---|
-| 1 | Heavy work off the UI thread | Charts, calendar and budget totals as SQL queries (indexes on date and category exist) |
-| 2 | Delete the frozen SharedPreferences JSON copy, one release after the SQLite migration | It is kept only as a recovery net for the upgrade |
+| 1 | Delete the frozen SharedPreferences JSON copy, one release after the SQLite migration | It is kept only as a recovery net for the upgrade |
 
 ## Features with the best payoff
 

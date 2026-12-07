@@ -14,6 +14,7 @@ Lint: `very_good_analysis`.
 | Run (dev) | `flutter run --flavor development --target lib/main_development.dart` |
 | Test | `flutter test` (or `very_good test --coverage`) |
 | Lint / analyze | `flutter analyze` |
+| Benchmark | `flutter test tool/benchmark/hot_paths_test.dart` — by hand, after touching the list, search, charts or saving; baseline in its header |
 | Localizations | `flutter gen-l10n` after ARB edits (`lib/l10n/arb/`) |
 | DB codegen | `dart run build_runner build` after editing `lib/core/database/`; commit the `.g.dart` |
 | Build | `flutter build appbundle --flavor production --target lib/main_production.dart` |
@@ -73,6 +74,8 @@ Lint: `very_good_analysis`.
   the full OCR text is long and noisy.
 - **Home tabs switch only from the bottom bar** (no swipe) — swiping fought swipe-to-delete
   and the calendar's month paging.
+- **Hot paths stay synchronous Dart, not SQL queries** — measured first: the cost was avoidable
+  work, search needs translated names SQL can't match, and async reads meant rewriting every screen.
 
 ## Deeper notes
 - [roadmap](docs/ROADMAP.md) — agreed architecture changes and feature ideas; load when planning.

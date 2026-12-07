@@ -1,11 +1,15 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/key_data.dart';
 import 'package:wallet/core/shared_preference.dart';
+import 'package:wallet/core/utils.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
+import 'package:wallet/counter/domain/income_expense.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -153,6 +157,101 @@ void main() {
         app.filter.state.entries.map((e) => e.description),
         unorderedEquals(['Morning coffee', 'Coffee beans']),
       );
+    });
+  });
+
+  group('the faster filter matches the original', () {
+    // The checks the filter made per entry before it compared against
+    // period bounds.
+    bool inPeriod(DateFilter f, DateTime now, DateTime at, int firstWeekday) =>
+        switch (f) {
+          DateFilter.all => true,
+          DateFilter.year => at.year == now.year,
+          DateFilter.month => isSameMonth(now, at),
+          DateFilter.week => isSameWeek(now, at, firstWeekday: firstWeekday),
+          DateFilter.day => isSameDay(now, at),
+        };
+
+    test('period bounds agree with the calendar checks all year', () {
+      // Every day of a year (daylight-saving changes included, wherever
+      // this runs), near both ends of the day, against times around it.
+      for (var day = 0; day < 366; day++) {
+        for (final hour in [0, 23]) {
+          final now = DateTime(2026, 1, 1 + day, hour, 30);
+          for (final firstWeekday in [DateTime.monday, DateTime.sunday]) {
+            for (final f in DateFilter.values) {
+              final period = f.periodAround(now, firstWeekday: firstWeekday);
+              for (var h = -9 * 24; h <= 9 * 24; h += 5) {
+                final at = DateTime(now.year, now.month, now.day, hour + h);
+                final inBounds = period == null ||
+                    (!at.isBefore(period.$1) && at.isBefore(period.$2));
+                expect(
+                  inBounds,
+                  inPeriod(f, now, at, firstWeekday),
+                  reason: '$f now=$now at=$at first=$firstWeekday',
+                );
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('same entries in the same order, ties included', () async {
+      final rnd = Random(3);
+      final now = DateTime.now();
+      final shared = now.subtract(const Duration(hours: 1));
+      app.bloc.add(
+        RestoreBackUp(
+          replace: true,
+          list: [
+            for (var i = 0; i < 400; i++)
+              IncomeExpense(
+                uuid: 'e$i',
+                amountCents: rnd.nextInt(2000) - 1000,
+                description: i.isEven ? 'coffee' : 'rent',
+                createdAt: now,
+                // Some share a time exactly: entry order must break the tie.
+                updatedAt: i % 7 == 0
+                    ? shared
+                    : now.subtract(
+                        Duration(minutes: rnd.nextInt(60 * 24 * 500)),
+                      ),
+              ),
+          ],
+        ),
+      );
+      await settle();
+      final entries = app.bloc.state.entries;
+      final firstWeekday = app.weekStart.firstWeekday;
+
+      for (final f in DateFilter.values) {
+        for (final query in ['', 'coffee']) {
+          app.filter
+            ..changeDateFilter(f)
+            ..changeSearchQuery(query);
+          // The original: newest-entered first, sorted by time, ties broken
+          // by that order.
+          final ordered = entries.reversed.toList();
+          final rank = {for (var i = 0; i < ordered.length; i++) ordered[i]: i};
+          final expected = ordered
+              .where(
+                (e) =>
+                    inPeriod(f, DateTime.now(), e.occurredAt, firstWeekday) &&
+                    (query.isEmpty || e.description == query),
+              )
+              .toList()
+            ..sort((a, b) {
+              final byTime = b.occurredAt.compareTo(a.occurredAt);
+              return byTime != 0 ? byTime : rank[a]!.compareTo(rank[b]!);
+            });
+          expect(
+            app.filter.state.entries.map((e) => e.uuid),
+            equals(expected.map((e) => e.uuid)),
+            reason: '$f "$query"',
+          );
+        }
+      }
     });
   });
 
