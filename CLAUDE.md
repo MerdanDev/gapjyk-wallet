@@ -66,7 +66,7 @@ Lint: `very_good_analysis`.
 - **Auto-backup writes on app open and close only** (no on-every-change / debounce) — the user
   chose session-granularity; every change is saved to the database at once, so the next open
   covers a crash. To two places: a private copy and a durable one that survives uninstall.
-- **Restore asks Replace or Merge every time** — merge-only resurrected deleted entries.
+- **Restore asks Replace or Merge every time** — Replace = exactly the backup; Merge keeps deletions.
 - **First day of week follows the device region**, overridable in Settings (`WeekStartCubit`) —
   drives the week filter and calendar columns.
 - **Scanned receipt text goes into the description only if enabled in Settings** (default off) —

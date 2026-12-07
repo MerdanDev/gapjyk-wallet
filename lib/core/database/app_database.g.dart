@@ -1241,18 +1241,210 @@ class BudgetsCompanion extends UpdateCompanion<BudgetRow> {
   }
 }
 
+class $DeletedEntriesTable extends DeletedEntries
+    with TableInfo<$DeletedEntriesTable, DeletionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DeletedEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+      'uuid', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<String> deletedAt = GeneratedColumn<String>(
+      'deleted_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [uuid, deletedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'deleted_entries';
+  @override
+  VerificationContext validateIntegrity(Insertable<DeletionRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  DeletionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DeletionRow(
+      uuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}deleted_at'])!,
+    );
+  }
+
+  @override
+  $DeletedEntriesTable createAlias(String alias) {
+    return $DeletedEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class DeletionRow extends DataClass implements Insertable<DeletionRow> {
+  final String uuid;
+  final String deletedAt;
+  const DeletionRow({required this.uuid, required this.deletedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    map['deleted_at'] = Variable<String>(deletedAt);
+    return map;
+  }
+
+  DeletedEntriesCompanion toCompanion(bool nullToAbsent) {
+    return DeletedEntriesCompanion(
+      uuid: Value(uuid),
+      deletedAt: Value(deletedAt),
+    );
+  }
+
+  factory DeletionRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DeletionRow(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      deletedAt: serializer.fromJson<String>(json['deletedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'deletedAt': serializer.toJson<String>(deletedAt),
+    };
+  }
+
+  DeletionRow copyWith({String? uuid, String? deletedAt}) => DeletionRow(
+        uuid: uuid ?? this.uuid,
+        deletedAt: deletedAt ?? this.deletedAt,
+      );
+  DeletionRow copyWithCompanion(DeletedEntriesCompanion data) {
+    return DeletionRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeletionRow(')
+          ..write('uuid: $uuid, ')
+          ..write('deletedAt: $deletedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(uuid, deletedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DeletionRow &&
+          other.uuid == this.uuid &&
+          other.deletedAt == this.deletedAt);
+}
+
+class DeletedEntriesCompanion extends UpdateCompanion<DeletionRow> {
+  final Value<String> uuid;
+  final Value<String> deletedAt;
+  final Value<int> rowid;
+  const DeletedEntriesCompanion({
+    this.uuid = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DeletedEntriesCompanion.insert({
+    required String uuid,
+    required String deletedAt,
+    this.rowid = const Value.absent(),
+  })  : uuid = Value(uuid),
+        deletedAt = Value(deletedAt);
+  static Insertable<DeletionRow> custom({
+    Expression<String>? uuid,
+    Expression<String>? deletedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DeletedEntriesCompanion copyWith(
+      {Value<String>? uuid, Value<String>? deletedAt, Value<int>? rowid}) {
+    return DeletedEntriesCompanion(
+      uuid: uuid ?? this.uuid,
+      deletedAt: deletedAt ?? this.deletedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<String>(deletedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DeletedEntriesCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $EntriesTable entries = $EntriesTable(this);
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
+  late final $DeletedEntriesTable deletedEntries = $DeletedEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [entries, categories, budgets];
+      [entries, categories, budgets, deletedEntries];
 }
 
 typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
@@ -1857,6 +2049,135 @@ typedef $$BudgetsTableProcessedTableManager = ProcessedTableManager<
     (BudgetRow, BaseReferences<_$AppDatabase, $BudgetsTable, BudgetRow>),
     BudgetRow,
     PrefetchHooks Function()>;
+typedef $$DeletedEntriesTableCreateCompanionBuilder = DeletedEntriesCompanion
+    Function({
+  required String uuid,
+  required String deletedAt,
+  Value<int> rowid,
+});
+typedef $$DeletedEntriesTableUpdateCompanionBuilder = DeletedEntriesCompanion
+    Function({
+  Value<String> uuid,
+  Value<String> deletedAt,
+  Value<int> rowid,
+});
+
+class $$DeletedEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $DeletedEntriesTable> {
+  $$DeletedEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$DeletedEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $DeletedEntriesTable> {
+  $$DeletedEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$DeletedEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DeletedEntriesTable> {
+  $$DeletedEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+}
+
+class $$DeletedEntriesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $DeletedEntriesTable,
+    DeletionRow,
+    $$DeletedEntriesTableFilterComposer,
+    $$DeletedEntriesTableOrderingComposer,
+    $$DeletedEntriesTableAnnotationComposer,
+    $$DeletedEntriesTableCreateCompanionBuilder,
+    $$DeletedEntriesTableUpdateCompanionBuilder,
+    (
+      DeletionRow,
+      BaseReferences<_$AppDatabase, $DeletedEntriesTable, DeletionRow>
+    ),
+    DeletionRow,
+    PrefetchHooks Function()> {
+  $$DeletedEntriesTableTableManager(
+      _$AppDatabase db, $DeletedEntriesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DeletedEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DeletedEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DeletedEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> uuid = const Value.absent(),
+            Value<String> deletedAt = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              DeletedEntriesCompanion(
+            uuid: uuid,
+            deletedAt: deletedAt,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String uuid,
+            required String deletedAt,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              DeletedEntriesCompanion.insert(
+            uuid: uuid,
+            deletedAt: deletedAt,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$DeletedEntriesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $DeletedEntriesTable,
+    DeletionRow,
+    $$DeletedEntriesTableFilterComposer,
+    $$DeletedEntriesTableOrderingComposer,
+    $$DeletedEntriesTableAnnotationComposer,
+    $$DeletedEntriesTableCreateCompanionBuilder,
+    $$DeletedEntriesTableUpdateCompanionBuilder,
+    (
+      DeletionRow,
+      BaseReferences<_$AppDatabase, $DeletedEntriesTable, DeletionRow>
+    ),
+    DeletionRow,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -1867,4 +2188,6 @@ class $AppDatabaseManager {
       $$CategoriesTableTableManager(_db, _db.categories);
   $$BudgetsTableTableManager get budgets =>
       $$BudgetsTableTableManager(_db, _db.budgets);
+  $$DeletedEntriesTableTableManager get deletedEntries =>
+      $$DeletedEntriesTableTableManager(_db, _db.deletedEntries);
 }

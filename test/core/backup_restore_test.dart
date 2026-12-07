@@ -6,6 +6,7 @@ import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
+import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/backup_codec.dart';
 
@@ -184,6 +185,127 @@ void main() {
       );
 
       expect((await mergeAndRead(newer)).amountCents, equals(-3000));
+    });
+  });
+
+  group('deletions survive a merge', () {
+    Future<void> settle() =>
+        Future<void>.delayed(const Duration(milliseconds: 50));
+    List<String> uuids() => app.bloc.state.entries.map((e) => e.uuid).toList();
+    IncomeExpense entry(String uuid, {required DateTime editedAt}) =>
+        IncomeExpense(
+          uuid: uuid,
+          amountCents: -100,
+          createdAt: when,
+          updatedAt: when,
+          editedAt: editedAt,
+        );
+
+    test('an entry deleted after the backup was taken stays deleted', () async {
+      app.bloc
+        ..add(IncomeExpenseEvent(amountCents: -500, description: 'kept'))
+        ..add(IncomeExpenseEvent(amountCents: -700, description: 'deleted'));
+      await settle();
+      // Through real workbook bytes, as a user's backup file would go.
+      final bytes = app.backup.encodeCurrent();
+      final doomed = app.bloc.state.entries.last;
+      app.bloc.add(RemoveEvent(doomed.uuid));
+      await settle();
+
+      app.backup.restore(decodeBackup(bytes), replace: false);
+      await settle();
+
+      // Regression: merge brought deleted entries back, which is why restore
+      // had to offer Replace.
+      expect(uuids(), isNot(contains(doomed.uuid)));
+      expect(app.bloc.state.entries, hasLength(1));
+    });
+
+    test("a backup's deletion removes an entry not edited since", () async {
+      final now = DateTime.now();
+      app.backup.restore(
+        BackupData(
+          entries: [
+            entry('old', editedAt: now.subtract(const Duration(days: 2))),
+            entry('fresh', editedAt: now),
+          ],
+        ),
+        replace: true,
+      );
+      await settle();
+
+      // Another device deleted both yesterday; "fresh" was edited here since.
+      final yesterday = now.subtract(const Duration(days: 1));
+      app.backup.restore(
+        BackupData(
+          deletions: [
+            EntryDeletion(uuid: 'old', deletedAt: yesterday),
+            EntryDeletion(uuid: 'fresh', deletedAt: yesterday),
+          ],
+        ),
+        replace: false,
+      );
+      await settle();
+
+      expect(uuids(), equals(['fresh']));
+      expect(
+        app.bloc.deletions.map((d) => d.uuid),
+        equals(['old']),
+      );
+    });
+
+    test('an entry edited after its deletion comes back', () async {
+      app.bloc.add(IncomeExpenseEvent(amountCents: -500));
+      await settle();
+      final original = app.bloc.state.entries.single;
+      app.bloc.add(RemoveEvent(original.uuid));
+      await settle();
+
+      // Edited on another device after it was deleted here.
+      final edited = original.copyWith(
+        description: 'edited later',
+        editedAt: DateTime.now().add(const Duration(minutes: 1)),
+      );
+      app.backup.restore(BackupData(entries: [edited]), replace: false);
+      await settle();
+
+      expect(app.bloc.state.entries, equals([edited]));
+      expect(app.bloc.deletions, isEmpty);
+    });
+
+    test('replace keeps our markers for entries the backup lacks', () async {
+      app.bloc.add(IncomeExpenseEvent(amountCents: -500));
+      await settle();
+      final bytes = app.backup.encodeCurrent();
+      final doomed = app.bloc.state.entries.single;
+      app.bloc.add(RemoveEvent(doomed.uuid));
+      await settle();
+      final emptyBackup = app.backup.encodeCurrent();
+
+      // A replace with a backup that has no trace of the entry.
+      app.backup.restore(decodeBackup(emptyBackup), replace: true);
+      await settle();
+      // A later merge of the older backup still can't bring it back.
+      app.backup.restore(decodeBackup(bytes), replace: false);
+      await settle();
+
+      expect(app.bloc.state.entries, isEmpty);
+    });
+
+    test('replace brings back an entry the backup holds', () async {
+      app.bloc.add(IncomeExpenseEvent(amountCents: -500));
+      await settle();
+      final bytes = app.backup.encodeCurrent();
+      final doomed = app.bloc.state.entries.single;
+      app.bloc.add(RemoveEvent(doomed.uuid));
+      await settle();
+
+      app.backup.restore(decodeBackup(bytes), replace: true);
+      await settle();
+
+      // Replace means exactly the backup, and the marker goes with it.
+      expect(uuids(), equals([doomed.uuid]));
+      expect(app.bloc.deletions, isEmpty);
     });
   });
 

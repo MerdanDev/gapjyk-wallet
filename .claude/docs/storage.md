@@ -18,6 +18,9 @@ schema, or anything that reads/writes transactions, categories or budgets.
   dangling uuid until `CounterBloc._withDefaultCategories` points it at the
   fallback "Other".
 - Indexes on `entries.updated_at` and `entries.category_uuid`.
+- `deleted_entries` (schema v3): a delete marker (uuid, `deleted_at`) per
+  deleted entry, never pruned (see `EntryDeletion`). Written by diff. The
+  SharedPreferences fallback keeps markers for the session only.
 
 ## The repository is still synchronous
 `CounterRepository` keeps a synchronous API: `SqliteStore` holds the loaded

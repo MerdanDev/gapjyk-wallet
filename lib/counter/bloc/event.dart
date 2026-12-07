@@ -81,16 +81,25 @@ class CategoriesChanged extends CounterEvent {
 }
 
 class RestoreBackUp extends CounterEvent {
-  RestoreBackUp({required this.list, this.replace = false});
+  RestoreBackUp({
+    required this.list,
+    this.deletions = const [],
+    this.replace = false,
+  });
   final List<IncomeExpense> list;
 
+  /// The backup's delete markers. In a merge they delete local entries not
+  /// edited since; either way our own markers are kept, so a merge never
+  /// brings back an entry deleted after the backup was taken.
+  final List<EntryDeletion> deletions;
+
   /// Whether [list] replaces every current entry instead of being merged in
-  /// (the more recent edit wins per uuid). Restore the backup's categories
+  /// (the most recent change wins per uuid). Restore the backup's categories
   /// first: an entry whose category is unknown gets the fallback one.
   final bool replace;
 
   @override
-  List<Object?> get props => [list, replace];
+  List<Object?> get props => [list, deletions, replace];
 }
 
 /// Replaces the current entries with the one-time snapshot taken before the

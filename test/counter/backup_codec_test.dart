@@ -4,6 +4,7 @@ import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
+import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/backup_codec.dart';
 
@@ -105,6 +106,25 @@ void main() {
 
       expect(cell('Transactions'), -12.5);
       expect(cell('Budgets'), 120.5);
+    });
+
+    test('delete markers round-trip; older workbooks have none', () {
+      final deletion = EntryDeletion(
+        uuid: 'gone',
+        deletedAt: DateTime.parse('2024-06-01 08:30:00.123456'),
+      );
+      final bytes = encodeBackup(
+        currency: 'TMT',
+        categories: const [],
+        budgets: const [],
+        entries: const [],
+        deletions: [deletion],
+      );
+      expect(decodeBackup(bytes).deletions, equals([deletion]));
+
+      // A version-2 workbook, written before the sheet existed.
+      final excel = Excel.decodeBytes(bytes)..delete('Deleted');
+      expect(decodeBackup(excel.encode()!).deletions, isEmpty);
     });
 
     test('empty backup produces a readable workbook with no data', () {

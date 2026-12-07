@@ -7,7 +7,10 @@ onboarding/settings backup UI.
 - `encodeBackup` / `decodeBackup` in
   `lib/counter/infrastructure/backup_codec.dart` — the `.xlsx` workbook (tabs:
   Transactions, Categories, Budgets, Settings) plus legacy-CSV import. `xlsx` is
-  the required export format; keep it spreadsheet-openable.
+  the required export format; keep it spreadsheet-openable. A Deleted tab
+  (uuid, deletedAt) carries delete markers since version 3; older files have
+  none, and older app versions ignore the tab. Both auto and manual backups
+  are built by `BackupService.encodeCurrent()`.
 - Settings → "Back up" builds bytes from the live bloc and cubits and hands them to
   `FilePicker.saveFile`; "Restore back up" reads a file and applies via
   `_applyBackup` (shared with auto-restore), which asks Replace or Merge and
@@ -19,9 +22,12 @@ onboarding/settings backup UI.
   readable still throws.
 - **Replace** makes entries, categories and budgets exactly the backup's (plus
   the fallback "Other" categories, and categories a legacy CSV only embeds in
-  its entries); **Merge** keeps, per uuid, the entry with the newer
+  its entries; our delete markers are kept, minus those for entries the
+  backup holds); **Merge** keeps, per uuid, the most recent change by
   `lastEditAt` (`editedAt`, else `createdAt`; never `updatedAt`, which is the
-  picked date). Categories are restored before entries, which refer to
+  picked date) — a deletion counts as a change at `deletedAt`, winning ties.
+  So a merge never brings back an entry deleted after the backup was taken,
+  and a backup's markers delete local entries not edited since. Categories are restored before entries, which refer to
   them by uuid; an unknown uuid gets the fallback. A legacy CSV line carries
   its category inline: `decodeBackup` lifts those into `categories`.
 - Transactions have a trailing `editedAt` column; the Categories sheet a
