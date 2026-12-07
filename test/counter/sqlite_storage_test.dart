@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:drift/drift.dart' show LazyDatabase, driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -231,6 +232,51 @@ void main() {
     final restarted = await reopen(fileDb());
 
     expect(restarted.getEntryDeletions(), equals([b]));
+  });
+
+  test('any sequence of changes reads back exactly after a restart', () async {
+    final rnd = Random(11);
+    var repo = await reopen(fileDb());
+    var list = <IncomeExpense>[];
+    var next = 0;
+    IncomeExpense fresh() =>
+        entry('n${next++}', amountCents: -rnd.nextInt(999));
+
+    for (var step = 0; step < 300; step++) {
+      list = [...list];
+      switch (rnd.nextInt(8)) {
+        case 0 || 1: // Add, as the bloc does: at the end.
+          list.add(fresh());
+        case 2: // Edit in place.
+          if (list.isEmpty) continue;
+          final i = rnd.nextInt(list.length);
+          list[i] = list[i].copyWith(amountCents: -rnd.nextInt(999));
+        case 3: // Delete one.
+          if (list.isEmpty) continue;
+          list.removeAt(rnd.nextInt(list.length));
+        case 4: // Edit and delete in one save, e.g. a merge.
+          if (list.length < 3) continue;
+          list
+            ..[0] = list[0].copyWith(description: 'merged $step')
+            ..removeAt(1)
+            ..add(fresh());
+        case 5: // Reorder (a restore).
+          list.shuffle(rnd);
+        case 6: // An equal copy, not the same object.
+          if (list.isEmpty) continue;
+          final i = rnd.nextInt(list.length);
+          list[i] = list[i].copyWith();
+        case 7: // A new entry anywhere (a replace restore).
+          list.insert(rnd.nextInt(list.length + 1), fresh());
+      }
+      await repo.setIncomeExpenseList(list);
+      if (step % 25 == 0) {
+        repo = await reopen(fileDb());
+        expect(repo.getIncomeExpenseList(), equals(list), reason: 'step $step');
+      }
+    }
+    repo = await reopen(fileDb());
+    expect(repo.getIncomeExpenseList(), equals(list));
   });
 
   test('a reordered list (e.g. a restore) is stored in its new order',

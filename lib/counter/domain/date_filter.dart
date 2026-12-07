@@ -17,4 +17,28 @@ enum DateFilter {
   /// [all]. Matching by name keeps every case (including [day]) round-tripping.
   static DateFilter fromString(String? value) =>
       values.asNameMap()[value] ?? all;
+
+  /// The period this filter shows around [now], as `[start, end)` local
+  /// times; null for [all]. A week starts on [firstWeekday]. Bounds are built
+  /// from calendar fields, so they stay right across a daylight-saving
+  /// change; testing an entry is then two comparisons instead of taking its
+  /// date apart.
+  (DateTime, DateTime)? periodAround(
+    DateTime now, {
+    required int firstWeekday,
+  }) {
+    final y = now.year;
+    final m = now.month;
+    final d = now.day;
+    return switch (this) {
+      all => null,
+      year => (DateTime(y), DateTime(y + 1)),
+      month => (DateTime(y, m), DateTime(y, m + 1)),
+      week => (
+          DateTime(y, m, d - (now.weekday - firstWeekday) % 7),
+          DateTime(y, m, d - (now.weekday - firstWeekday) % 7 + 7),
+        ),
+      day => (DateTime(y, m, d), DateTime(y, m, d + 1)),
+    };
+  }
 }

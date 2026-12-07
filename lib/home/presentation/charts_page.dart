@@ -75,44 +75,8 @@ class CandleChartPageState extends State<CandleChartPage> {
                     child: Text(context.l10n.noData),
                   );
                 }
-                // Sort a copy: the state's list is unmodifiable.
-                final data = [...state.entries]..sort(
-                    (a, b) => a.occurredAt.compareTo(b.occurredAt),
-                  );
-                final date =
-                    data.isNotEmpty ? data.first.occurredAt : DateTime.now();
-                final now = DateTime.now();
-                final itemCount = (now.year * 12 + now.month) -
-                    (date.year * 12 + date.month) +
-                    1;
-                final pageDataList = <ChartPageDate<IncomeExpense>>[];
-
-                for (var i = 0; i < itemCount; i++) {
-                  final monthCount = (date.year * 12 + date.month) + i;
-                  final pageDate = DateTime(monthCount ~/ 12, monthCount % 12);
-                  final pageData = data
-                      .where(
-                        (element) => isSameMonth(
-                          pageDate,
-                          element.occurredAt,
-                        ),
-                      )
-                      .toList();
-                  final filtered = data
-                      .where((e) => pageDate.compareTo(e.occurredAt) == 1)
-                      .map((e) => e.amountCents);
-                  final amount = filtered.isNotEmpty
-                      ? filtered.reduce((a, b) => a + b)
-                      : null;
-                  pageDataList.insert(
-                    0,
-                    ChartPageDate(
-                      startingAmount: amount,
-                      data: pageData,
-                      date: pageDate,
-                    ),
-                  );
-                }
+                final pageDataList =
+                    chartPages(state.entries, DateTime.now());
 
                 return PageView.builder(
                   reverse: true,
@@ -718,6 +682,49 @@ class _BalanceChartWidgetState extends State<BalanceChartWidget> {
       ],
     );
   }
+}
+
+/// One page per month, newest first, from the month of the earliest entry
+/// through [now]'s month: that month's entries, oldest first, and the
+/// balance before it (null when nothing came earlier). Entries dated after
+/// [now]'s month get no page.
+///
+/// One sort and one pass: it used to scan every entry again for each month,
+/// twice, which took a third of a second with years of data.
+List<ChartPageDate<IncomeExpense>> chartPages(
+  List<IncomeExpense> entries,
+  DateTime now,
+) {
+  // Sort a copy: the state's list is unmodifiable.
+  final data = [...entries]
+    ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
+  if (data.isEmpty) return [];
+  final first = data.first.occurredAt;
+  final firstMonth = first.year * 12 + first.month - 1;
+  final lastMonth = now.year * 12 + now.month - 1;
+
+  final pages = <ChartPageDate<IncomeExpense>>[];
+  var i = 0;
+  int? balance;
+  for (var month = firstMonth; month <= lastMonth; month++) {
+    final start = DateTime(month ~/ 12, month % 12 + 1);
+    final end = DateTime(month ~/ 12, month % 12 + 2);
+    final before = balance;
+    final inMonth = <IncomeExpense>[];
+    // Sorted, so this month's entries come next.
+    for (; i < data.length && data[i].occurredAt.isBefore(end); i++) {
+      inMonth.add(data[i]);
+      balance = (balance ?? 0) + data[i].amountCents;
+    }
+    pages.add(
+      ChartPageDate(
+        startingAmount: before,
+        data: inMonth,
+        date: start,
+      ),
+    );
+  }
+  return pages.reversed.toList();
 }
 
 class ChartPageDate<E> {

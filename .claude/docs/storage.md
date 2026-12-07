@@ -26,8 +26,11 @@ schema, or anything that reads/writes transactions, categories or budgets.
 `CounterRepository` keeps a synchronous API: `SqliteStore` holds the loaded
 lists in memory, and `set…List` diffs against the rows last written and queues
 one transaction with only the inserts/updates/deletes (writes are serialized
-through `_pending`). Append / edit-in-place / delete take the incremental path;
-any reorder (e.g. restore) rewrites the table. Categories and budgets are tiny
+through `_pending`). Append / edit-in-place / delete take the incremental path:
+`_diff` walks the saved and new entry lists once, mostly by identity (the
+bloc reuses unchanged entry objects), so an edit costs ~0.5 ms at 10k entries.
+Any reorder, or a new entry before kept ones (e.g. restore), rewrites the
+table. `sqlite_storage_test` replays random change sequences across restarts. Categories and budgets are tiny
 and always rewritten when changed. A category rename touches no entry.
 
 ## Migration and fallback (backward compatibility)

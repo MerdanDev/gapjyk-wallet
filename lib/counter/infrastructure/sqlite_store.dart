@@ -21,9 +21,11 @@ class SqliteStore {
   final AppDatabase _db;
   Future<void> _pending = Future<void>.value();
 
-  // Rows as last written, keyed by uuid, plus the entry order.
+  // Entry rows as last written, keyed by uuid (for their positions), and the
+  // position the next new row gets. The entries they were written from, in
+  // order, are [entries].
   Map<String, EntryRow> _entryRows = {};
-  List<String> _entryOrder = [];
+  int _nextPosition = 0;
   List<CategoryRow> _categoryRows = [];
   List<BudgetRow> _budgetRows = [];
   Map<String, DeletionRow> _deletionRows = {};
@@ -92,7 +94,7 @@ class SqliteStore {
     categories = categoryRows.map(_category).toList();
 
     _entryRows = {for (final r in entryRows) r.uuid: r};
-    _entryOrder = entryRows.map((r) => r.uuid).toList();
+    _nextPosition = entryRows.isEmpty ? 0 : entryRows.last.position + 1;
     // A row whose category is gone keeps its uuid; the bloc then assigns the
     // fallback category, as it does for any uncategorized entry.
     entries = entryRows.map(_entry).toList();
@@ -105,27 +107,17 @@ class SqliteStore {
   }
 
   Future<void> saveEntries(List<IncomeExpense> list) {
+    final diff = _diff(entries, list);
     entries = [...list];
-    final uuids = list.map((e) => e.uuid).toList();
-    final present = uuids.toSet();
-    final existing = uuids.where(_entryRows.containsKey).toList();
-    final kept = _entryOrder.where(present.contains).toList();
-    final firstNew = uuids.indexWhere((u) => !_entryRows.containsKey(u));
-    final lastExisting = uuids.lastIndexWhere(_entryRows.containsKey);
 
-    // The usual edits (append, edit in place, delete) keep the surviving
-    // rows' order: write only the difference. Anything else, like a restore
-    // that replaces the list, rewrites the table.
-    final appendOnly = _sameOrder(existing, kept) &&
-        (firstNew == -1 || firstNew > lastExisting) &&
-        present.length == uuids.length;
-
-    if (!appendOnly) {
+    // A change that moves surviving entries (e.g. a restore that replaces
+    // the list) rewrites the table.
+    if (diff == null) {
       final rows = [
         for (var i = 0; i < list.length; i++) _entryRow(list[i], i),
       ];
       _entryRows = {for (final r in rows) r.uuid: r};
-      _entryOrder = uuids;
+      _nextPosition = rows.length;
       return _enqueue(() async {
         await _db.transaction(() async {
           await _db.delete(_db.entries).go();
@@ -135,22 +127,17 @@ class SqliteStore {
       });
     }
 
-    final removed = _entryOrder.where((u) => !present.contains(u)).toList();
-    var nextPosition = _entryRows.values.fold<int>(
-          -1,
-          (max, r) => r.position > max ? r.position : max,
-        ) +
-        1;
-    final upserts = <EntryRow>[];
-    final rows = <String, EntryRow>{};
-    for (final e in list) {
-      final old = _entryRows[e.uuid];
-      final row = _entryRow(e, old?.position ?? nextPosition++);
-      rows[e.uuid] = row;
-      if (row != old) upserts.add(row);
+    // The usual edits (append, edit in place, delete) write only the rows
+    // that changed.
+    final (:removed, :changed, :added) = diff;
+    removed.forEach(_entryRows.remove);
+    final upserts = [
+      for (final e in changed) _entryRow(e, _entryRows[e.uuid]!.position),
+      for (final e in added) _entryRow(e, _nextPosition++),
+    ];
+    for (final row in upserts) {
+      _entryRows[row.uuid] = row;
     }
-    _entryRows = rows;
-    _entryOrder = uuids;
     if (removed.isEmpty && upserts.isEmpty) return _pending;
     return _enqueue(() async {
       await _db.transaction(() async {
@@ -163,6 +150,54 @@ class SqliteStore {
         );
       });
     });
+  }
+
+  /// What turns [saved] into [list] when the entries kept stay in order and
+  /// new ones come last: uuids removed, entries changed in place, entries
+  /// added. Null for any other change.
+  ///
+  /// One walk over both lists. Nearly every entry is the very object saved
+  /// last time, so most steps are an identity check; the hash lookups and
+  /// row building this replaced cost more than the rest of an edit.
+  static ({
+    List<String> removed,
+    List<IncomeExpense> changed,
+    List<IncomeExpense> added,
+  })? _diff(List<IncomeExpense> saved, List<IncomeExpense> list) {
+    final removed = <String>[];
+    final changed = <IncomeExpense>[];
+    final added = <IncomeExpense>[];
+    Set<String>? savedUuids;
+    var j = 0;
+    for (final e in list) {
+      if (j < saved.length && identical(saved[j], e)) {
+        if (added.isNotEmpty) return null;
+        j++;
+        continue;
+      }
+      // Built only once something differs.
+      savedUuids ??= {for (final s in saved) s.uuid};
+      if (!savedUuids.contains(e.uuid)) {
+        added.add(e);
+        continue;
+      }
+      // A kept entry after a new one would change order on reload.
+      if (added.isNotEmpty) return null;
+      // Entries skipped over to reach this one were removed.
+      while (j < saved.length && saved[j].uuid != e.uuid) {
+        removed.add(saved[j++].uuid);
+      }
+      // Not ahead: it moved back.
+      if (j == saved.length) return null;
+      if (saved[j] != e) changed.add(e);
+      j++;
+    }
+    for (; j < saved.length; j++) {
+      removed.add(saved[j].uuid);
+    }
+    // The same uuid twice: let the rewrite sort it out.
+    if (added.map((e) => e.uuid).toSet().length != added.length) return null;
+    return (removed: removed, changed: changed, added: added);
   }
 
   Future<void> saveCategories(List<CounterCategory> list) {
@@ -230,14 +265,6 @@ class SqliteStore {
           (Object error, StackTrace stack) =>
               log('SQLite write failed: $error', stackTrace: stack),
         );
-  }
-
-  static bool _sameOrder(List<String> a, List<String> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
   }
 
   static bool _sameRows<T>(List<T> a, List<T> b) {

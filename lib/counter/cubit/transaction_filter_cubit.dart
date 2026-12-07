@@ -4,7 +4,6 @@ import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:intl/intl.dart';
 import 'package:wallet/core/money.dart';
-import 'package:wallet/core/utils.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
@@ -58,9 +57,10 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
     _refresh();
     _subscriptions = [
       transactions.stream.listen((_) => _refresh()),
-      categories.stream.listen((_) => _refresh()),
+      // Both change what an entry's search text holds.
+      categories.stream.listen((_) => _refreshSearchText()),
       weekStart.stream.listen((_) => _refresh()),
-      localization.stream.listen((_) => _refresh()),
+      localization.stream.listen((_) => _refreshSearchText()),
     ];
   }
 
@@ -70,6 +70,16 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
   final WeekStartCubit _weekStart;
   final LocalizationCubit _localization;
   late final List<StreamSubscription<Object?>> _subscriptions;
+
+  /// Each entry's search text, built on first use. Entries are immutable, so
+  /// an edited entry is a new key; category names and the language are the
+  /// other inputs, and a change to either starts a new cache.
+  Expando<String> _searchText = Expando();
+
+  void _refreshSearchText() {
+    _searchText = Expando();
+    _refresh();
+  }
 
   @override
   Future<void> close() async {
@@ -101,34 +111,38 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
   }
 
   /// [entries] narrowed by [dateFilter] and [query], newest first by each
-  /// entry's picked time ([IncomeExpense.occurredAt]).
+  /// entry's picked time ([IncomeExpense.occurredAt]); entries with the same
+  /// time keep their entry order, newest-entered first.
   List<IncomeExpense> _filter(
     List<IncomeExpense> entries,
     DateFilter dateFilter,
     String query,
   ) {
-    final now = DateTime.now();
-    final firstWeekday = _weekStart.firstWeekday;
-    // Start from newest-inserted so entries with an identical time keep their
-    // entry order; List.sort is not stable, so ties are broken by that index.
-    final ordered = entries.reversed.toList();
-    final rank = {for (var i = 0; i < ordered.length; i++) ordered[i]: i};
+    final period = dateFilter.periodAround(
+      DateTime.now(),
+      firstWeekday: _weekStart.firstWeekday,
+    );
+    final from = period?.$1.microsecondsSinceEpoch;
+    final to = period?.$2.microsecondsSinceEpoch;
     final matchesQuery = _queryMatcher(query);
-    return ordered.where((element) {
-      if (!matchesQuery(element)) return false;
-      final at = element.occurredAt;
-      return switch (dateFilter) {
-        DateFilter.all => true,
-        DateFilter.year => at.year == now.year,
-        DateFilter.month => isSameMonth(now, at),
-        DateFilter.week => isSameWeek(now, at, firstWeekday: firstWeekday),
-        DateFilter.day => isSameDay(now, at),
-      };
-    }).toList()
-      ..sort((a, b) {
-        final byTime = b.occurredAt.compareTo(a.occurredAt);
-        return byTime != 0 ? byTime : rank[a]!.compareTo(rank[b]!);
-      });
+    // Positions in [entries], newest-entered first. Sorting positions keeps
+    // each comparison to two ints, and the position breaks ties (List.sort
+    // is not stable).
+    final picked = <int>[];
+    final times = List<int>.filled(entries.length, 0);
+    for (var i = entries.length - 1; i >= 0; i--) {
+      final at = entries[i].occurredAt.microsecondsSinceEpoch;
+      // The cheap date check first: search only looks at what it lets pass.
+      if (from != null && (at < from || at >= to!)) continue;
+      if (!matchesQuery(entries[i])) continue;
+      times[i] = at;
+      picked.add(i);
+    }
+    picked.sort((a, b) {
+      final byTime = times[b].compareTo(times[a]);
+      return byTime != 0 ? byTime : b.compareTo(a);
+    });
+    return [for (final i in picked) entries[i]];
   }
 
   /// A test for whether an entry matches [query]. An empty query matches
@@ -137,8 +151,8 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
   /// query like "coffee", "food", "12.50" or "2026-07" narrows the list the
   /// same way.
   ///
-  /// The query and date formatters are prepared once per filter pass rather
-  /// than per entry, since this runs over every entry on each keystroke.
+  /// Runs on every keystroke, so each entry's text is built once and cached
+  /// (see [_searchText]), and dates are formatted once per day.
   bool Function(IncomeExpense) _queryMatcher(String query) {
     final needle = query.trim().toLowerCase();
     if (needle.isEmpty) return (_) => true;
@@ -148,9 +162,15 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
     final numeric = DateFormat('yyyy-MM-dd');
     final spelled = DateFormat.yMMMMd(locale);
     final categories = _categories;
-    return (element) {
+    final cache = _searchText;
+    // Formatting dates is the slow part; many entries share a day.
+    final dates = <int, String>{};
+    String dateText(DateTime at) =>
+        dates[at.year * 10000 + at.month * 100 + at.day] ??=
+            '${numeric.format(at)} ${spelled.format(at)}';
+    String searchText(IncomeExpense element) {
       final category = categories.byUuid(element.categoryUuid);
-      final haystack = [
+      return [
         element.description ?? '',
         // The stored and the shown name, so a default category is found by
         // either its English or its translated name.
@@ -162,10 +182,11 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
         formatCents(element.amountCents.abs()),
         // Numeric date (locale-independent) plus a spelled-out form so month
         // names in the current language are searchable too.
-        numeric.format(element.occurredAt),
-        spelled.format(element.occurredAt),
+        dateText(element.occurredAt),
       ].join(' ').toLowerCase();
-      return haystack.contains(needle);
-    };
+    }
+
+    return (element) =>
+        (cache[element] ??= searchText(element)).contains(needle);
   }
 }
