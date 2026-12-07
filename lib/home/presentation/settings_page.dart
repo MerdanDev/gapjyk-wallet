@@ -11,8 +11,6 @@ import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/counter.dart';
-import 'package:wallet/counter/cubit/budget_cubit.dart';
-import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/infrastructure/backup_codec.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/home/presentation/budget_page.dart';
@@ -402,15 +400,10 @@ class _SettingsPageState extends State<SettingsPage> {
 
               // A complete snapshot as a spreadsheet workbook: one tab each for
               // transactions, the full category list (including unused ones),
-              // monthly budgets and settings (currency). Built in memory so the
-              // picker gets the bytes directly, with no scratch file left
-              // behind.
-              final bytes = encodeBackup(
-                currency: context.read<CurrencyCubit>().state,
-                categories: context.read<CounterCategoryCubit>().state,
-                budgets: context.read<BudgetCubit>().state,
-                entries: context.read<CounterBloc>().state.entries,
-              );
+              // monthly budgets, delete markers and settings (currency). Built
+              // in memory so the picker gets the bytes directly, with no
+              // scratch file left behind.
+              final bytes = context.read<BackupService>().encodeCurrent();
 
               final outputFile = await FilePicker.saveFile(
                 dialogTitle: dialogTitle,

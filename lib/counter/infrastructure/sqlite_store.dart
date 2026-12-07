@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:wallet/core/database/app_database.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
+import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 
 /// SQLite persistence behind `CounterRepository`.
@@ -25,10 +26,12 @@ class SqliteStore {
   List<String> _entryOrder = [];
   List<CategoryRow> _categoryRows = [];
   List<BudgetRow> _budgetRows = [];
+  Map<String, DeletionRow> _deletionRows = {};
 
   List<IncomeExpense> entries = [];
   List<CounterCategory> categories = [];
   List<CategoryBudget> budgets = [];
+  List<EntryDeletion> deletions = [];
 
   /// Opens [db], copies [migrateFrom] into it first when given (replacing
   /// whatever the tables held, so a repeated migration is harmless), then
@@ -54,6 +57,7 @@ class SqliteStore {
       await _db.delete(_db.entries).go();
       await _db.delete(_db.categories).go();
       await _db.delete(_db.budgets).go();
+      await _db.delete(_db.deletedEntries).go();
       await _db.batch((b) {
         b
           ..insertAllOnConflictUpdate(_db.categories, [
@@ -82,6 +86,7 @@ class SqliteStore {
     final budgetRows = await (_db.select(_db.budgets)
           ..orderBy([(t) => OrderingTerm(expression: t.position)]))
         .get();
+    final deletionRows = await _db.select(_db.deletedEntries).get();
 
     _categoryRows = categoryRows;
     categories = categoryRows.map(_category).toList();
@@ -94,6 +99,9 @@ class SqliteStore {
 
     _budgetRows = budgetRows;
     budgets = budgetRows.map(_budget).toList();
+
+    _deletionRows = {for (final r in deletionRows) r.uuid: r};
+    deletions = deletionRows.map(_deletion).toList();
   }
 
   Future<void> saveEntries(List<IncomeExpense> list) {
@@ -188,6 +196,33 @@ class SqliteStore {
     });
   }
 
+  /// Markers only accumulate, except when a restore brings an entry back, so
+  /// only the difference is written.
+  Future<void> saveDeletions(List<EntryDeletion> list) {
+    deletions = [...list];
+    final rows = {for (final d in list) d.uuid: _deletionRow(d)};
+    final removed =
+        _deletionRows.keys.where((u) => !rows.containsKey(u)).toList();
+    final upserts = [
+      for (final row in rows.values)
+        if (_deletionRows[row.uuid] != row) row,
+    ];
+    _deletionRows = rows;
+    if (removed.isEmpty && upserts.isEmpty) return _pending;
+    return _enqueue(() async {
+      await _db.transaction(() async {
+        if (removed.isNotEmpty) {
+          await (_db.delete(_db.deletedEntries)
+                ..where((t) => t.uuid.isIn(removed)))
+              .go();
+        }
+        await _db.batch(
+          (b) => b.insertAllOnConflictUpdate(_db.deletedEntries, upserts),
+        );
+      });
+    });
+  }
+
   Future<void> _enqueue(Future<void> Function() write) {
     // A failed write is logged rather than poisoning the queue; the in-memory
     // lists stay correct for this session either way.
@@ -264,6 +299,16 @@ class SqliteStore {
         createdAt: b.createdAt.toIso8601String(),
         updatedAt: b.updatedAt.toIso8601String(),
         position: position,
+      );
+
+  static DeletionRow _deletionRow(EntryDeletion d) => DeletionRow(
+        uuid: d.uuid,
+        deletedAt: d.deletedAt.toIso8601String(),
+      );
+
+  static EntryDeletion _deletion(DeletionRow r) => EntryDeletion(
+        uuid: r.uuid,
+        deletedAt: DateTime.parse(r.deletedAt),
       );
 
   static CategoryBudget _budget(BudgetRow r) => CategoryBudget(

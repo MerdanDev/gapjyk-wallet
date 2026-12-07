@@ -9,6 +9,7 @@ import 'package:wallet/counter/application/budget_alerts.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
+import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 
@@ -112,8 +113,12 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
 
     on<RemoveEvent>(
       (event, emit) {
-        _entries.removeWhere((element) => element.uuid == event.uuid);
+        final index = _entries.indexWhere((e) => e.uuid == event.uuid);
+        if (index == -1) return;
+        _entries.removeAt(index);
+        _deletions[event.uuid] = DateTime.now();
         _save();
+        _saveDeletions();
         emit(_loaded());
       },
     );
@@ -138,18 +143,18 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
           _entries
             ..clear()
             ..addAll(incoming);
-        } else {
-          for (final item in incoming) {
-            final index = _entries.indexWhere((e) => e.uuid == item.uuid);
-            if (index == -1) {
-              _entries.add(item);
-              // The more recent edit wins; on a tie the local copy stays.
-            } else if (item.lastEditAt.isAfter(_entries[index].lastEditAt)) {
-              _entries[index] = item;
-            }
+          // The backup's markers join ours; an entry it holds is back.
+          for (final d in event.deletions) {
+            _markDeleted(d.uuid, d.deletedAt);
           }
+          for (final e in incoming) {
+            _deletions.remove(e.uuid);
+          }
+        } else {
+          _merge(incoming, event.deletions);
         }
         _save();
+        _saveDeletions();
         emit(_loaded());
       },
     );
@@ -166,7 +171,11 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       _entries
         ..clear()
         ..addAll(_withDefaultCategories(backup));
+      for (final e in backup) {
+        _deletions.remove(e.uuid);
+      }
       _save();
+      _saveDeletions();
       // The snapshot has served its purpose; drop it so it can't later
       // overwrite newer data and the restore option disappears.
       unawaited(_repository.clearIncomeExpenseBackup());
@@ -186,6 +195,15 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   /// The working copy of every entry, in entry order. Each change emits an
   /// unmodifiable copy as [CounterState.entries].
   final List<IncomeExpense> _entries = [];
+
+  /// When each deleted entry was deleted, by uuid. See [EntryDeletion].
+  final Map<String, DateTime> _deletions = {};
+
+  /// The delete markers, for a backup to carry.
+  List<EntryDeletion> get deletions => [
+        for (final MapEntry(key: uuid, value: at) in _deletions.entries)
+          EntryDeletion(uuid: uuid, deletedAt: at),
+      ];
 
   @override
   Future<void> close() async {
@@ -209,6 +227,9 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       }
     }
 
+    for (final d in _repository.getEntryDeletions()) {
+      _deletions[d.uuid] = d.deletedAt;
+    }
     final stored = _repository.getIncomeExpenseList();
     // Entries without a (known) category get the type-appropriate fallback so
     // the list always has a label. (Legacy `title` text is already folded
@@ -225,6 +246,45 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   }
 
   void _save() => unawaited(_repository.setIncomeExpenseList(_entries));
+
+  void _saveDeletions() => unawaited(_repository.setEntryDeletions(deletions));
+
+  /// Records that [uuid] was deleted at [at], keeping the later of two
+  /// markers for the same entry.
+  void _markDeleted(String uuid, DateTime at) {
+    final known = _deletions[uuid];
+    if (known == null || at.isAfter(known)) _deletions[uuid] = at;
+  }
+
+  /// Merges a backup's [incoming] entries and [deletions] into ours. Per
+  /// uuid, the most recent change wins, a deletion included: an entry comes
+  /// back only if it was edited after it was deleted, and a deletion removes
+  /// an entry only if it was not edited since. On a tie the local copy of an
+  /// entry stays, and a deletion beats an edit.
+  void _merge(List<IncomeExpense> incoming, List<EntryDeletion> deletions) {
+    for (final item in incoming) {
+      final deletedAt = _deletions[item.uuid];
+      if (deletedAt != null) {
+        if (!item.lastEditAt.isAfter(deletedAt)) continue;
+        _deletions.remove(item.uuid);
+      }
+      final index = _entries.indexWhere((e) => e.uuid == item.uuid);
+      if (index == -1) {
+        _entries.add(item);
+      } else if (item.lastEditAt.isAfter(_entries[index].lastEditAt)) {
+        _entries[index] = item;
+      }
+    }
+    for (final d in deletions) {
+      final index = _entries.indexWhere((e) => e.uuid == d.uuid);
+      if (index != -1) {
+        // Edited here after it was deleted there: keep it.
+        if (_entries[index].lastEditAt.isAfter(d.deletedAt)) continue;
+        _entries.removeAt(index);
+      }
+      _markDeleted(d.uuid, d.deletedAt);
+    }
+  }
 
   /// The state after a change: every entry plus the all-time balance.
   CounterState _loaded() => CounterState(

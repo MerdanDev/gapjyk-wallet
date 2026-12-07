@@ -8,6 +8,7 @@ import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
+import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/sqlite_store.dart';
 
@@ -31,6 +32,10 @@ class CounterRepository {
   CounterRepository.legacy() : _store = null;
 
   SqliteStore? _store;
+
+  /// Delete markers in the SharedPreferences fallback, which has no place
+  /// for them: they last only for the session there.
+  List<EntryDeletion> _legacyDeletions = [];
 
   /// Whether SQLite is the active store.
   bool get usesSqlite => _store != null;
@@ -198,6 +203,18 @@ class CounterRepository {
     return decoded
         .map((e) => CategoryBudget.fromMap(e as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<void> setEntryDeletions(List<EntryDeletion> data) async {
+    final store = _store;
+    if (store != null) return store.saveDeletions(data);
+    _legacyDeletions = [...data];
+  }
+
+  List<EntryDeletion> getEntryDeletions() {
+    final store = _store;
+    if (store != null) return [...store.deletions];
+    return [..._legacyDeletions];
   }
 
   Future<bool> setDateFilter(DateFilter dateFilter) async {

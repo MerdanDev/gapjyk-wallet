@@ -61,13 +61,24 @@ class Budgets extends Table {
   Set<Column<Object>> get primaryKey => {categoryUuid};
 }
 
-@DriftDatabase(tables: [Entries, Categories, Budgets])
+/// Delete markers: entries that were deleted, and when (schema v3). See
+/// `EntryDeletion`.
+@DataClassName('DeletionRow')
+class DeletedEntries extends Table {
+  TextColumn get uuid => text()();
+  TextColumn get deletedAt => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {uuid};
+}
+
+@DriftDatabase(tables: [Entries, Categories, Budgets, DeletedEntries])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'wallet'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -109,6 +120,7 @@ class AppDatabase extends _$AppDatabase {
               ),
             );
           }
+          if (from < 3) await m.createTable(deletedEntries);
         },
       );
 }

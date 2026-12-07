@@ -9,6 +9,7 @@ import 'package:wallet/core/key_data.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
+import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 
@@ -208,6 +209,28 @@ void main() {
       indexes,
       unorderedEquals(['entries_updated_at', 'entries_category_uuid']),
     );
+    // v3 added the delete markers' table.
+    final tables = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'deleted_entries'",
+        )
+        .get();
+    expect(tables, hasLength(1));
+  });
+
+  test('delete markers survive a restart', () async {
+    final repo = await reopen(fileDb());
+    final a = EntryDeletion(uuid: 'a', deletedAt: t);
+    final b =
+        EntryDeletion(uuid: 'b', deletedAt: t.add(const Duration(hours: 1)));
+    await repo.setEntryDeletions([a, b]);
+    // A restore brought "a" back: its marker goes.
+    await repo.setEntryDeletions([b]);
+
+    final restarted = await reopen(fileDb());
+
+    expect(restarted.getEntryDeletions(), equals([b]));
   });
 
   test('a reordered list (e.g. a restore) is stored in its new order',

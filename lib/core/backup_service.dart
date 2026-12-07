@@ -92,14 +92,7 @@ class BackupService {
 
     _inProgress = true;
     try {
-      final bytes = Uint8List.fromList(
-        encodeBackup(
-          currency: _currency.state,
-          categories: _categories.state,
-          budgets: _budgets.state,
-          entries: entries,
-        ),
-      );
+      final bytes = Uint8List.fromList(encodeCurrent());
       final fileName = '$_prefix${_dateStamp(DateTime.now())}$_suffix';
 
       // The private copy is what "restore latest" reads, so it alone marks a
@@ -121,10 +114,20 @@ class BackupService {
     }
   }
 
+  /// The live state as backup workbook bytes: entries, categories, budgets,
+  /// delete markers and the currency. Shared by automatic and manual backups.
+  List<int> encodeCurrent() => encodeBackup(
+        currency: _currency.state,
+        categories: _categories.state,
+        budgets: _budgets.state,
+        entries: _bloc.state.entries,
+        deletions: _bloc.deletions,
+      );
+
   /// Applies a decoded [backup] to the live state. With [replace], the app's
-  /// entries, categories and budgets become exactly the backup's (deleted
-  /// entries stay deleted); otherwise the backup is merged in, the newer copy
-  /// of each record winning. The currency is left to the caller to confirm.
+  /// entries, categories and budgets become exactly the backup's; otherwise
+  /// the backup is merged in, the most recent change to each record winning,
+  /// a deletion included. The currency is left to the caller to confirm.
   void restore(BackupData backup, {required bool replace}) {
     final categories = _categories;
     final budgets = _budgets;
@@ -139,7 +142,13 @@ class BackupService {
       categories.restoreBackup(backup.categories);
       budgets.restoreBackup(backup.budgets);
     }
-    _bloc.add(RestoreBackUp(list: backup.entries, replace: replace));
+    _bloc.add(
+      RestoreBackUp(
+        list: backup.entries,
+        deletions: backup.deletions,
+        replace: replace,
+      ),
+    );
   }
 
   /// Decodes the most recent private backup, or null when none exists. Used by

@@ -5,17 +5,19 @@ import 'package:wallet/core/money.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
+import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 
 /// Schema version written into the Settings sheet. Bump when the workbook shape
 /// changes in a way importers need to branch on.
-const int backupVersion = 2;
+const int backupVersion = 3;
 
 /// Sheet (tab) names in the exported workbook. Each data type gets its own
 /// sheet so the file opens as labelled tabs in Excel / Google Sheets / Numbers.
 const String _sheetTransactions = 'Transactions';
 const String _sheetCategories = 'Categories';
 const String _sheetBudgets = 'Budgets';
+const String _sheetDeleted = 'Deleted';
 const String _sheetSettings = 'Settings';
 
 /// The full contents of a restore: transactions plus everything that gives them
@@ -27,6 +29,7 @@ class BackupData {
     this.categories = const [],
     this.budgets = const [],
     this.entries = const [],
+    this.deletions = const [],
     this.skippedRows = 0,
   });
 
@@ -34,6 +37,10 @@ class BackupData {
   final List<CounterCategory> categories;
   final List<CategoryBudget> budgets;
   final List<IncomeExpense> entries;
+
+  /// Delete markers for entries deleted before the backup was taken. Files
+  /// written before version 3 have none.
+  final List<EntryDeletion> deletions;
 
   /// Rows that couldn't be read (e.g. a blank amount or date in a hand-edited
   /// sheet) and were left out, so the caller can tell the user. One bad row
@@ -51,6 +58,7 @@ List<int> encodeBackup({
   required List<CounterCategory> categories,
   required List<CategoryBudget> budgets,
   required List<IncomeExpense> entries,
+  List<EntryDeletion> deletions = const [],
 }) {
   final excel = Excel.createExcel();
 
@@ -120,6 +128,15 @@ List<int> encodeBackup({
       TextCellValue(b.createdAt.toIso8601String()),
       TextCellValue(b.updatedAt.toIso8601String()),
     ]);
+  }
+
+  // Older versions ignore a sheet they don't know.
+  final deleted = excel[_sheetDeleted]
+    ..appendRow(_textRow(['uuid', 'deletedAt']));
+  for (final d in deletions) {
+    deleted.appendRow(
+      _textRow([d.uuid, d.deletedAt.toIso8601String()]),
+    );
   }
 
   excel[_sheetSettings]
@@ -230,6 +247,18 @@ BackupData _decodeWorkbook(Excel excel) {
     );
   }
 
+  final deletions = <EntryDeletion>[];
+  for (final row in _dataRows(excel, _sheetDeleted, 'uuid')) {
+    final uuid = _text(row, 0);
+    if (uuid == null || uuid.isEmpty) continue;
+    final deletedAt = _date(row, 1);
+    if (deletedAt == null) {
+      skipped++;
+      continue;
+    }
+    deletions.add(EntryDeletion(uuid: uuid, deletedAt: deletedAt));
+  }
+
   String? currency;
   for (final row in _dataRows(excel, _sheetSettings, 'key')) {
     if (_text(row, 0) == 'currency') currency = _text(row, 1);
@@ -240,6 +269,7 @@ BackupData _decodeWorkbook(Excel excel) {
     categories: categories,
     budgets: budgets,
     entries: entries,
+    deletions: deletions,
     skippedRows: skipped,
   );
 }
