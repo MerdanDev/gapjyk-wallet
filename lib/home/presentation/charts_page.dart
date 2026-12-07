@@ -75,8 +75,7 @@ class CandleChartPageState extends State<CandleChartPage> {
                     child: Text(context.l10n.noData),
                   );
                 }
-                final pageDataList =
-                    chartPages(state.entries, DateTime.now());
+                final pageDataList = chartPages(state.entries, DateTime.now());
 
                 return PageView.builder(
                   reverse: true,
