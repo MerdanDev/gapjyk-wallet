@@ -9,7 +9,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 /// SHA-1, one per flavor and key) are matched by Google and never appear in
 /// code.
 const googleServerClientId =
-    '794238169340-tae2uhc2b2cddr6r23ikbs0uk05vv9bq.apps.googleusercontent.com';
+    '794238169340-n6vlcj75tjsqp4ijbm9bdvk3vid5i81a.apps.googleusercontent.com';
 
 /// Access to files this app creates in the user's own Drive, and nothing
 /// else of theirs. A non-sensitive scope: no Google verification needed.
