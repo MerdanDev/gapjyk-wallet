@@ -2,7 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/drive_auth.dart';
+import 'package:wallet/core/drive_sync.dart';
 import 'package:wallet/core/notification_service.dart';
+import 'package:wallet/core/theme_mode_cubit.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/core/widget_service.dart';
 import 'package:wallet/counter/application/budget_alerts.dart';
@@ -10,6 +13,7 @@ import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/cubit/counter_cubit.dart';
+import 'package:wallet/counter/cubit/saved_filters_cubit.dart';
 import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/home/application/notification_cubit.dart';
@@ -20,19 +24,21 @@ import 'package:wallet/l10n/application/localization_cubit.dart';
 /// they depend on one another; tests build a fresh set per test.
 class AppDependencies {
   /// [deviceLocale] stands in for the phone's locale, [budgetNotifier] for
-  /// the budget alert and [notifications] for the reminder plugin, all for
-  /// tests.
+  /// the budget alert, [notifications] for the reminder plugin and
+  /// [driveAuth] for Google sign-in, all for tests.
   AppDependencies(
     this.repository, {
     Locale Function()? deviceLocale,
     BudgetNotifier? budgetNotifier,
     NotificationService? notifications,
+    DriveAuth? driveAuth,
   }) {
     reminders = NotificationCubit(notifications ?? NotificationService());
     currency = CurrencyCubit();
     localization =
         LocalizationCubit(deviceLanguage: deviceLocale?.call().languageCode);
     weekStart = WeekStartCubit(deviceLocale: deviceLocale);
+    theme = ThemeModeCubit();
     categories = CounterCategoryCubit(repository);
     budgets = BudgetCubit(repository, categories);
     alerts = BudgetAlerts(
@@ -54,11 +60,14 @@ class AppDependencies {
       weekStart: weekStart,
       localization: localization,
     );
+    savedFilters = SavedFiltersCubit(repository);
+    drive = DriveSync(auth: driveAuth);
     backup = BackupService(
       bloc: bloc,
       categories: categories,
       budgets: budgets,
       currency: currency,
+      drive: drive,
     );
     widgets = WidgetService(
       bloc: bloc,
@@ -71,11 +80,14 @@ class AppDependencies {
   late final CurrencyCubit currency;
   late final LocalizationCubit localization;
   late final WeekStartCubit weekStart;
+  late final ThemeModeCubit theme;
   late final CounterCategoryCubit categories;
   late final BudgetCubit budgets;
   late final BudgetAlerts alerts;
   late final CounterBloc bloc;
   late final TransactionFilterCubit filter;
+  late final SavedFiltersCubit savedFilters;
+  late final DriveSync drive;
   late final BackupService backup;
   late final WidgetService widgets;
   late final NotificationCubit reminders;
@@ -87,6 +99,7 @@ class AppDependencies {
       providers: [
         RepositoryProvider.value(value: repository),
         RepositoryProvider.value(value: backup),
+        RepositoryProvider.value(value: drive),
         RepositoryProvider.value(value: widgets),
       ],
       child: MultiBlocProvider(
@@ -94,10 +107,12 @@ class AppDependencies {
           BlocProvider.value(value: currency),
           BlocProvider.value(value: localization),
           BlocProvider.value(value: weekStart),
+          BlocProvider.value(value: theme),
           BlocProvider.value(value: categories),
           BlocProvider.value(value: budgets),
           BlocProvider.value(value: bloc),
           BlocProvider.value(value: filter),
+          BlocProvider.value(value: savedFilters),
           BlocProvider.value(value: reminders),
           BlocProvider(create: (_) => CounterCubit()),
         ],
@@ -109,11 +124,13 @@ class AppDependencies {
   /// Closes the blocs and cubits, dependents first. The repository is left
   /// to its owner.
   Future<void> close() async {
+    await savedFilters.close();
     await filter.close();
     await bloc.close();
     await budgets.close();
     await categories.close();
     await weekStart.close();
+    await theme.close();
     await localization.close();
     await currency.close();
     await reminders.close();

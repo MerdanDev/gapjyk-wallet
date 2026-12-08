@@ -4,7 +4,8 @@
 calendar, and receipt scanning (OCR). Ships on Play Store. Scaffolded with Very Good CLI.
 **Stack:** Flutter · bloc + flutter_bloc (state) · Firebase (core/analytics/messaging) ·
 flutter_tesseract_ocr (receipt OCR) · syncfusion_flutter_charts · flutter_local_notifications ·
-home_widget · drift/SQLite (data) · shared_preferences (settings) · intl/l10n.
+home_widget · drift/SQLite (data) · shared_preferences (settings) · flutter_secure_storage +
+pointycastle (backup password/encryption) · google_sign_in + http (Drive sync) · intl/l10n.
 Lint: `very_good_analysis`.
 
 ## Commands
@@ -67,6 +68,9 @@ Lint: `very_good_analysis`.
 - **Auto-backup writes on app open and close only** (no on-every-change / debounce) — the user
   chose session-granularity; every change is saved to the database at once, so the next open
   covers a crash. To two places: a private copy and a durable one that survives uninstall.
+- **Google Drive sync uploads to the user's own Drive only, on open and close** — visible
+  `.xlsx` files in a "Gapjyk" folder (`drive.file` scope), not a hidden app folder and never a
+  project-owned Drive: backups stay spreadsheets the user owns; no two-way merge.
 - **Restore asks Replace or Merge every time** — Replace = exactly the backup; Merge keeps deletions.
 - **First day of week follows the device region**, overridable in Settings (`WeekStartCubit`) —
   drives the week filter and calendar columns.
@@ -82,8 +86,10 @@ Lint: `very_good_analysis`.
 - [storage](.claude/docs/storage.md) — SQLite schema, the one-time migration from
   SharedPreferences, incremental writes, test databases. Load when touching persistence.
 - [backup](.claude/docs/backup.md) — backup/restore, the dual (private + MediaStore/Files)
-  auto-backup (date-only names, prune to 14), and the hardened `bootstrap.dart` startup order.
-  Load when touching startup, backup, or the onboarding/settings backup UI.
+  auto-backup (date-only names, prune to 14), Google Drive sync, Excel-compatible password
+  protection, and the
+  hardened `bootstrap.dart` startup order. Load when touching startup, backup, or the
+  onboarding/settings backup UI.
 
 ---
 

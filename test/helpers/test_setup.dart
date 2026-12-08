@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallet/app/app_dependencies.dart';
@@ -22,6 +23,8 @@ Future<void> initTestPreferences([
 ]) async {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues(values);
+  // The backup password lives in secure storage: none, unless a test sets it.
+  FlutterSecureStorage.setMockInitialValues({});
   // getInstance() caches the instance it built the first time, along with its
   // in-memory copy of the store. Without this, a second call in the same
   // isolate hands back the previous test's data and setMockInitialValues above

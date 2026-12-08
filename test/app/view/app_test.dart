@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_core_platform_interface/test.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/app/app.dart';
 import 'package:wallet/app/app_dependencies.dart';
@@ -37,6 +38,18 @@ void main() {
 
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.byType(CounterPage), findsOneWidget);
+    });
+
+    testWidgets('applies the theme chosen in Settings', (tester) async {
+      await tester.pumpWidget(app.provide(child: const App()));
+      await tester.pump();
+      ThemeMode mode() =>
+          tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode!;
+      expect(mode(), ThemeMode.system);
+
+      await tester.runAsync(() => app.theme.change(ThemeMode.dark));
+      await tester.pump();
+      expect(mode(), ThemeMode.dark);
     });
   });
 }

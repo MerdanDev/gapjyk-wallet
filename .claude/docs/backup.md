@@ -11,10 +11,12 @@ onboarding/settings backup UI.
   (uuid, deletedAt) carries delete markers since version 3; older files have
   none, and older app versions ignore the tab. Both auto and manual backups
   are built by `BackupService.encodeCurrent()`.
-- Settings → "Back up" builds bytes from the live bloc and cubits and hands them to
-  `FilePicker.saveFile`; "Restore back up" reads a file and applies via
-  `_applyBackup` (shared with auto-restore), which asks Replace or Merge and
-  calls `BackupService.restore(backup, replace:)`.
+- Settings → "Back up" takes `BackupService.encodeForExport()` (protected if a
+  password is set) and hands it to `FilePicker.saveFile`. Every restore — the
+  Settings "Restore back up" and "restore latest", and onboarding's "Used
+  Gapjyk before?" step — goes through `lib/home/presentation/backup_restore_flow.dart`:
+  `BackupService.decode` (asking for the password when needed), then Replace
+  or Merge, `BackupService.restore(backup, replace:)`, and the currency offer.
 - **Decoding is lenient per row**: a row with no amount or no date at all is
   skipped and counted in `BackupData.skippedRows` (the restore snackbar reports
   it); one missing date is filled from the other; real date cells (a workbook
@@ -33,6 +35,56 @@ onboarding/settings backup UI.
 - Transactions have a trailing `editedAt` column; the Categories sheet a
   trailing `nameKey` column (see the category-name
   gotcha in CLAUDE.md); older files without it infer the key from the name.
+
+## Google Drive sync (optional)
+- Settings → "Google Drive sync". When on, `BackupService.backupNow` also
+  uploads the same bytes (encrypted if a password is set) to a **"Gapjyk"
+  folder in the signed-in user's own Drive** — same date-only name, so a
+  same-day upload replaces the file (`PATCH` media upload); older ones beyond
+  14 go to the user's Drive trash. Independent of the local auto-backup
+  switch: either one makes `backupNow` run; a Drive failure is logged and
+  never blocks the local copies.
+- `lib/core/drive_auth.dart` — Google Sign-In 7 (`DriveAuth` interface,
+  `GoogleDriveAuth`). Scope `drive.file`: the app sees only files it created,
+  the user sees normal `.xlsx` files. `googleServerClientId` is the project's
+  **Web** OAuth client ID (needed because `google-services.json` lists no web
+  client). Android OAuth clients must exist in the wallet-gapjyk Cloud project
+  for each package (`dev.merdan.wallet`, `.stg`, `.dev`) and signing SHA-1 —
+  with Play App Signing, also the Play **app signing** key's SHA-1. Missing
+  ones show up as `clientConfigurationError` or a "canceled" sign-in.
+- `lib/core/drive_client.dart` — the REST calls over `http`; `drive_sync.dart`
+  — on/off, account email and last upload time (prefs), upload + prune.
+- Restore: "Restore from Google Drive" in Settings and onboarding lists the
+  folder's backups (signing in if needed, without turning sync on) and feeds
+  the picked file to `restoreBackupBytes`.
+- On close the upload runs while the app is backgrounded; if Android kills it
+  first, the next open uploads the same day's file again.
+- Tests: `test/core/drive_sync_test.dart` runs the client against an
+  in-memory fake of the Drive API (`MockClient`) and a fake `DriveAuth`.
+
+## Password protection (optional)
+- Settings → "Password-protect backups". When on, **every** backup file (manual
+  and automatic) is an `.xlsx` encrypted the way Excel's "Encrypt with
+  Password" does it — ECMA-376 agile encryption, AES-256 / SHA-512 / 100 000
+  rounds, in an OLE2 compound file (`lib/core/office_encryption.dart`,
+  `lib/core/compound_file.dart`, pointycastle). Excel, LibreOffice and Numbers
+  open it after asking for the password, so the spreadsheet promise holds; the
+  file name stays `.xlsx`, so prune and pickers are unaffected.
+- Verified against msoffcrypto-tool both ways (it decrypts ours with its HMAC
+  integrity check; we read `test/fixtures/encrypted_by_msoffcrypto.xlsx`), and
+  the `\x06DataSpaces` streams match Office's bytes. Not yet opened in Excel
+  itself — do that by hand after changing the format code.
+- The password lives in `flutter_secure_storage` (`BackupPasswordStore`), never
+  SharedPreferences: `allowBackup` is on, so Android's device backup uploads
+  prefs. Secure storage doesn't move to a new phone; there the switch reads off
+  and a restore asks for the password. It is read once at startup
+  (`BackupService` waits for it before encoding).
+- Encrypting/decrypting runs in `Isolate.run` (the key derivation is slow on
+  purpose). `decode` throws `BackupPasswordNeeded(wrongPassword:)`: false when
+  no password was tried (or only the stored one, which may simply belong to a
+  different file), true when a typed one was wrong. Office 2007 "standard"
+  encryption throws `UnsupportedEncryptionException`.
+- Lost password = unrestorable protected backups; the set-password dialog says so.
 
 ## Automatic backup
 - `lib/core/backup_service.dart` — one `BackupService` in `AppDependencies`
@@ -55,8 +107,12 @@ onboarding/settings backup UI.
 - **Triggers: on open and on close only.** The on-close trigger is a
   `WidgetsBindingObserver` (`paused`) registered in `bootstrap.dart`; the
   on-open one is a single `backupNow()` in the post-`runApp` background init.
-  No debounce/dirty-flag — safe because every data change persists to
-  SharedPreferences synchronously, so the next open captures a crashed session.
+  No debounce/dirty-flag — safe because every data change is saved to the
+  database at once, so the next open captures a crashed session.
+- Onboarding has a "Used Gapjyk before?" page (second, after language) that
+  restores from a picked file — after a reinstall the private copies are gone,
+  but the durable ones in `Download/Gapjyk/` can be picked. A restored currency
+  is copied into the onboarding currency field, which `_finish` saves.
 - Enable flow: onboarding `_BackupPage` and the Settings `SwitchListTile` both
   call `BackupService.setEnabled(value: true)`, which flips the pref
   and takes an immediate backup. On Android 10+ MediaStore needs no runtime
@@ -80,6 +136,9 @@ blocking call there is what stranded the app on the splash screen (FCM
 `getToken`, fixed in 2.1.0).
 
 ## Tests
+`test/core/office_encryption_test.dart` covers the format (with a low
+`spinCount` for speed); `test/home/backup_restore_flow_test.dart` the unlock
+dialog. `initTestPreferences` resets the secure-storage mock (no password).
 `test/core/backup_service_test.dart` mocks `plugins.flutter.io/path_provider`
 (no new dependency) and relies on `Platform.isAndroid/isIOS` both being false on
 the test host, so only the private copy is exercised. Uses `createTestApp`.

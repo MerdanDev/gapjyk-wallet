@@ -4,6 +4,7 @@ import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/presentation/widgets/income_expense_widget.dart';
+import 'package:wallet/counter/presentation/widgets/transaction_filters.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -57,6 +58,43 @@ void main() {
       await tester.tap(find.byIcon(Icons.close));
       await tester.pump();
       expect(find.byType(IncomeExpenseWidget), findsOneWidget);
+    });
+
+    testWidgets('the filter sheet narrows the list; a chip removes it',
+        (tester) async {
+      await tester.runAsync(() async {
+        app.bloc
+          ..add(IncomeExpenseEvent(amountCents: -700, description: 'Lunch'))
+          ..add(IncomeExpenseEvent(amountCents: 10000, description: 'Bonus'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpApp(const CounterPage(), app: app);
+      await tester.pump();
+      expect(find.byType(IncomeExpenseWidget), findsNWidgets(2));
+
+      await tester.tap(find.byIcon(Icons.filter_list));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TransactionFilterSheet),
+          matching: find.text('Expense'),
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Show results'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(IncomeExpenseWidget), findsOneWidget);
+      expect(find.text('Lunch'), findsOneWidget);
+      // The chip names the filter and removes it.
+      final chip = find.widgetWithText(InputChip, 'Expense');
+      expect(chip, findsOneWidget);
+      await tester.tap(
+        find.descendant(of: chip, matching: find.byIcon(Icons.clear)),
+      );
+      await tester.pump();
+      expect(find.byType(IncomeExpenseWidget), findsNWidgets(2));
+      expect(find.byType(InputChip), findsNothing);
     });
   });
 

@@ -1,6 +1,3 @@
-import 'dart:io';
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,11 +5,14 @@ import 'package:in_app_review/in_app_review.dart';
 import 'package:intl/intl.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/drive_auth.dart';
+import 'package:wallet/core/drive_sync.dart';
 import 'package:wallet/core/shared_preference.dart';
+import 'package:wallet/core/theme_mode_cubit.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/counter.dart';
-import 'package:wallet/counter/infrastructure/backup_codec.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
+import 'package:wallet/home/presentation/backup_restore_flow.dart';
 import 'package:wallet/home/presentation/budget_page.dart';
 import 'package:wallet/home/presentation/category_screen.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
@@ -65,81 +65,14 @@ class _SettingsPageState extends State<SettingsPage> {
     if (symbol != null) await currency.changeSymbol(symbol);
   }
 
-  Future<void> _restoreBackup(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final failedMessage = context.l10n.restoreFailed;
-
-    // Accept the current `.xlsx` workbook and legacy `.csv` exports; the
-    // format is detected from the file contents on read.
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['xlsx', 'csv'],
-    );
-    // User canceled the picker
-    if (result == null) return;
-
-    final path = result.files.single.path;
-    if (path == null) {
-      messenger.showSnackBar(SnackBar(content: Text(failedMessage)));
-      return;
-    }
-
-    final BackupData backup;
-    try {
-      backup = decodeBackup(await File(path).readAsBytes());
-    } on Object {
-      // A malformed or non-backup file throws while parsing; surface it
-      // instead of crashing with no feedback.
-      messenger.showSnackBar(SnackBar(content: Text(failedMessage)));
-      return;
-    }
-
-    if (context.mounted) await _applyBackup(context, backup);
-  }
-
-  Future<void> _restoreLatestAutoBackup(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final failedMessage = context.l10n.restoreFailed;
-
-    final backup = await context.read<BackupService>().latestPrivateBackup();
-    if (backup == null) {
-      messenger.showSnackBar(SnackBar(content: Text(failedMessage)));
-      return;
-    }
-
-    if (context.mounted) await _applyBackup(context, backup);
-  }
-
-  /// Applies a decoded [backup] to the live state. Shared by manual restore and
-  /// "restore latest automatic backup" so both behave identically.
-  Future<void> _applyBackup(BuildContext context, BackupData backup) async {
-    final messenger = ScaffoldMessenger.of(context);
+  Future<void> _toggleEncryption(
+    BuildContext context, {
+    required bool on,
+  }) async {
     final service = context.read<BackupService>();
-    final currencyCubit = context.read<CurrencyCubit>();
-    // Rows the decoder couldn't read were left out; say so rather than
-    // reporting a clean success.
-    final successMessage = backup.skippedRows > 0
-        ? context.l10n.restoreSkippedRows(backup.skippedRows)
-        : context.l10n.restoreSuccess;
-
-    // Merging used to be the only option, so entries deleted since the
-    // backup came back; let the user choose each time.
-    final replace = await _askRestoreMode(context);
-    if (replace == null) return;
-    service.restore(backup, replace: replace);
-
-    // The currency is a personal choice, so only adopt the backup's when it
-    // actually differs and the user confirms — never overwrite it silently.
-    final currency = backup.currency;
-    if (currency != null &&
-        currency.isNotEmpty &&
-        currency != currencyCubit.state &&
-        context.mounted &&
-        await _confirmCurrencyChange(context, currency)) {
-      await currencyCubit.changeSymbol(currency);
-    }
-
-    messenger.showSnackBar(SnackBar(content: Text(successMessage)));
+    if (!on) return service.setPassword(null);
+    final password = await askNewBackupPassword(context);
+    if (password != null) await service.setPassword(password);
   }
 
   Future<void> _toggleAutoBackup(
@@ -160,10 +93,50 @@ class _SettingsPageState extends State<SettingsPage> {
   String _autoBackupSubtitle(BuildContext context) {
     final last = context.read<BackupService>().lastBackupAt;
     if (last == null) return context.l10n.autoBackupSubtitle;
+    return context.l10n.autoBackupLast(_stamp(last));
+  }
+
+  /// `2026-12-09 18:05`.
+  static String _stamp(DateTime at) {
     String two(int n) => n.toString().padLeft(2, '0');
-    final stamp = '${last.year}-${two(last.month)}-${two(last.day)} '
-        '${two(last.hour)}:${two(last.minute)}';
-    return context.l10n.autoBackupLast(stamp);
+    return '${at.year}-${two(at.month)}-${two(at.day)} '
+        '${two(at.hour)}:${two(at.minute)}';
+  }
+
+  Future<void> _toggleDrive(BuildContext context, {required bool on}) async {
+    final drive = context.read<DriveSync>();
+    final backup = context.read<BackupService>();
+    final messenger = ScaffoldMessenger.of(context);
+    final failedMessage = context.l10n.driveFailed;
+    if (!on) {
+      await drive.turnOff();
+      if (mounted) setState(() {});
+      return;
+    }
+    try {
+      await drive.turnOn();
+    } on DriveSignInCanceled {
+      return;
+    } on Object catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(failedMessage)));
+      debugPrint('Google Drive sign-in failed: $error');
+      return;
+    }
+    if (mounted) setState(() {});
+    // The first upload now, so the user sees the folder appear.
+    await backup.backupNow();
+    if (mounted) setState(() {});
+  }
+
+  String _driveSubtitle(BuildContext context, DriveSync drive) {
+    final account = drive.account;
+    if (!drive.enabled || account == null) {
+      return context.l10n.driveSyncSubtitle;
+    }
+    final last = drive.lastUploadAt;
+    return last == null
+        ? account
+        : context.l10n.driveLastUpload(account, _stamp(last));
   }
 
   /// "Monday", or "Device default (Sunday)" for [WeekStart.device].
@@ -201,58 +174,29 @@ class _SettingsPageState extends State<SettingsPage> {
     if (picked != null) await weekStart.change(picked);
   }
 
-  /// Asks whether a restore replaces the current data (true) or merges into
-  /// it (false); null when dismissed.
-  Future<bool?> _askRestoreMode(BuildContext context) {
-    return showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(context.l10n.restoreModeTitle),
-          content: Text(context.l10n.restoreModePrompt),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.l10n.cancel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(context.l10n.restoreMerge),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(context.l10n.restoreReplace),
-            ),
-          ],
-        );
-      },
-    );
-  }
+  String _themeLabel(BuildContext context, ThemeMode mode) => switch (mode) {
+        ThemeMode.system => context.l10n.themeSystem,
+        ThemeMode.light => context.l10n.themeLight,
+        ThemeMode.dark => context.l10n.themeDark,
+      };
 
-  Future<bool> _confirmCurrencyChange(
-    BuildContext context,
-    String symbol,
-  ) async {
-    final confirmed = await showDialog<bool>(
+  Future<void> _pickTheme(BuildContext context, ThemeMode current) async {
+    final theme = context.read<ThemeModeCubit>();
+    final picked = await showDialog<ThemeMode>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: Text(context.l10n.currency),
-          content: Text(context.l10n.restoreCurrencyPrompt(symbol)),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(context.l10n.cancel),
+      builder: (context) => SimpleDialog(
+        title: Text(context.l10n.theme),
+        children: [
+          for (final option in ThemeMode.values)
+            ListTile(
+              title: Text(_themeLabel(context, option)),
+              trailing: option == current ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, option),
             ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(context.l10n.restoreCurrencyConfirm),
-            ),
-          ],
-        );
-      },
+        ],
+      ),
     );
-    return confirmed ?? false;
+    if (picked != null) await theme.change(picked);
   }
 
   Future<void> _restorePreUpdate(BuildContext context) async {
@@ -364,6 +308,16 @@ class _SettingsPageState extends State<SettingsPage> {
               );
             },
           ),
+          BlocBuilder<ThemeModeCubit, ThemeMode>(
+            builder: (context, mode) {
+              return ListTile(
+                leading: const Icon(Icons.brightness_6_outlined),
+                title: Text(context.l10n.theme),
+                subtitle: Text(_themeLabel(context, mode)),
+                onTap: () => _pickTheme(context, mode),
+              );
+            },
+          ),
           SwitchListTile(
             secondary: const Icon(Icons.document_scanner_outlined),
             title: Text(context.l10n.scanTextSetting),
@@ -387,8 +341,27 @@ class _SettingsPageState extends State<SettingsPage> {
             ListTile(
               leading: const Icon(Icons.history),
               title: Text(context.l10n.restoreLatest),
-              onTap: () => _restoreLatestAutoBackup(context),
+              onTap: () => restoreLatestAutoBackup(context),
             ),
+          SwitchListTile(
+            secondary: const Icon(Icons.add_to_drive),
+            title: Text(context.l10n.driveSync),
+            subtitle: Text(
+              _driveSubtitle(context, context.read<DriveSync>()),
+            ),
+            value: context.read<DriveSync>().enabled,
+            onChanged: (on) => _toggleDrive(context, on: on),
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: context.read<BackupService>().encrypting,
+            builder: (context, on, _) => SwitchListTile(
+              secondary: const Icon(Icons.lock_outline),
+              title: Text(context.l10n.encryptBackups),
+              subtitle: Text(context.l10n.encryptBackupsSubtitle),
+              value: on,
+              onChanged: (on) => _toggleEncryption(context, on: on),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.backup_outlined),
             title: Text(context.l10n.backUp),
@@ -400,17 +373,18 @@ class _SettingsPageState extends State<SettingsPage> {
 
               // A complete snapshot as a spreadsheet workbook: one tab each for
               // transactions, the full category list (including unused ones),
-              // monthly budgets, delete markers and settings (currency). Built
-              // in memory so the picker gets the bytes directly, with no
-              // scratch file left behind.
-              final bytes = context.read<BackupService>().encodeCurrent();
+              // monthly budgets, delete markers and settings (currency),
+              // password-protected if set. Built in memory so the picker gets
+              // the bytes directly, with no scratch file left behind.
+              final bytes =
+                  await context.read<BackupService>().encodeForExport();
 
               final outputFile = await FilePicker.saveFile(
                 dialogTitle: dialogTitle,
                 fileName: name,
                 type: FileType.custom,
                 allowedExtensions: ['xlsx'],
-                bytes: Uint8List.fromList(bytes),
+                bytes: bytes,
               );
 
               if (outputFile != null) {
@@ -423,7 +397,12 @@ class _SettingsPageState extends State<SettingsPage> {
           ListTile(
             leading: const Icon(Icons.settings_backup_restore),
             title: Text(context.l10n.restore_backUp),
-            onTap: () => _restoreBackup(context),
+            onTap: () => restoreBackupFromFile(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.cloud_download_outlined),
+            title: Text(context.l10n.restoreFromDrive),
+            onTap: () => restoreBackupFromDrive(context),
           ),
           if (context.read<CounterRepository>().hasIncomeExpenseBackup())
             ListTile(

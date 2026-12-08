@@ -882,4 +882,120 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get scanTextSettingSubtitle =>
       'Skanirlänizde çekiň ähli teksti düşündirişe goşular';
+
+  @override
+  String get theme => 'Tema';
+
+  @override
+  String get themeSystem => 'Ulgamdaky ýaly';
+
+  @override
+  String get themeLight => 'Ýagty';
+
+  @override
+  String get themeDark => 'Garaňky';
+
+  @override
+  String get filters => 'Süzgüçler';
+
+  @override
+  String get filterType => 'Görnüşi';
+
+  @override
+  String get filterAll => 'Ählisi';
+
+  @override
+  String get filterAmount => 'Mukdary';
+
+  @override
+  String get filterMin => 'Iň azy';
+
+  @override
+  String get filterMax => 'Iň köpi';
+
+  @override
+  String get filterClear => 'Arassala';
+
+  @override
+  String get filterShow => 'Görkez';
+
+  @override
+  String get savedFilters => 'Saklanan süzgüçler';
+
+  @override
+  String get saveFilter => 'Süzgüji sakla';
+
+  @override
+  String get filterName => 'Ady';
+
+  @override
+  String get filterSaved => 'Süzgüç saklandy';
+
+  @override
+  String get onbRestoreTitle => 'Öň Gapjyk ulandyňyzmy?';
+
+  @override
+  String get onbRestoreBody =>
+      'Ýazgylaryňyzy Google Drive-dan ýa-da ätiýaçlyk faýlyndan dikeldiň. Awtomatiki nusgalar Ýüklenenler/Gapjyk bukjasynda.';
+
+  @override
+  String get onbRestoreButton => 'Faýldan';
+
+  @override
+  String get encryptBackups => 'Nusgalary açar söz bilen goramak';
+
+  @override
+  String get encryptBackupsSubtitle =>
+      'Excel we beýleki programmalar açanda açar sözüni soraýar';
+
+  @override
+  String get backupPassword => 'Nusgalaryň açar sözi';
+
+  @override
+  String get backupPasswordWarning =>
+      'Ony ýatdan çykarmaň: açar sözsüz goralan nusgalary açyp hem dikeldip bolmaýar.';
+
+  @override
+  String get repeatPassword => 'Açar sözüni gaýtalaň';
+
+  @override
+  String get passwordsDontMatch => 'Açar sözler gabat gelenok';
+
+  @override
+  String get passwordTooShort => 'Azyndan 4 simwol bolsun';
+
+  @override
+  String get encryptedBackupPrompt =>
+      'Bu nusga açar söz bilen goralan. Açar sözüni giriziň.';
+
+  @override
+  String get wrongPassword => 'Nädogry açar söz';
+
+  @override
+  String get unsupportedEncryption =>
+      'Bu faýl programmanyň açyp bilmeýän usuly bilen goralan';
+
+  @override
+  String get driveSync => 'Google Drive bilen sinhronlamak';
+
+  @override
+  String get driveSyncSubtitle =>
+      'Programmany açanyňyzda we ýapanyňyzda nusgany Google Drive-daky Gapjyk bukjasyna ýükleýär';
+
+  @override
+  String driveLastUpload(String account, String time) {
+    return '$account · soňky ýükleme $time';
+  }
+
+  @override
+  String get restoreFromDrive => 'Google Drive-dan dikelt';
+
+  @override
+  String get driveFailed => 'Google Drive bilen baglanyşyp bolmady';
+
+  @override
+  String get noDriveBackups => 'Google Drive-da entek nusga ýok';
+
+  @override
+  String get chooseBackup => 'Nusgany saýlaň';
 }

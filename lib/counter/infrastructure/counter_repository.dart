@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:wallet/core/database/app_database.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
@@ -10,6 +11,7 @@ import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/domain/transaction_criteria.dart';
 import 'package:wallet/counter/infrastructure/sqlite_store.dart';
 
 /// Persistence for transactions, categories and budgets.
@@ -223,5 +225,51 @@ class CounterRepository {
 
   DateFilter getDateFilter() {
     return DateFilter.fromString(SingletonSharedPreference.loadDateFilter());
+  }
+
+  /// The days [DateFilter.custom] last covered, remembered with the filter.
+  Future<bool> setCustomDateRange(DateTimeRange range) {
+    return SingletonSharedPreference.setCustomDateRange(
+      jsonEncode(dateRangeToJson(range)),
+    );
+  }
+
+  DateTimeRange? getCustomDateRange() {
+    final raw = SingletonSharedPreference.loadCustomDateRange();
+    if (raw == null) return null;
+    try {
+      return dateRangeFromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<bool> setSavedFilters(List<SavedFilter> filters) {
+    return SingletonSharedPreference.setSavedFilters(
+      jsonEncode([for (final f in filters) f.toJson()]),
+    );
+  }
+
+  /// The user's saved filters; an unreadable entry is dropped, not fatal.
+  List<SavedFilter> getSavedFilters() {
+    final raw = SingletonSharedPreference.loadSavedFilters();
+    if (raw == null) return const [];
+    try {
+      return [
+        for (final item in jsonDecode(raw) as List<dynamic>)
+          if (_tryParseSavedFilter(item) case final SavedFilter filter) filter,
+      ];
+    } on Object catch (error) {
+      log('Unreadable saved filters: $error');
+      return const [];
+    }
+  }
+
+  static SavedFilter? _tryParseSavedFilter(Object? json) {
+    try {
+      return SavedFilter.fromJson(json! as Map<String, dynamic>);
+    } on Object {
+      return null;
+    }
   }
 }

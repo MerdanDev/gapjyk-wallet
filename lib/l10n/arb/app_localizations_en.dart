@@ -885,4 +885,120 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scanTextSettingSubtitle =>
       'Puts the receipt\'s full text in the description when you scan';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeSystem => 'System default';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get filters => 'Filters';
+
+  @override
+  String get filterType => 'Type';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterAmount => 'Amount';
+
+  @override
+  String get filterMin => 'From';
+
+  @override
+  String get filterMax => 'To';
+
+  @override
+  String get filterClear => 'Clear';
+
+  @override
+  String get filterShow => 'Show results';
+
+  @override
+  String get savedFilters => 'Saved filters';
+
+  @override
+  String get saveFilter => 'Save filter';
+
+  @override
+  String get filterName => 'Name';
+
+  @override
+  String get filterSaved => 'Filter saved';
+
+  @override
+  String get onbRestoreTitle => 'Used Gapjyk before?';
+
+  @override
+  String get onbRestoreBody =>
+      'Bring your entries back from your Google Drive or a backup file. Automatic backups are in Downloads/Gapjyk.';
+
+  @override
+  String get onbRestoreButton => 'From a file';
+
+  @override
+  String get encryptBackups => 'Password-protect backups';
+
+  @override
+  String get encryptBackupsSubtitle =>
+      'Excel and other apps ask for the password to open them';
+
+  @override
+  String get backupPassword => 'Backup password';
+
+  @override
+  String get backupPasswordWarning =>
+      'Keep it safe: without it, protected backups can\'t be opened or restored.';
+
+  @override
+  String get repeatPassword => 'Repeat password';
+
+  @override
+  String get passwordsDontMatch => 'Passwords don\'t match';
+
+  @override
+  String get passwordTooShort => 'Use at least 4 characters';
+
+  @override
+  String get encryptedBackupPrompt =>
+      'This backup is password-protected. Enter its password.';
+
+  @override
+  String get wrongPassword => 'Wrong password';
+
+  @override
+  String get unsupportedEncryption =>
+      'This file is protected in a way the app can\'t open';
+
+  @override
+  String get driveSync => 'Google Drive sync';
+
+  @override
+  String get driveSyncSubtitle =>
+      'Uploads a backup to a Gapjyk folder in your Google Drive when you open and close the app';
+
+  @override
+  String driveLastUpload(String account, String time) {
+    return '$account · last upload $time';
+  }
+
+  @override
+  String get restoreFromDrive => 'Restore from Google Drive';
+
+  @override
+  String get driveFailed => 'Couldn\'t reach Google Drive';
+
+  @override
+  String get noDriveBackups => 'No backups in your Google Drive yet';
+
+  @override
+  String get chooseBackup => 'Choose a backup';
 }

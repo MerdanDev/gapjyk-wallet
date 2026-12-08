@@ -5,10 +5,12 @@ import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/home/home.dart';
+import 'package:wallet/home/presentation/backup_restore_flow.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/l10n.dart';
 
-/// First-launch introduction. Walks the user through the only required setup
+/// First-launch introduction. Offers to restore a backup (a returning user,
+/// e.g. after reinstalling), walks the user through the only required setup
 /// (currency) and explains the core features (adding entries, categories,
 /// reminders) before dropping them into the app. Shown once, then gated behind
 /// the `onboardingCompleted` flag.
@@ -24,7 +26,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   late final TextEditingController _currencyController =
       TextEditingController(text: context.read<CurrencyCubit>().state);
   int _index = 0;
-  static const int _pageCount = 6;
+  static const int _pageCount = 7;
 
   @override
   void dispose() {
@@ -80,6 +82,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPageChanged: (value) => setState(() => _index = value),
                 children: [
                   const _LanguagePage(),
+                  _RestorePage(
+                    // A restore may bring the backup's currency; show it on
+                    // the next page, which _finish saves.
+                    onRestored: () => _currencyController.text =
+                        context.read<CurrencyCubit>().state,
+                  ),
                   _CurrencyPage(controller: _currencyController),
                   const _AddEntryPage(),
                   const _CategoriesPage(),
@@ -197,6 +205,55 @@ class _LanguagePage extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _RestorePage extends StatefulWidget {
+  const _RestorePage({required this.onRestored});
+
+  final VoidCallback onRestored;
+
+  @override
+  State<_RestorePage> createState() => _RestorePageState();
+}
+
+class _RestorePageState extends State<_RestorePage> {
+  bool _restored = false;
+
+  Future<void> _restore({required bool fromDrive}) async {
+    final restore = fromDrive ? restoreBackupFromDrive : restoreBackupFromFile;
+    final restored = await restore(context);
+    if (!mounted || !restored) return;
+    widget.onRestored();
+    setState(() => _restored = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return _OnboardingPage(
+      icon: Icons.settings_backup_restore,
+      title: l10n.onbRestoreTitle,
+      body: l10n.onbRestoreBody,
+      child: _restored
+          ? const Icon(Icons.check_circle, color: Colors.green, size: 40)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _restore(fromDrive: true),
+                  icon: const Icon(Icons.add_to_drive),
+                  label: Text(l10n.restoreFromDrive),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => _restore(fromDrive: false),
+                  icon: const Icon(Icons.folder_open_outlined),
+                  label: Text(l10n.onbRestoreButton),
+                ),
+              ],
+            ),
     );
   }
 }
