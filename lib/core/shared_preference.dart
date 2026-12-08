@@ -148,4 +148,58 @@ class SingletonSharedPreference {
   static Future<bool> setSqliteMigrationDone({required bool value}) {
     return instance._pref.setBool(KeyData.sqliteMigrationDone, value);
   }
+
+  static String? loadThemeMode() {
+    return instance._pref.getString(KeyData.themeMode);
+  }
+
+  static Future<bool> setThemeMode(String value) {
+    return instance._pref.setString(KeyData.themeMode, value);
+  }
+
+  static String? loadCustomDateRange() {
+    return instance._pref.getString(KeyData.customDateRange);
+  }
+
+  static Future<bool> setCustomDateRange(String data) {
+    return instance._pref.setString(KeyData.customDateRange, data);
+  }
+
+  static String? loadSavedFilters() {
+    return instance._pref.getString(KeyData.savedFilters);
+  }
+
+  static Future<bool> setSavedFilters(String data) {
+    return instance._pref.setString(KeyData.savedFilters, data);
+  }
+
+  static bool loadDriveSyncEnabled() {
+    return instance._pref.getBool(KeyData.driveSyncEnabled) ?? false;
+  }
+
+  static Future<bool> setDriveSyncEnabled({required bool value}) {
+    return instance._pref.setBool(KeyData.driveSyncEnabled, value);
+  }
+
+  static String? loadDriveAccount() {
+    return instance._pref.getString(KeyData.driveAccount);
+  }
+
+  static Future<bool> setDriveAccount(String email) {
+    return instance._pref.setString(KeyData.driveAccount, email);
+  }
+
+  static Future<bool> clearDriveAccount() {
+    return instance._pref.remove(KeyData.driveAccount);
+  }
+
+  static DateTime? loadLastDriveUploadAt() {
+    final raw = instance._pref.getString(KeyData.lastDriveUploadAt);
+    return raw == null ? null : DateTime.tryParse(raw);
+  }
+
+  static Future<bool> setLastDriveUploadAt(DateTime value) {
+    return instance._pref
+        .setString(KeyData.lastDriveUploadAt, value.toIso8601String());
+  }
 }

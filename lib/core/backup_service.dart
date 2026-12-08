@@ -1,10 +1,16 @@
+import 'dart:async';
 import 'dart:developer';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:wallet/core/backup_password_store.dart';
 import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/drive_client.dart';
+import 'package:wallet/core/drive_sync.dart';
 import 'package:wallet/core/durable_backup_channel.dart';
+import 'package:wallet/core/office_encryption.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
@@ -23,26 +29,62 @@ import 'package:wallet/counter/infrastructure/backup_codec.dart';
 /// Files are named `gapjyk-backup-YYYY-MM-DD.xlsx`, so same-day writes
 /// overwrite and only [_retain] days are kept. The workbook is produced by the
 /// same [encodeBackup] used for manual export, from the live state.
+///
+/// With Google Drive sync on ([DriveSync]), each of these backups is also
+/// uploaded to the user's own Drive, independently of the local copies.
+///
+/// With a backup password set, every backup (automatic and manual) is
+/// password-protected the way Excel does it, so it still opens in a
+/// spreadsheet app, after asking for the password.
 class BackupService {
   BackupService({
     required CounterBloc bloc,
     required CounterCategoryCubit categories,
     required BudgetCubit budgets,
     required CurrencyCubit currency,
+    BackupPasswordStore? passwords,
+    DriveSync? drive,
   })  : _bloc = bloc,
+        _drive = drive ?? DriveSync(),
         _categories = categories,
         _budgets = budgets,
-        _currency = currency;
+        _currency = currency,
+        _passwords = passwords ?? BackupPasswordStore() {
+    _passwordLoaded = _passwords.read().then((value) {
+      _password = value;
+      encrypting.value = value != null;
+    });
+  }
 
   final CounterBloc _bloc;
   final CounterCategoryCubit _categories;
   final BudgetCubit _budgets;
   final CurrencyCubit _currency;
+  final BackupPasswordStore _passwords;
+  final DriveSync _drive;
+
+  /// Read from secure storage once, at startup.
+  late final Future<void> _passwordLoaded;
+  String? _password;
+
+  /// Whether backups are password-protected.
+  final ValueNotifier<bool> encrypting = ValueNotifier(false);
+
+  /// Sets the backup password, or with null stops protecting backups.
+  /// Backups already written keep the password they were made with.
+  Future<void> setPassword(String? password) async {
+    await _passwordLoaded;
+    await _passwords.write(password);
+    _password = password;
+    encrypting.value = password != null;
+  }
 
   /// How many dated backups to keep in each location.
   static const int _retain = 14;
 
   static const String _prefix = 'gapjyk-backup-';
+
+  bool get _driveOn => _drive.enabled;
   static const String _suffix = '.xlsx';
 
   bool _inProgress = false;
@@ -81,19 +123,36 @@ class BackupService {
     }
   };
 
-  /// Writes a snapshot to both locations. No-op when disabled or when there is
-  /// nothing worth backing up (no transactions) — the latter guard stops an
-  /// emptied session from overwriting a good same-day backup. Never throws:
-  /// backup is best-effort and must not disrupt app open/close.
+  /// Writes a snapshot to both local locations when automatic backup is on,
+  /// and uploads it to Google Drive when Drive sync is on. No-op when both
+  /// are off or when there is nothing worth backing up (no transactions) —
+  /// the latter guard stops an emptied session from overwriting a good
+  /// same-day backup. Never throws: backup is best-effort and must not
+  /// disrupt app open/close.
   Future<void> backupNow() async {
-    if (!enabled || _inProgress) return;
+    if ((!enabled && !_driveOn) || _inProgress) return;
     final entries = _bloc.state.entries;
     if (entries.isEmpty) return;
 
     _inProgress = true;
     try {
-      final bytes = Uint8List.fromList(encodeCurrent());
+      final bytes = await encodeForExport();
       final fileName = '$_prefix${_dateStamp(DateTime.now())}$_suffix';
+
+      if (_driveOn) {
+        // Separate from the local copies: one failing leaves the other.
+        try {
+          await _drive.upload(
+            fileName,
+            bytes,
+            prefix: _prefix,
+            retain: _retain,
+          );
+        } on Object catch (error, stack) {
+          log('Drive upload failed: $error', stackTrace: stack);
+        }
+      }
+      if (!enabled) return;
 
       // The private copy is what "restore latest" reads, so it alone marks a
       // successful backup. The durable copy is attempted separately: when it
@@ -124,6 +183,38 @@ class BackupService {
         deletions: _bloc.deletions,
       );
 
+  /// The live state as the bytes of a backup file: the [encodeCurrent]
+  /// workbook, password-protected when a backup password is set. The
+  /// protection is slow on purpose (it makes guessing slow), so it runs in
+  /// another isolate.
+  Future<Uint8List> encodeForExport() async {
+    final bytes = Uint8List.fromList(encodeCurrent());
+    await _passwordLoaded;
+    final password = _password;
+    if (password == null) return bytes;
+    return Isolate.run(() => encryptOfficeFile(bytes, password));
+  }
+
+  /// Reads the backup file [bytes]. A password-protected file is opened
+  /// with [password], else with the backup password set here. Throws
+  /// [BackupPasswordNeeded] when neither opens it (so the caller can ask),
+  /// [UnsupportedEncryptionException] for protection this app can't open,
+  /// and any other error for a file that isn't a backup.
+  Future<BackupData> decode(Uint8List bytes, {String? password}) async {
+    if (!isEncryptedOfficeFile(bytes)) return decodeBackup(bytes);
+    await _passwordLoaded;
+    final key = password ?? _password;
+    if (key == null) throw const BackupPasswordNeeded(wrongPassword: false);
+    try {
+      final plain = await Isolate.run(() => decryptOfficeFile(bytes, key));
+      return decodeBackup(plain);
+    } on WrongPasswordException {
+      // A typed password was wrong; the stored one just doesn't fit this
+      // file, which is no mistake of the user's.
+      throw BackupPasswordNeeded(wrongPassword: password != null);
+    }
+  }
+
   /// Applies a decoded [backup] to the live state. With [replace], the app's
   /// entries, categories and budgets become exactly the backup's; otherwise
   /// the backup is merged in, the most recent change to each record winning,
@@ -151,19 +242,27 @@ class BackupService {
     );
   }
 
-  /// Decodes the most recent private backup, or null when none exists. Used by
-  /// the Settings "restore latest automatic backup" action.
-  Future<BackupData?> latestPrivateBackup() async {
+  /// The most recent private backup file, or null when none exists. Used by
+  /// the Settings "restore latest automatic backup" action; [decode] reads
+  /// it.
+  Future<Uint8List?> latestPrivateBackup() async {
     try {
       final dir = await _privateDir();
       final files = _datedBackups(dir);
       if (files.isEmpty) return null;
-      return decodeBackup(await files.first.readAsBytes());
+      return await files.first.readAsBytes();
     } on Object catch (error, stack) {
       log('Reading latest backup failed: $error', stackTrace: stack);
       return null;
     }
   }
+
+  /// The backups in the user's Google Drive, newest first; signs in first
+  /// when needed. Throws when Drive is unreachable.
+  Future<List<DriveBackupFile>> driveBackups() => _drive.backups(_prefix);
+
+  Future<Uint8List> downloadDriveBackup(DriveBackupFile file) =>
+      _drive.download(file);
 
   Future<void> _writePrivate(String fileName, Uint8List bytes) async {
     final dir = await _privateDir();
@@ -227,4 +326,12 @@ class BackupService {
     final day = d.day.toString().padLeft(2, '0');
     return '${d.year}-$m-$day';
   }
+}
+
+/// A password-protected backup that the given (or stored) password does not
+/// open. [wrongPassword] tells a mistyped password from none given yet.
+class BackupPasswordNeeded implements Exception {
+  const BackupPasswordNeeded({required this.wrongPassword});
+
+  final bool wrongPassword;
 }

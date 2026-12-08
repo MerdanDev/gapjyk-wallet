@@ -1737,6 +1737,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Puts the receipt\'s full text in the description when you scan'**
   String get scanTextSettingSubtitle;
+
+  /// No description provided for @theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Filters'**
+  String get filters;
+
+  /// No description provided for @filterType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get filterType;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @filterAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get filterAmount;
+
+  /// No description provided for @filterMin.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get filterMin;
+
+  /// No description provided for @filterMax.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get filterMax;
+
+  /// No description provided for @filterClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get filterClear;
+
+  /// No description provided for @filterShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show results'**
+  String get filterShow;
+
+  /// No description provided for @savedFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved filters'**
+  String get savedFilters;
+
+  /// No description provided for @saveFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Save filter'**
+  String get saveFilter;
+
+  /// No description provided for @filterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get filterName;
+
+  /// No description provided for @filterSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter saved'**
+  String get filterSaved;
+
+  /// No description provided for @onbRestoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Used Gapjyk before?'**
+  String get onbRestoreTitle;
+
+  /// No description provided for @onbRestoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your entries back from your Google Drive or a backup file. Automatic backups are in Downloads/Gapjyk.'**
+  String get onbRestoreBody;
+
+  /// No description provided for @onbRestoreButton.
+  ///
+  /// In en, this message translates to:
+  /// **'From a file'**
+  String get onbRestoreButton;
+
+  /// No description provided for @encryptBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'Password-protect backups'**
+  String get encryptBackups;
+
+  /// No description provided for @encryptBackupsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel and other apps ask for the password to open them'**
+  String get encryptBackupsSubtitle;
+
+  /// No description provided for @backupPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup password'**
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it safe: without it, protected backups can\'t be opened or restored.'**
+  String get backupPasswordWarning;
+
+  /// No description provided for @repeatPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat password'**
+  String get repeatPassword;
+
+  /// No description provided for @passwordsDontMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords don\'t match'**
+  String get passwordsDontMatch;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 4 characters'**
+  String get passwordTooShort;
+
+  /// No description provided for @encryptedBackupPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup is password-protected. Enter its password.'**
+  String get encryptedBackupPrompt;
+
+  /// No description provided for @wrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password'**
+  String get wrongPassword;
+
+  /// No description provided for @unsupportedEncryption.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is protected in a way the app can\'t open'**
+  String get unsupportedEncryption;
+
+  /// No description provided for @driveSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive sync'**
+  String get driveSync;
+
+  /// No description provided for @driveSyncSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploads a backup to a Gapjyk folder in your Google Drive when you open and close the app'**
+  String get driveSyncSubtitle;
+
+  /// No description provided for @driveLastUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'{account} · last upload {time}'**
+  String driveLastUpload(String account, String time);
+
+  /// No description provided for @restoreFromDrive.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from Google Drive'**
+  String get restoreFromDrive;
+
+  /// No description provided for @driveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach Google Drive'**
+  String get driveFailed;
+
+  /// No description provided for @noDriveBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups in your Google Drive yet'**
+  String get noDriveBackups;
+
+  /// No description provided for @chooseBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a backup'**
+  String get chooseBackup;
 }
 
 class _AppLocalizationsDelegate

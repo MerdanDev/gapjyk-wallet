@@ -166,6 +166,9 @@ void main() {
     bool inPeriod(DateFilter f, DateTime now, DateTime at, int firstWeekday) =>
         switch (f) {
           DateFilter.all => true,
+          // Without a range (as here) custom narrows nothing; its bounds
+          // are tested on their own below.
+          DateFilter.custom => true,
           DateFilter.year => at.year == now.year,
           DateFilter.month => isSameMonth(now, at),
           DateFilter.week => isSameWeek(now, at, firstWeekday: firstWeekday),
@@ -225,7 +228,8 @@ void main() {
       final entries = app.bloc.state.entries;
       final firstWeekday = app.weekStart.firstWeekday;
 
-      for (final f in DateFilter.values) {
+      // Custom needs a range; it has its own tests.
+      for (final f in DateFilter.values.where((f) => f != DateFilter.custom)) {
         for (final query in ['', 'coffee']) {
           app.filter
             ..changeDateFilter(f)

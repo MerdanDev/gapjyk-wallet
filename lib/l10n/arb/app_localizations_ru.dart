@@ -889,4 +889,120 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get scanTextSettingSubtitle =>
       'При сканировании весь текст чека попадёт в описание';
+
+  @override
+  String get theme => 'Тема';
+
+  @override
+  String get themeSystem => 'Как в системе';
+
+  @override
+  String get themeLight => 'Светлая';
+
+  @override
+  String get themeDark => 'Тёмная';
+
+  @override
+  String get filters => 'Фильтры';
+
+  @override
+  String get filterType => 'Тип';
+
+  @override
+  String get filterAll => 'Все';
+
+  @override
+  String get filterAmount => 'Сумма';
+
+  @override
+  String get filterMin => 'От';
+
+  @override
+  String get filterMax => 'До';
+
+  @override
+  String get filterClear => 'Сбросить';
+
+  @override
+  String get filterShow => 'Показать';
+
+  @override
+  String get savedFilters => 'Сохранённые фильтры';
+
+  @override
+  String get saveFilter => 'Сохранить фильтр';
+
+  @override
+  String get filterName => 'Название';
+
+  @override
+  String get filterSaved => 'Фильтр сохранён';
+
+  @override
+  String get onbRestoreTitle => 'Уже пользовались Gapjyk?';
+
+  @override
+  String get onbRestoreBody =>
+      'Верните свои записи с Google Диска или из файла резервной копии. Автоматические копии лежат в «Загрузки/Gapjyk».';
+
+  @override
+  String get onbRestoreButton => 'Из файла';
+
+  @override
+  String get encryptBackups => 'Защитить копии паролем';
+
+  @override
+  String get encryptBackupsSubtitle =>
+      'Excel и другие программы спросят пароль при открытии';
+
+  @override
+  String get backupPassword => 'Пароль для копий';
+
+  @override
+  String get backupPasswordWarning =>
+      'Сохраните его: без пароля защищённые копии не открыть и не восстановить.';
+
+  @override
+  String get repeatPassword => 'Повторите пароль';
+
+  @override
+  String get passwordsDontMatch => 'Пароли не совпадают';
+
+  @override
+  String get passwordTooShort => 'Не меньше 4 символов';
+
+  @override
+  String get encryptedBackupPrompt =>
+      'Эта копия защищена паролем. Введите пароль.';
+
+  @override
+  String get wrongPassword => 'Неверный пароль';
+
+  @override
+  String get unsupportedEncryption =>
+      'Файл защищён способом, который приложение не поддерживает';
+
+  @override
+  String get driveSync => 'Синхронизация с Google Диском';
+
+  @override
+  String get driveSyncSubtitle =>
+      'Загружает копию в папку Gapjyk на вашем Google Диске при открытии и закрытии приложения';
+
+  @override
+  String driveLastUpload(String account, String time) {
+    return '$account · последняя загрузка $time';
+  }
+
+  @override
+  String get restoreFromDrive => 'Восстановить с Google Диска';
+
+  @override
+  String get driveFailed => 'Не удалось подключиться к Google Диску';
+
+  @override
+  String get noDriveBackups => 'На Google Диске пока нет копий';
+
+  @override
+  String get chooseBackup => 'Выберите копию';
 }

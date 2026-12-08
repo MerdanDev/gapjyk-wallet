@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wallet/app/app_dependencies.dart';
+import 'package:wallet/core/backup_service.dart';
+import 'package:wallet/core/office_encryption.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
@@ -159,6 +161,74 @@ void main() {
       expect(names.where(_backupName.hasMatch), isNotEmpty);
       // The oldest pre-seeded files are the ones dropped.
       expect(names, isNot(contains('gapjyk-backup-2026-01-01.xlsx')));
+    });
+  });
+
+  group('password-protected backups', () {
+    test('are written protected, and open with the set password', () async {
+      await app.backup.setPassword('s3cret');
+      expect(app.backup.encrypting.value, isTrue);
+      await app.backup.backupNow();
+
+      final bytes =
+          backupsDir.listSync().whereType<File>().single.readAsBytesSync();
+      expect(isEncryptedOfficeFile(bytes), isTrue);
+      expect(
+        () => decodeBackup(bytes),
+        throwsA(anything),
+        reason: 'not readable without the password',
+      );
+
+      final restored = await app.backup.decode(bytes);
+      expect(restored.entries.map((e) => e.uuid), contains('test-entry'));
+    });
+
+    test('ask for the password when the stored one is missing or wrong',
+        () async {
+      await app.backup.setPassword('old');
+      final bytes = await app.backup.encodeForExport();
+      await app.backup.setPassword(null);
+      expect(app.backup.encrypting.value, isFalse);
+
+      // None stored: ask, without calling it wrong.
+      await expectLater(
+        app.backup.decode(bytes),
+        throwsA(
+          isA<BackupPasswordNeeded>()
+              .having((e) => e.wrongPassword, 'wrongPassword', isFalse),
+        ),
+      );
+      // A typed password that doesn't fit is wrong.
+      await expectLater(
+        app.backup.decode(bytes, password: 'new'),
+        throwsA(
+          isA<BackupPasswordNeeded>()
+              .having((e) => e.wrongPassword, 'wrongPassword', isTrue),
+        ),
+      );
+      final restored = await app.backup.decode(bytes, password: 'old');
+      expect(restored.entries, isNotEmpty);
+    });
+
+    test('the password survives a restart; turning it off writes plain files',
+        () async {
+      await app.backup.setPassword('kept');
+      final restarted = BackupService(
+        bloc: app.bloc,
+        categories: app.categories,
+        budgets: app.budgets,
+        currency: app.currency,
+      );
+      expect(
+        isEncryptedOfficeFile(await restarted.encodeForExport()),
+        isTrue,
+      );
+
+      await restarted.setPassword(null);
+      expect(
+        isEncryptedOfficeFile(await restarted.encodeForExport()),
+        isFalse,
+      );
     });
   });
 }

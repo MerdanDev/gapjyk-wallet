@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/analytics_service.dart';
 import 'package:wallet/core/color_schemes.g.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
+import 'package:wallet/core/theme_mode_cubit.dart';
 import 'package:wallet/home/home.dart';
 import 'package:wallet/l10n/l10n.dart';
 import 'package:wallet/l10n/localization_override.dart';
@@ -20,6 +22,7 @@ class App extends StatelessWidget {
         if (AnalyticsService.observer != null) AnalyticsService.observer!,
       ],
       title: 'Gapjyk',
+      themeMode: context.watch<ThemeModeCubit>().state,
       darkTheme: ThemeData.dark().copyWith(
         colorScheme: darkColorScheme,
       ),

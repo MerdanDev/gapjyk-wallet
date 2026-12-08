@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:intl/intl.dart';
 import 'package:wallet/core/money.dart';
 import 'package:wallet/core/week_start_cubit.dart';
@@ -10,37 +11,57 @@ import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/domain/transaction_criteria.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/l10n.dart';
 
 /// The transaction list as shown on the main page: [CounterBloc]'s entries
-/// narrowed by [dateFilter] and [searchQuery], newest first.
+/// narrowed by [dateFilter], [criteria] and [searchQuery], newest first.
 class TransactionFilterState extends Equatable {
   const TransactionFilterState({
     required this.dateFilter,
+    this.customRange,
+    this.criteria = TransactionCriteria.none,
     this.searchQuery = '',
     this.entries = const [],
   });
 
   final DateFilter dateFilter;
 
+  /// The days [DateFilter.custom] covers. Kept when another filter is picked,
+  /// so going back to custom starts from the last range.
+  final DateTimeRange? customRange;
+
+  /// Kind, category and amount filters.
+  final TransactionCriteria criteria;
+
   /// The active free-text search query. Empty means no search is applied.
   final String searchQuery;
 
-  /// The entries that pass both filters.
+  /// The entries that pass every filter.
   final List<IncomeExpense> entries;
 
+  /// Whether anything beyond a preset period narrows the list.
+  bool get isNarrowed =>
+      dateFilter == DateFilter.custom ||
+      !criteria.isEmpty ||
+      searchQuery.trim().isNotEmpty;
+
   @override
-  List<Object?> get props => [dateFilter, searchQuery, entries];
+  List<Object?> get props =>
+      [dateFilter, customRange, criteria, searchQuery, entries];
 }
 
-/// The date filter and search over the transactions.
+/// The date filter, the [TransactionCriteria] and search over the
+/// transactions.
 ///
 /// Recomputes whenever its inputs change: the entries, the category list
-/// (search matches names, so a rename can change the results), the first day
-/// of the week ("this week") and the language (spelled-out dates). The date
-/// filter is remembered across launches; the search is not.
+/// (search matches names, so a rename can change the results; a deleted
+/// category leaves the criteria), the first day of the week ("this week") and
+/// the language (spelled-out dates). The date filter and its custom range are
+/// remembered across launches; the criteria and the search are not, so a
+/// fresh start never hides entries behind a filter the user forgot.
 class TransactionFilterCubit extends Cubit<TransactionFilterState> {
   TransactionFilterCubit({
     required CounterRepository repository,
@@ -53,12 +74,17 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
         _categories = categories,
         _weekStart = weekStart,
         _localization = localization,
-        super(TransactionFilterState(dateFilter: repository.getDateFilter())) {
+        super(
+          TransactionFilterState(
+            dateFilter: repository.getDateFilter(),
+            customRange: repository.getCustomDateRange(),
+          ),
+        ) {
     _refresh();
     _subscriptions = [
       transactions.stream.listen((_) => _refresh()),
       // Both change what an entry's search text holds.
-      categories.stream.listen((_) => _refreshSearchText()),
+      categories.stream.listen((_) => _onCategoriesChanged()),
       weekStart.stream.listen((_) => _refresh()),
       localization.stream.listen((_) => _refreshSearchText()),
     ];
@@ -76,10 +102,15 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
   /// other inputs, and a change to either starts a new cache.
   Expando<String> _searchText = Expando();
 
-  void _refreshSearchText() {
+  void _refreshSearchText({TransactionCriteria? criteria}) {
     _searchText = Expando();
-    _refresh();
+    _refresh(criteria: criteria);
   }
+
+  void _onCategoriesChanged() => _refreshSearchText(
+        criteria: state.criteria
+            .withCategoriesWhere((uuid) => _categories.byUuid(uuid) != null),
+      );
 
   @override
   Future<void> close() async {
@@ -89,42 +120,83 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
     return super.close();
   }
 
+  /// Picks a preset period. [DateFilter.custom] needs a range: with none
+  /// yet, use [changeCustomRange].
   void changeDateFilter(DateFilter dateFilter) {
+    if (dateFilter == DateFilter.custom && state.customRange == null) return;
     unawaited(_repository.setDateFilter(dateFilter));
     _refresh(dateFilter: dateFilter);
+  }
+
+  /// Shows the days of [range], first and last included.
+  void changeCustomRange(DateTimeRange range) {
+    unawaited(_repository.setCustomDateRange(range));
+    unawaited(_repository.setDateFilter(DateFilter.custom));
+    _refresh(dateFilter: DateFilter.custom, customRange: range);
+  }
+
+  /// Replaces the kind, category and amount filters.
+  void changeCriteria(TransactionCriteria criteria) => _refresh(
+        criteria: criteria.withCategoriesWhere(
+          (uuid) => _categories.byUuid(uuid) != null,
+        ),
+      );
+
+  /// Applies a saved filter's period and criteria; the search stays.
+  void applySaved(SavedFilter saved) {
+    final range = saved.customRange;
+    if (saved.dateFilter == DateFilter.custom && range != null) {
+      changeCustomRange(range);
+    } else {
+      changeDateFilter(saved.dateFilter);
+    }
+    changeCriteria(saved.criteria);
   }
 
   /// Sets the search over description, category name, amount and date. An
   /// empty query clears it.
   void changeSearchQuery(String query) => _refresh(searchQuery: query);
 
-  void _refresh({DateFilter? dateFilter, String? searchQuery}) {
-    final filter = dateFilter ?? state.dateFilter;
-    final query = searchQuery ?? state.searchQuery;
+  void _refresh({
+    DateFilter? dateFilter,
+    DateTimeRange? customRange,
+    TransactionCriteria? criteria,
+    String? searchQuery,
+  }) {
+    final next = TransactionFilterState(
+      dateFilter: dateFilter ?? state.dateFilter,
+      customRange: customRange ?? state.customRange,
+      criteria: criteria ?? state.criteria,
+      searchQuery: searchQuery ?? state.searchQuery,
+    );
     emit(
       TransactionFilterState(
-        dateFilter: filter,
-        searchQuery: query,
-        entries: _filter(_transactions.state.entries, filter, query),
+        dateFilter: next.dateFilter,
+        customRange: next.customRange,
+        criteria: next.criteria,
+        searchQuery: next.searchQuery,
+        entries: _filter(_transactions.state.entries, next),
       ),
     );
   }
 
-  /// [entries] narrowed by [dateFilter] and [query], newest first by each
-  /// entry's picked time ([IncomeExpense.occurredAt]); entries with the same
-  /// time keep their entry order, newest-entered first.
+  /// [entries] narrowed by [filters]' period, criteria and query, newest
+  /// first by each entry's picked time ([IncomeExpense.occurredAt]); entries
+  /// with the same time keep their entry order, newest-entered first.
   List<IncomeExpense> _filter(
     List<IncomeExpense> entries,
-    DateFilter dateFilter,
-    String query,
+    TransactionFilterState filters,
   ) {
-    final period = dateFilter.periodAround(
+    final period = filters.dateFilter.periodAround(
       DateTime.now(),
       firstWeekday: _weekStart.firstWeekday,
+      customRange: filters.customRange,
     );
     final from = period?.$1.microsecondsSinceEpoch;
     final to = period?.$2.microsecondsSinceEpoch;
-    final matchesQuery = _queryMatcher(query);
+    final criteria = filters.criteria;
+    final checkCriteria = !criteria.isEmpty;
+    final matchesQuery = _queryMatcher(filters.searchQuery);
     // Positions in [entries], newest-entered first. Sorting positions keeps
     // each comparison to two ints, and the position breaks ties (List.sort
     // is not stable).
@@ -134,6 +206,7 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
       final at = entries[i].occurredAt.microsecondsSinceEpoch;
       // The cheap date check first: search only looks at what it lets pass.
       if (from != null && (at < from || at >= to!)) continue;
+      if (checkCriteria && !criteria.matches(entries[i])) continue;
       if (!matchesQuery(entries[i])) continue;
       times[i] = at;
       picked.add(i);

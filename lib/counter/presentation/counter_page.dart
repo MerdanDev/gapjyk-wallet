@@ -7,6 +7,7 @@ import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
 import 'package:wallet/counter/presentation/widgets/income_expense_summary.dart';
 import 'package:wallet/counter/presentation/widgets/income_expense_widget.dart';
+import 'package:wallet/counter/presentation/widgets/transaction_filters.dart';
 import 'package:wallet/home/presentation/notification_screen.dart';
 import 'package:wallet/l10n/l10n.dart';
 
@@ -31,7 +32,9 @@ class _CounterPageState extends State<CounterPage> {
 
   @override
   Widget build(BuildContext context) {
-    // final l10n = context.l10n;
+    final showFilterBar = context.select(
+      (TransactionFilterCubit c) => ActiveFilterBar.showsFor(c.state),
+    );
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -43,6 +46,7 @@ class _CounterPageState extends State<CounterPage> {
             ),
             title: const CounterText(),
             actions: [
+              const FilterButton(),
               IconButton(
                 onPressed: () {
                   // NotificationService().showNotification(
@@ -61,7 +65,9 @@ class _CounterPageState extends State<CounterPage> {
               ),
             ],
             bottom: PreferredSize(
-              preferredSize: Size.fromHeight(_searchVisible ? 200 : 140),
+              preferredSize: Size.fromHeight(
+                140 + (_searchVisible ? 60 : 0) + (showFilterBar ? 52 : 0),
+              ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Column(
@@ -89,6 +95,11 @@ class _CounterPageState extends State<CounterPage> {
                               .toList(),
                           selected: {state.dateFilter},
                           onSelectionChanged: (value) {
+                            if (value.first == DateFilter.custom) {
+                              // Always ask: the range is the point of it.
+                              pickCustomRange(context);
+                              return;
+                            }
                             context
                                 .read<TransactionFilterCubit>()
                                 .changeDateFilter(value.first);
@@ -96,6 +107,10 @@ class _CounterPageState extends State<CounterPage> {
                         );
                       },
                     ),
+                    if (showFilterBar) ...[
+                      const SizedBox(height: 12),
+                      const ActiveFilterBar(),
+                    ],
                   ],
                 ),
               ),
@@ -188,7 +203,7 @@ class _CounterDataViewState extends State<CounterDataView> {
             ),
           );
         } else {
-          if (state.entries.isEmpty && state.searchQuery.trim().isNotEmpty) {
+          if (state.entries.isEmpty && state.isNarrowed) {
             return SliverFillRemaining(
               hasScrollBody: false,
               child: Padding(

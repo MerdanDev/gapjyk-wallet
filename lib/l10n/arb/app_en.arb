@@ -370,5 +370,47 @@
     }
   },
   "scanTextSetting": "Add scanned text to description",
-  "scanTextSettingSubtitle": "Puts the receipt's full text in the description when you scan"
+  "scanTextSettingSubtitle": "Puts the receipt's full text in the description when you scan",
+  "theme": "Theme",
+  "themeSystem": "System default",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "filters": "Filters",
+  "filterType": "Type",
+  "filterAll": "All",
+  "filterAmount": "Amount",
+  "filterMin": "From",
+  "filterMax": "To",
+  "filterClear": "Clear",
+  "filterShow": "Show results",
+  "savedFilters": "Saved filters",
+  "saveFilter": "Save filter",
+  "filterName": "Name",
+  "filterSaved": "Filter saved",
+  "onbRestoreTitle": "Used Gapjyk before?",
+  "onbRestoreBody": "Bring your entries back from your Google Drive or a backup file. Automatic backups are in Downloads/Gapjyk.",
+  "onbRestoreButton": "From a file",
+  "encryptBackups": "Password-protect backups",
+  "encryptBackupsSubtitle": "Excel and other apps ask for the password to open them",
+  "backupPassword": "Backup password",
+  "backupPasswordWarning": "Keep it safe: without it, protected backups can't be opened or restored.",
+  "repeatPassword": "Repeat password",
+  "passwordsDontMatch": "Passwords don't match",
+  "passwordTooShort": "Use at least 4 characters",
+  "encryptedBackupPrompt": "This backup is password-protected. Enter its password.",
+  "wrongPassword": "Wrong password",
+  "unsupportedEncryption": "This file is protected in a way the app can't open",
+  "driveSync": "Google Drive sync",
+  "driveSyncSubtitle": "Uploads a backup to a Gapjyk folder in your Google Drive when you open and close the app",
+  "driveLastUpload": "{account} · last upload {time}",
+  "@driveLastUpload": {
+    "placeholders": {
+      "account": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "restoreFromDrive": "Restore from Google Drive",
+  "driveFailed": "Couldn't reach Google Drive",
+  "noDriveBackups": "No backups in your Google Drive yet",
+  "chooseBackup": "Choose a backup"
 }

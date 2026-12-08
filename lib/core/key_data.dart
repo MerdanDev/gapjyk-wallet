@@ -26,6 +26,22 @@ class KeyData {
   static const String lastAutoBackupAt = 'lastAutoBackupAt';
   static const String weekStart = 'weekStart';
   static const String scanTextToDescription = 'scanTextToDescription';
+  static const String themeMode = 'themeMode';
+
+  /// `{start, end}` days of the custom date filter, as JSON.
+  static const String customDateRange = 'customDateRange';
+
+  /// The user's saved list filters, as a JSON list (view presets, not data).
+  static const String savedFilters = 'savedFilters';
+
+  /// Whether backups are also uploaded to the user's Google Drive.
+  static const String driveSyncEnabled = 'driveSyncEnabled';
+
+  /// The Google account those uploads go to, for display.
+  static const String driveAccount = 'driveAccount';
+
+  /// ISO-8601 time of the last successful Drive upload, for display.
+  static const String lastDriveUploadAt = 'lastDriveUploadAt';
 
   /// Set once the JSON lists above have been copied into SQLite; from then on
   /// the database is the source of truth and those keys are a frozen copy.
