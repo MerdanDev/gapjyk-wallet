@@ -20,6 +20,10 @@ jobs:
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v1
     with:
       flutter_channel: stable
+      # Pinned: a new stable can deprecate APIs (3.47 deprecated
+      # package:flutter/material.dart), and infos fail the analyze step.
+      # Keep in step with release.yaml and the local SDK; bump on purpose.
+      flutter_version: 3.41.9
       # App is mid-migration with limited test coverage (~11%). Raise this as
       # coverage grows; the workflow defaults to 100% which the app cannot meet.
       min_coverage: 10

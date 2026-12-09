@@ -21,6 +21,7 @@ jobs:
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v1
     with:
       flutter_channel: stable
+      flutter_version: 3.41.9
       min_coverage: 10
 
   build-android:
@@ -41,6 +42,8 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Same pin as verify above and main.yaml.
+          flutter-version: 3.41.9
           cache: true
 
       - name: 📦 Install Dependencies
