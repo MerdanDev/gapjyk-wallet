@@ -100,8 +100,11 @@ List<int> encodeBackup({
         'colorCode',
         'createdAt',
         'updatedAt',
-        // Appended last so files written before it keep their column order.
+        // Appended last so files written before them keep their column
+        // order (older versions ignore the extra columns).
         'nameKey',
+        'parentUuid',
+        'archived',
       ]),
     );
   for (final c in categories) {
@@ -114,6 +117,8 @@ List<int> encodeBackup({
       TextCellValue(c.createdAt.toIso8601String()),
       TextCellValue(c.updatedAt.toIso8601String()),
       if (c.nameKey != null) TextCellValue(c.nameKey!) else null,
+      if (c.parentUuid != null) TextCellValue(c.parentUuid!) else null,
+      BoolCellValue(c.archived),
     ]);
   }
 
@@ -192,6 +197,8 @@ BackupData _decodeWorkbook(Excel excel) {
         type: CategoryType.fromString(_text(row, 2) ?? 'expense'),
         iconCode: _int(row, 3),
         colorCode: _int(row, 4),
+        parentUuid: _blankToNull(_text(row, 8)),
+        archived: _bool(row, 9),
         // A category is worth keeping even without dates; the epoch makes it
         // lose any merge against a dated local copy.
         createdAt: createdAt ?? _unknownDate,
@@ -349,6 +356,18 @@ int? _int(List<Data?> row, int i) {
     DoubleCellValue() => v.value.toInt(),
     TextCellValue() => int.tryParse(v.value.toString()),
     _ => null,
+  };
+}
+
+/// A TRUE/FALSE cell, or its text after a round-trip through another app.
+/// Blank or unreadable is false.
+bool _bool(List<Data?> row, int i) {
+  final v = i < row.length ? row[i]?.value : null;
+  return switch (v) {
+    BoolCellValue() => v.value,
+    TextCellValue() => v.value.toString().trim().toLowerCase() == 'true',
+    IntCellValue() => v.value != 0,
+    _ => false,
   };
 }
 

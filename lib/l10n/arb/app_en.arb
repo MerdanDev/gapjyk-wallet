@@ -412,5 +412,47 @@
   "restoreFromDrive": "Restore from Google Drive",
   "driveFailed": "Couldn't reach Google Drive",
   "noDriveBackups": "No backups in your Google Drive yet",
-  "chooseBackup": "Choose a backup"
+  "chooseBackup": "Choose a backup",
+  "archive": "Archive",
+  "unarchive": "Unarchive",
+  "archivedCategories": "Archived ({count})",
+  "@archivedCategories": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "categoryArchived": "“{name}” archived",
+  "@categoryArchived": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "undo": "Undo",
+  "addSubcategory": "Add subcategory",
+  "parentCategory": "Parent category",
+  "noParentCategory": "None (top level)",
+  "mergeInto": "Merge into…",
+  "mergeCategoryTitle": "Merge “{name}” into",
+  "@mergeCategoryTitle": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "mergeCategoryConfirm": "Transactions in “{source}” move to “{target}”, and “{source}” is removed. This can't be undone.",
+  "@mergeCategoryConfirm": {
+    "placeholders": {
+      "source": { "type": "String" },
+      "target": { "type": "String" }
+    }
+  },
+  "mergeAction": "Merge",
+  "noMergeTargets": "There is no other category of this type to merge into.",
+  "deleteCategoryConfirm": "Delete “{name}” for good? Its transactions move to “Other”.",
+  "@deleteCategoryConfirm": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "customColor": "Custom color",
+  "reorderCategoriesHint": "Drag ≡ to reorder"
 }

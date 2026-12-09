@@ -491,6 +491,22 @@ class $CategoriesTable extends Categories
   late final GeneratedColumn<int> iconCode = GeneratedColumn<int>(
       'icon_code', aliasedName, true,
       type: DriftSqlType.int, requiredDuringInsert: false);
+  static const VerificationMeta _parentUuidMeta =
+      const VerificationMeta('parentUuid');
+  @override
+  late final GeneratedColumn<String> parentUuid = GeneratedColumn<String>(
+      'parent_uuid', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _archivedMeta =
+      const VerificationMeta('archived');
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+      'archived', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("archived" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -517,6 +533,8 @@ class $CategoriesTable extends Categories
         type,
         colorCode,
         iconCode,
+        parentUuid,
+        archived,
         createdAt,
         updatedAt,
         position
@@ -561,6 +579,16 @@ class $CategoriesTable extends Categories
       context.handle(_iconCodeMeta,
           iconCode.isAcceptableOrUnknown(data['icon_code']!, _iconCodeMeta));
     }
+    if (data.containsKey('parent_uuid')) {
+      context.handle(
+          _parentUuidMeta,
+          parentUuid.isAcceptableOrUnknown(
+              data['parent_uuid']!, _parentUuidMeta));
+    }
+    if (data.containsKey('archived')) {
+      context.handle(_archivedMeta,
+          archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
@@ -600,6 +628,10 @@ class $CategoriesTable extends Categories
           .read(DriftSqlType.int, data['${effectivePrefix}color_code']),
       iconCode: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}icon_code']),
+      parentUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}parent_uuid']),
+      archived: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}archived'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
       updatedAt: attachedDatabase.typeMapping
@@ -622,8 +654,16 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
   final String type;
   final int? colorCode;
   final int? iconCode;
+
+  /// The parent of a subcategory (schema v4).
+  final String? parentUuid;
+
+  /// Schema v4.
+  final bool archived;
   final String createdAt;
   final String updatedAt;
+
+  /// List order, which the user sets by dragging.
   final int position;
   const CategoryRow(
       {required this.uuid,
@@ -632,6 +672,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       required this.type,
       this.colorCode,
       this.iconCode,
+      this.parentUuid,
+      required this.archived,
       required this.createdAt,
       required this.updatedAt,
       required this.position});
@@ -650,6 +692,10 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
     if (!nullToAbsent || iconCode != null) {
       map['icon_code'] = Variable<int>(iconCode);
     }
+    if (!nullToAbsent || parentUuid != null) {
+      map['parent_uuid'] = Variable<String>(parentUuid);
+    }
+    map['archived'] = Variable<bool>(archived);
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     map['position'] = Variable<int>(position);
@@ -670,6 +716,10 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       iconCode: iconCode == null && nullToAbsent
           ? const Value.absent()
           : Value(iconCode),
+      parentUuid: parentUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(parentUuid),
+      archived: Value(archived),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       position: Value(position),
@@ -686,6 +736,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       type: serializer.fromJson<String>(json['type']),
       colorCode: serializer.fromJson<int?>(json['colorCode']),
       iconCode: serializer.fromJson<int?>(json['iconCode']),
+      parentUuid: serializer.fromJson<String?>(json['parentUuid']),
+      archived: serializer.fromJson<bool>(json['archived']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
       position: serializer.fromJson<int>(json['position']),
@@ -701,6 +753,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       'type': serializer.toJson<String>(type),
       'colorCode': serializer.toJson<int?>(colorCode),
       'iconCode': serializer.toJson<int?>(iconCode),
+      'parentUuid': serializer.toJson<String?>(parentUuid),
+      'archived': serializer.toJson<bool>(archived),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
       'position': serializer.toJson<int>(position),
@@ -714,6 +768,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           String? type,
           Value<int?> colorCode = const Value.absent(),
           Value<int?> iconCode = const Value.absent(),
+          Value<String?> parentUuid = const Value.absent(),
+          bool? archived,
           String? createdAt,
           String? updatedAt,
           int? position}) =>
@@ -724,6 +780,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
         type: type ?? this.type,
         colorCode: colorCode.present ? colorCode.value : this.colorCode,
         iconCode: iconCode.present ? iconCode.value : this.iconCode,
+        parentUuid: parentUuid.present ? parentUuid.value : this.parentUuid,
+        archived: archived ?? this.archived,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         position: position ?? this.position,
@@ -736,6 +794,9 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
       type: data.type.present ? data.type.value : this.type,
       colorCode: data.colorCode.present ? data.colorCode.value : this.colorCode,
       iconCode: data.iconCode.present ? data.iconCode.value : this.iconCode,
+      parentUuid:
+          data.parentUuid.present ? data.parentUuid.value : this.parentUuid,
+      archived: data.archived.present ? data.archived.value : this.archived,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       position: data.position.present ? data.position.value : this.position,
@@ -751,6 +812,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           ..write('type: $type, ')
           ..write('colorCode: $colorCode, ')
           ..write('iconCode: $iconCode, ')
+          ..write('parentUuid: $parentUuid, ')
+          ..write('archived: $archived, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('position: $position')
@@ -760,7 +823,7 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
 
   @override
   int get hashCode => Object.hash(uuid, name, nameKey, type, colorCode,
-      iconCode, createdAt, updatedAt, position);
+      iconCode, parentUuid, archived, createdAt, updatedAt, position);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -771,6 +834,8 @@ class CategoryRow extends DataClass implements Insertable<CategoryRow> {
           other.type == this.type &&
           other.colorCode == this.colorCode &&
           other.iconCode == this.iconCode &&
+          other.parentUuid == this.parentUuid &&
+          other.archived == this.archived &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.position == this.position);
@@ -783,6 +848,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
   final Value<String> type;
   final Value<int?> colorCode;
   final Value<int?> iconCode;
+  final Value<String?> parentUuid;
+  final Value<bool> archived;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   final Value<int> position;
@@ -794,6 +861,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     this.type = const Value.absent(),
     this.colorCode = const Value.absent(),
     this.iconCode = const Value.absent(),
+    this.parentUuid = const Value.absent(),
+    this.archived = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.position = const Value.absent(),
@@ -806,6 +875,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     required String type,
     this.colorCode = const Value.absent(),
     this.iconCode = const Value.absent(),
+    this.parentUuid = const Value.absent(),
+    this.archived = const Value.absent(),
     required String createdAt,
     required String updatedAt,
     required int position,
@@ -823,6 +894,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     Expression<String>? type,
     Expression<int>? colorCode,
     Expression<int>? iconCode,
+    Expression<String>? parentUuid,
+    Expression<bool>? archived,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
     Expression<int>? position,
@@ -835,6 +908,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       if (type != null) 'type': type,
       if (colorCode != null) 'color_code': colorCode,
       if (iconCode != null) 'icon_code': iconCode,
+      if (parentUuid != null) 'parent_uuid': parentUuid,
+      if (archived != null) 'archived': archived,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (position != null) 'position': position,
@@ -849,6 +924,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       Value<String>? type,
       Value<int?>? colorCode,
       Value<int?>? iconCode,
+      Value<String?>? parentUuid,
+      Value<bool>? archived,
       Value<String>? createdAt,
       Value<String>? updatedAt,
       Value<int>? position,
@@ -860,6 +937,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
       type: type ?? this.type,
       colorCode: colorCode ?? this.colorCode,
       iconCode: iconCode ?? this.iconCode,
+      parentUuid: parentUuid ?? this.parentUuid,
+      archived: archived ?? this.archived,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       position: position ?? this.position,
@@ -888,6 +967,12 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
     if (iconCode.present) {
       map['icon_code'] = Variable<int>(iconCode.value);
     }
+    if (parentUuid.present) {
+      map['parent_uuid'] = Variable<String>(parentUuid.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
@@ -912,6 +997,8 @@ class CategoriesCompanion extends UpdateCompanion<CategoryRow> {
           ..write('type: $type, ')
           ..write('colorCode: $colorCode, ')
           ..write('iconCode: $iconCode, ')
+          ..write('parentUuid: $parentUuid, ')
+          ..write('archived: $archived, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('position: $position, ')
@@ -1665,6 +1752,8 @@ typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
   required String type,
   Value<int?> colorCode,
   Value<int?> iconCode,
+  Value<String?> parentUuid,
+  Value<bool> archived,
   required String createdAt,
   required String updatedAt,
   required int position,
@@ -1677,6 +1766,8 @@ typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<String> type,
   Value<int?> colorCode,
   Value<int?> iconCode,
+  Value<String?> parentUuid,
+  Value<bool> archived,
   Value<String> createdAt,
   Value<String> updatedAt,
   Value<int> position,
@@ -1709,6 +1800,12 @@ class $$CategoriesTableFilterComposer
 
   ColumnFilters<int> get iconCode => $composableBuilder(
       column: $table.iconCode, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get parentUuid => $composableBuilder(
+      column: $table.parentUuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+      column: $table.archived, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnFilters(column));
@@ -1747,6 +1844,12 @@ class $$CategoriesTableOrderingComposer
   ColumnOrderings<int> get iconCode => $composableBuilder(
       column: $table.iconCode, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get parentUuid => $composableBuilder(
+      column: $table.parentUuid, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+      column: $table.archived, builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<String> get createdAt => $composableBuilder(
       column: $table.createdAt, builder: (column) => ColumnOrderings(column));
 
@@ -1783,6 +1886,12 @@ class $$CategoriesTableAnnotationComposer
 
   GeneratedColumn<int> get iconCode =>
       $composableBuilder(column: $table.iconCode, builder: (column) => column);
+
+  GeneratedColumn<String> get parentUuid => $composableBuilder(
+      column: $table.parentUuid, builder: (column) => column);
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
 
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -1823,6 +1932,8 @@ class $$CategoriesTableTableManager extends RootTableManager<
             Value<String> type = const Value.absent(),
             Value<int?> colorCode = const Value.absent(),
             Value<int?> iconCode = const Value.absent(),
+            Value<String?> parentUuid = const Value.absent(),
+            Value<bool> archived = const Value.absent(),
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
             Value<int> position = const Value.absent(),
@@ -1835,6 +1946,8 @@ class $$CategoriesTableTableManager extends RootTableManager<
             type: type,
             colorCode: colorCode,
             iconCode: iconCode,
+            parentUuid: parentUuid,
+            archived: archived,
             createdAt: createdAt,
             updatedAt: updatedAt,
             position: position,
@@ -1847,6 +1960,8 @@ class $$CategoriesTableTableManager extends RootTableManager<
             required String type,
             Value<int?> colorCode = const Value.absent(),
             Value<int?> iconCode = const Value.absent(),
+            Value<String?> parentUuid = const Value.absent(),
+            Value<bool> archived = const Value.absent(),
             required String createdAt,
             required String updatedAt,
             required int position,
@@ -1859,6 +1974,8 @@ class $$CategoriesTableTableManager extends RootTableManager<
             type: type,
             colorCode: colorCode,
             iconCode: iconCode,
+            parentUuid: parentUuid,
+            archived: archived,
             createdAt: createdAt,
             updatedAt: updatedAt,
             position: position,

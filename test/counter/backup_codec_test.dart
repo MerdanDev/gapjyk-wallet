@@ -160,6 +160,38 @@ void main() {
       expect(restored.categories.single.iconCode, isNull);
       expect(restored.categories.single.colorCode, isNull);
       expect(restored.categories.single.type, CategoryType.income);
+      // Not a subcategory, not archived: also what older files read as.
+      expect(restored.categories.single.parentUuid, isNull);
+      expect(restored.categories.single.archived, isFalse);
+    });
+
+    test('a subcategory keeps its parent, an archived category its flag', () {
+      final at = DateTime(2025, 6, 7, 8);
+      final parent = CounterCategory(
+        uuid: 'food',
+        name: 'Food',
+        type: CategoryType.expense,
+        archived: true,
+        createdAt: at,
+        updatedAt: at,
+      );
+      final child = CounterCategory(
+        uuid: 'coffee',
+        name: 'Coffee',
+        type: CategoryType.expense,
+        parentUuid: 'food',
+        createdAt: at,
+        updatedAt: at,
+      );
+      final restored = decodeBackup(
+        encodeBackup(
+          currency: '',
+          categories: [parent, child],
+          budgets: [],
+          entries: [],
+        ),
+      );
+      expect(restored.categories, equals([parent, child]));
     });
   });
 

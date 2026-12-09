@@ -14,7 +14,6 @@ are not commitments. Remove each item when it ships.
 | Area | Ideas |
 |---|---|
 | Transactions | Recurring entries, multiple accounts (cash/card) with transfers, tags, split transactions, an undo snackbar on delete |
-| Categories | Subcategories, archiving instead of deleting, merging two categories, reordering, a preset colour palette |
 | Budgets | Weekly or yearly periods, carrying unspent money over, an overall monthly budget, savings goals |
 | Receipt scanning | Read the date and merchant (suggest a category), keep the receipt photo attached |
 | Calendar and charts | Tap a day to add an entry already dated, a pie chart by category, month-over-month and yearly trends |

@@ -220,6 +220,85 @@ void main() {
     expect(tables, hasLength(1));
   });
 
+  test('a schema v3 database gains the subcategory and archive columns',
+      () async {
+    await initTestPreferences({KeyData.sqliteMigrationDone: true});
+    final at = t.toIso8601String();
+    const green = 0xFF00FF00;
+    final db = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) => raw
+          ..execute(
+            'CREATE TABLE entries (uuid TEXT NOT NULL, '
+            'amount_cents INTEGER NOT NULL, description TEXT NULL, '
+            'category_uuid TEXT NULL, created_at TEXT NOT NULL, '
+            'updated_at TEXT NOT NULL, edited_at TEXT NULL, '
+            'position INTEGER NOT NULL, PRIMARY KEY (uuid))',
+          )
+          ..execute(
+            'CREATE TABLE categories (uuid TEXT NOT NULL, name TEXT NOT NULL, '
+            'name_key TEXT NULL, type TEXT NOT NULL, color_code INTEGER NULL, '
+            'icon_code INTEGER NULL, created_at TEXT NOT NULL, '
+            'updated_at TEXT NOT NULL, position INTEGER NOT NULL, '
+            'PRIMARY KEY (uuid))',
+          )
+          ..execute(
+            'CREATE TABLE budgets (category_uuid TEXT NOT NULL, '
+            'limit_cents INTEGER NOT NULL, created_at TEXT NOT NULL, '
+            'updated_at TEXT NOT NULL, position INTEGER NOT NULL, '
+            'PRIMARY KEY (category_uuid))',
+          )
+          ..execute(
+            'CREATE TABLE deleted_entries (uuid TEXT NOT NULL, '
+            'deleted_at TEXT NOT NULL, PRIMARY KEY (uuid))',
+          )
+          ..execute(
+            'INSERT INTO categories VALUES '
+            "('food', 'Food', NULL, 'expense', $green, 42, '$at', '$at', 0)",
+          )
+          ..execute('PRAGMA user_version = 3'),
+      ),
+    );
+
+    final repo = await reopen(db);
+
+    expect(repo.getCounterCategoryList(), equals([category('food')]));
+    final coffee = CounterCategory(
+      uuid: 'coffee',
+      name: 'Coffee',
+      type: CategoryType.expense,
+      parentUuid: 'food',
+      archived: true,
+      createdAt: t,
+      updatedAt: t,
+    );
+    await repo.setCounterCategoryList([category('food'), coffee]);
+    final rows = await db.select(db.categories).get();
+    expect(rows.last.parentUuid, equals('food'));
+    expect(rows.last.archived, isTrue);
+  });
+
+  test('subcategories and archived categories survive a restart', () async {
+    final repo = await reopen(fileDb());
+    final coffee = CounterCategory(
+      uuid: 'coffee',
+      name: 'Coffee',
+      type: CategoryType.expense,
+      parentUuid: 'food',
+      archived: true,
+      createdAt: t,
+      updatedAt: t,
+    );
+    await repo.setCounterCategoryList([category('food'), coffee]);
+
+    final restarted = await reopen(fileDb());
+
+    expect(
+      restarted.getCounterCategoryList(),
+      equals([category('food'), coffee]),
+    );
+  });
+
   test('delete markers survive a restart', () async {
     final repo = await reopen(fileDb());
     final a = EntryDeletion(uuid: 'a', deletedAt: t);

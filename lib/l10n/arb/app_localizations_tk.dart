@@ -998,4 +998,63 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get chooseBackup => 'Nusgany saýlaň';
+
+  @override
+  String get archive => 'Arhiwle';
+
+  @override
+  String get unarchive => 'Arhiwden çykar';
+
+  @override
+  String archivedCategories(int count) {
+    return 'Arhiw ($count)';
+  }
+
+  @override
+  String categoryArchived(String name) {
+    return '“$name” arhiwlendi';
+  }
+
+  @override
+  String get undo => 'Yzyna al';
+
+  @override
+  String get addSubcategory => 'Kiçi kategoriýa goş';
+
+  @override
+  String get parentCategory => 'Esasy kategoriýa';
+
+  @override
+  String get noParentCategory => 'Ýok (ýokary dereje)';
+
+  @override
+  String get mergeInto => 'Birleşdir…';
+
+  @override
+  String mergeCategoryTitle(String name) {
+    return '“$name” şuňa birleşdir';
+  }
+
+  @override
+  String mergeCategoryConfirm(String source, String target) {
+    return '“$source” içindäki amallar “$target” kategoriýasyna geçer we “$source” aýrylar. Muny yzyna alyp bolmaz.';
+  }
+
+  @override
+  String get mergeAction => 'Birleşdir';
+
+  @override
+  String get noMergeTargets =>
+      'Birleşdirmek üçin bu görnüşde başga kategoriýa ýok.';
+
+  @override
+  String deleteCategoryConfirm(String name) {
+    return '“$name” düýbünden pozulsynmy? Onuň amallary “Beýlekiler” kategoriýasyna geçer.';
+  }
+
+  @override
+  String get customColor => 'Başga reňk';
+
+  @override
+  String get reorderCategoriesHint => 'Tertibi üýtgetmek üçin ≡ süýşüriň';
 }

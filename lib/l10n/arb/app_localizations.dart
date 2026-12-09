@@ -1953,6 +1953,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a backup'**
   String get chooseBackup;
+
+  /// No description provided for @archive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get archive;
+
+  /// No description provided for @unarchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive'**
+  String get unarchive;
+
+  /// No description provided for @archivedCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived ({count})'**
+  String archivedCategories(int count);
+
+  /// No description provided for @categoryArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” archived'**
+  String categoryArchived(String name);
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @addSubcategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subcategory'**
+  String get addSubcategory;
+
+  /// No description provided for @parentCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Parent category'**
+  String get parentCategory;
+
+  /// No description provided for @noParentCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'None (top level)'**
+  String get noParentCategory;
+
+  /// No description provided for @mergeInto.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge into…'**
+  String get mergeInto;
+
+  /// No description provided for @mergeCategoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge “{name}” into'**
+  String mergeCategoryTitle(String name);
+
+  /// No description provided for @mergeCategoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions in “{source}” move to “{target}”, and “{source}” is removed. This can\'t be undone.'**
+  String mergeCategoryConfirm(String source, String target);
+
+  /// No description provided for @mergeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get mergeAction;
+
+  /// No description provided for @noMergeTargets.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no other category of this type to merge into.'**
+  String get noMergeTargets;
+
+  /// No description provided for @deleteCategoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}” for good? Its transactions move to “Other”.'**
+  String deleteCategoryConfirm(String name);
+
+  /// No description provided for @customColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom color'**
+  String get customColor;
+
+  /// No description provided for @reorderCategoriesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag ≡ to reorder'**
+  String get reorderCategoriesHint;
 }
 
 class _AppLocalizationsDelegate

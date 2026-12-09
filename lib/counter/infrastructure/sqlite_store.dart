@@ -304,6 +304,8 @@ class SqliteStore {
         type: c.type.name,
         colorCode: c.colorCode,
         iconCode: c.iconCode,
+        parentUuid: c.parentUuid,
+        archived: c.archived,
         createdAt: c.createdAt.toIso8601String(),
         updatedAt: c.updatedAt.toIso8601String(),
         position: position,
@@ -316,6 +318,8 @@ class SqliteStore {
         type: CategoryType.fromString(r.type),
         colorCode: r.colorCode,
         iconCode: r.iconCode,
+        parentUuid: r.parentUuid,
+        archived: r.archived,
         createdAt: DateTime.parse(r.createdAt),
         updatedAt: DateTime.parse(r.updatedAt),
       );

@@ -32,9 +32,20 @@ onboarding/settings backup UI.
   and a backup's markers delete local entries not edited since. Categories are restored before entries, which refer to
   them by uuid; an unknown uuid gets the fallback. A legacy CSV line carries
   its category inline: `decodeBackup` lifts those into `categories`.
-- Transactions have a trailing `editedAt` column; the Categories sheet a
-  trailing `nameKey` column (see the category-name
-  gotcha in CLAUDE.md); older files without it infer the key from the name.
+- **A merged category is matched by uuid, else by its twin**
+  (`isSameCategory`: same type and parent, and the same `nameKey`, or for a
+  renamed one the same name, ignoring case). The twin keeps its local uuid;
+  `CounterCategoryCubit.restoreBackup` records a redirect, so the backup's
+  entries (`CounterBloc`) and budgets (`BudgetCubit`) follow it there.
+  Otherwise a fresh install's seeded defaults and the backup's would both
+  stay. Duplicates of one default already saved, or in a replaced backup,
+  are folded into one (`_foldDuplicateDefaults`), at launch too. Category
+  deletions have no markers: a merge brings a deleted category back.
+- Transactions have a trailing `editedAt` column; the Categories sheet
+  trailing `nameKey`, `parentUuid` and `archived` (TRUE/FALSE) columns (see
+  the category-name gotcha in CLAUDE.md). Older files without them infer the
+  key from the name and read as top-level and not archived; older app
+  versions ignore the extra columns.
 
 ## Google Drive sync (optional)
 - Settings → "Google Drive sync". When on, `BackupService.backupNow` also

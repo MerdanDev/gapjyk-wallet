@@ -26,6 +26,8 @@ class CounterCategory extends Equatable {
     this.colorCode,
     this.iconCode,
     this.nameKey,
+    this.parentUuid,
+    this.archived = false,
   });
   factory CounterCategory.fromMap(Map<String, dynamic> map) {
     final name = map['name'] as String;
@@ -40,6 +42,8 @@ class CounterCategory extends Equatable {
       type: CategoryType.fromString(map['type'] as String),
       colorCode: map['colorCode'] as int?,
       iconCode: map['iconCode'] as int?,
+      parentUuid: map['parentUuid'] as String?,
+      archived: map['archived'] as bool? ?? false,
       createdAt: DateTime.parse(map['createdAt'] as String),
       updatedAt: DateTime.parse(map['updatedAt'] as String),
     );
@@ -72,15 +76,36 @@ class CounterCategory extends Equatable {
   final CategoryType type;
   final int? colorCode;
   final int? iconCode;
+
+  /// The category this one is a subcategory of, or null for a top-level
+  /// one. One level deep: a parent is always top-level and of the same type.
+  final String? parentUuid;
+
+  /// Hidden from the pickers but kept, so its entries keep their label. A
+  /// subcategory of an archived parent counts as archived too (see
+  /// `CounterCategoryCubit.isArchived`).
+  final bool archived;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  bool get isSubcategory => parentUuid != null;
 
   /// Every field takes part in equality, so a renamed or recoloured category
   /// makes the transactions embedding it compare unequal and the UI rebuilds.
   /// To match "the same category" across edits, compare [uuid] instead.
   @override
-  List<Object?> get props =>
-      [uuid, name, nameKey, type, colorCode, iconCode, createdAt, updatedAt];
+  List<Object?> get props => [
+        uuid,
+        name,
+        nameKey,
+        type,
+        colorCode,
+        iconCode,
+        parentUuid,
+        archived,
+        createdAt,
+        updatedAt,
+      ];
 
   //<editor-fold desc="Data Methods">
   @override
@@ -92,6 +117,8 @@ class CounterCategory extends Equatable {
         'type: $type, '
         'colorCode: $colorCode, '
         'iconCode: $iconCode, '
+        'parentUuid: $parentUuid, '
+        'archived: $archived, '
         "createdAt: DateTime.parse('$createdAt'), "
         "updatedAt: DateTime.parse('$updatedAt'), "
         ')';
@@ -107,6 +134,9 @@ class CounterCategory extends Equatable {
     DateTime? updatedAt,
     String? nameKey,
     bool clearNameKey = false,
+    String? parentUuid,
+    bool clearParent = false,
+    bool? archived,
   }) {
     return CounterCategory(
       uuid: uuid ?? this.uuid,
@@ -115,6 +145,8 @@ class CounterCategory extends Equatable {
       type: type ?? this.type,
       colorCode: colorCode ?? this.colorCode,
       iconCode: iconCode ?? this.iconCode,
+      parentUuid: clearParent ? null : parentUuid ?? this.parentUuid,
+      archived: archived ?? this.archived,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -140,6 +172,8 @@ class CounterCategory extends Equatable {
       'type': type.name,
       'colorCode': colorCode,
       'iconCode': iconCode,
+      'parentUuid': parentUuid,
+      'archived': archived,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };

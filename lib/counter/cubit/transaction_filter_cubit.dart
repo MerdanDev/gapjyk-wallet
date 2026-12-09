@@ -194,8 +194,17 @@ class TransactionFilterCubit extends Cubit<TransactionFilterState> {
     );
     final from = period?.$1.microsecondsSinceEpoch;
     final to = period?.$2.microsecondsSinceEpoch;
-    final criteria = filters.criteria;
+    var criteria = filters.criteria;
     final checkCriteria = !criteria.isEmpty;
+    // A picked parent category matches its subcategories' entries too.
+    if (criteria.categoryUuids.isNotEmpty) {
+      criteria = criteria.copyWith(
+        categoryUuids: {
+          for (final uuid in criteria.categoryUuids)
+            ..._categories.withChildren(uuid),
+        },
+      );
+    }
     final matchesQuery = _queryMatcher(filters.searchQuery);
     // Positions in [entries], newest-entered first. Sorting positions keeps
     // each comparison to two ints, and the position breaks ties (List.sort

@@ -103,7 +103,7 @@ void main() {
       });
       results['budget totals'] = _time(() {
         for (final c in categories) {
-          spentThisMonth(app.bloc.state.entries, c.uuid);
+          spentThisMonth(app.bloc.state.entries, {c.uuid});
         }
       });
 
