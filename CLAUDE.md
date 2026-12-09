@@ -62,6 +62,11 @@ Lint: `very_good_analysis`.
 - **Show categories via `displayName(l10n)`, never `.name`.** Unedited defaults carry a
   `nameKey` (translated per locale); a rename clears it. Data without the field infers the
   key from the English default name (`defaultCategoryKeyFor`). New default → add key + ARB.
+- **List categories via `CounterCategoryCubit.tree` / `activeOf(type)`, not `.state`.** They
+  give display order (subcategories under their parent) and hide archived ones. A parent's
+  budget, filter and entry list cover its children: `withChildren(uuid)`. A merged category is
+  gone: its entries and budget follow `resolve(uuid)`. Defaults seed under fixed uuids
+  (`default-<key>`); restores match the rest by twin — **Deeper notes → backup**.
 - **Money is whole cents (`int`: `amountCents`, `limitCents`).** Decimals only at the edges
   (`lib/core/money.dart`, charts, JSON/xlsx — which keep decimals for old versions and Excel).
 - **Data lives in SQLite (drift) behind `CounterRepository`.** The SharedPreferences JSON keys
@@ -82,6 +87,8 @@ Lint: `very_good_analysis`.
   the full OCR text is long and noisy.
 - **Home tabs switch only from the bottom bar** (no swipe) — swiping fought swipe-to-delete
   and the calendar's month paging.
+- **Categories are archived, not deleted** — a swipe archives (with Undo); deleting for good
+  is offered only from the Archived section. Entries keep an archived category's label.
 - **Hot paths stay synchronous Dart, not SQL queries** — measured first: the cost was avoidable
   work, search needs translated names SQL can't match, and async reads meant rewriting every screen.
 

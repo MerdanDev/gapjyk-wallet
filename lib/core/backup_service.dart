@@ -226,10 +226,13 @@ class BackupService {
       categories.replaceAll(backup.categories);
       budgets
         ..replaceAll(backup.budgets)
-        ..pruneOrphans(categories.state);
+        ..pruneOrphans();
     } else {
       // Categories and budgets first so transactions and their category
-      // references land against an up-to-date set.
+      // references land against an up-to-date set. A backup category that
+      // is a twin of a local one (e.g. a default seeded by a fresh install)
+      // is redirected to it: its entries and budget follow, rather than
+      // adding a duplicate.
       categories.restoreBackup(backup.categories);
       budgets.restoreBackup(backup.budgets);
     }

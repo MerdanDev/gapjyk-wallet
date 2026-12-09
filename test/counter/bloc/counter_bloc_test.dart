@@ -107,11 +107,11 @@ void main() {
       bloc.add(IncomeExpenseEvent(amountCents: -1000, updatedAt: lastMonth));
       await Future<void>.delayed(const Duration(milliseconds: 50));
       final categoryUuid = bloc.state.entries.last.categoryUuid!;
-      expect(spentThisMonth(bloc.state.entries, categoryUuid), equals(0));
+      expect(spentThisMonth(bloc.state.entries, {categoryUuid}), equals(0));
 
       bloc.add(IncomeExpenseEvent(amountCents: -300));
       await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(spentThisMonth(bloc.state.entries, categoryUuid), equals(300));
+      expect(spentThisMonth(bloc.state.entries, {categoryUuid}), equals(300));
     });
   });
 

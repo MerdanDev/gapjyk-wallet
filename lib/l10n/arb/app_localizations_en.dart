@@ -1001,4 +1001,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chooseBackup => 'Choose a backup';
+
+  @override
+  String get archive => 'Archive';
+
+  @override
+  String get unarchive => 'Unarchive';
+
+  @override
+  String archivedCategories(int count) {
+    return 'Archived ($count)';
+  }
+
+  @override
+  String categoryArchived(String name) {
+    return '“$name” archived';
+  }
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get addSubcategory => 'Add subcategory';
+
+  @override
+  String get parentCategory => 'Parent category';
+
+  @override
+  String get noParentCategory => 'None (top level)';
+
+  @override
+  String get mergeInto => 'Merge into…';
+
+  @override
+  String mergeCategoryTitle(String name) {
+    return 'Merge “$name” into';
+  }
+
+  @override
+  String mergeCategoryConfirm(String source, String target) {
+    return 'Transactions in “$source” move to “$target”, and “$source” is removed. This can\'t be undone.';
+  }
+
+  @override
+  String get mergeAction => 'Merge';
+
+  @override
+  String get noMergeTargets =>
+      'There is no other category of this type to merge into.';
+
+  @override
+  String deleteCategoryConfirm(String name) {
+    return 'Delete “$name” for good? Its transactions move to “Other”.';
+  }
+
+  @override
+  String get customColor => 'Custom color';
+
+  @override
+  String get reorderCategoriesHint => 'Drag ≡ to reorder';
 }

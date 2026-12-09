@@ -146,10 +146,14 @@ class RadialChartWidget extends StatefulWidget {
 class _RadialChartWidgetState extends State<RadialChartWidget> {
   /// Total spent (as a positive amount) for [category] within this page's
   /// month. Expenses are stored as negative amounts, so only those are summed.
+  /// A parent's total includes its subcategories', as its budget does.
   int _spentFor(CounterCategory category) {
+    final uuids = context.read<CounterCategoryCubit>().withChildren(
+          category.uuid,
+        );
     var spent = 0;
     for (final e in widget.data) {
-      if (e.categoryUuid == category.uuid && e.amountCents < 0) {
+      if (uuids.contains(e.categoryUuid) && e.amountCents < 0) {
         spent += e.amountCents.abs();
       }
     }
@@ -174,8 +178,7 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
 
     for (final category in context
         .read<CounterCategoryCubit>()
-        .state
-        .where((e) => e.type == CategoryType.expense)) {
+        .activeOf(CategoryType.expense)) {
       final budget = context.read<BudgetCubit>().budgetFor(category.uuid);
       if (budget != null && budget.limitCents > 0) {
         budgeted.add(category);

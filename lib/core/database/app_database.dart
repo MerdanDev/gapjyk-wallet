@@ -39,8 +39,16 @@ class Categories extends Table {
   TextColumn get type => text()();
   IntColumn get colorCode => integer().nullable()();
   IntColumn get iconCode => integer().nullable()();
+
+  /// The parent of a subcategory (schema v4).
+  TextColumn get parentUuid => text().nullable()();
+
+  /// Schema v4.
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
+
+  /// List order, which the user sets by dragging.
   IntColumn get position => integer()();
 
   @override
@@ -78,7 +86,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'wallet'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -121,6 +129,10 @@ class AppDatabase extends _$AppDatabase {
             );
           }
           if (from < 3) await m.createTable(deletedEntries);
+          if (from < 4) {
+            await m.addColumn(categories, categories.parentUuid);
+            await m.addColumn(categories, categories.archived);
+          }
         },
       );
 }

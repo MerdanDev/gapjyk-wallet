@@ -18,6 +18,9 @@ schema, or anything that reads/writes transactions, categories or budgets.
   dangling uuid until `CounterBloc._withDefaultCategories` points it at the
   fallback "Other".
 - Indexes on `entries.updated_at` and `entries.category_uuid`.
+- `categories.parent_uuid` / `categories.archived` (schema v4, added
+  columns): subcategories, one level deep, and archiving.
+  `categories.position` is the order the user drags.
 - `deleted_entries` (schema v3): a delete marker (uuid, `deleted_at`) per
   deleted entry, never pruned (see `EntryDeletion`). Written by diff. The
   SharedPreferences fallback keeps markers for the session only.

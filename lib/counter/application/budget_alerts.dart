@@ -49,9 +49,9 @@ class BudgetAlerts {
   /// this month it raised. Only an expense dated this month counts, so a
   /// backdated one never alerts.
   void check(List<IncomeExpense> entries, void Function() change) {
-    final before = _spentByCategory(entries);
+    final before = _spentByCategory(entries, _categories);
     change();
-    final after = _spentByCategory(entries);
+    final after = _spentByCategory(entries, _categories);
     for (final MapEntry(key: uuid, value: spent) in after.entries) {
       final spentBefore = before[uuid] ?? 0;
       if (spent <= spentBefore) continue;
@@ -67,8 +67,12 @@ class BudgetAlerts {
     }
   }
 
-  /// [spentThisMonth] for every category at once.
-  static Map<String, int> _spentByCategory(List<IncomeExpense> entries) {
+  /// [spentThisMonth] for every category at once: a subcategory's spend
+  /// counts toward its parent too, as the parent's budget covers it.
+  static Map<String, int> _spentByCategory(
+    List<IncomeExpense> entries,
+    CounterCategoryCubit categories,
+  ) {
     final now = DateTime.now();
     final spent = <String, int>{};
     for (final e in entries) {
@@ -79,6 +83,11 @@ class BudgetAlerts {
         continue;
       }
       spent[uuid] = (spent[uuid] ?? 0) + e.amountCents.abs();
+    }
+    // Once per category, not per entry: this runs twice on every edit.
+    for (final uuid in spent.keys.toList()) {
+      final parent = categories.byUuid(uuid)?.parentUuid;
+      if (parent != null) spent[parent] = (spent[parent] ?? 0) + spent[uuid]!;
     }
     return spent;
   }

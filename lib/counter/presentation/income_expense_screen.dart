@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/presentation/category_select_screen.dart';
@@ -40,12 +41,14 @@ class _IncomeExpenseScreenState extends State<IncomeExpenseScreen> {
       ),
       body: BlocBuilder<CounterBloc, CounterState>(
         builder: (context, state) {
+          // By uuid: the category may have been edited since this screen
+          // was opened, so full equality would miss its entries. A parent
+          // lists its subcategories' entries too.
+          final uuids = context
+              .watch<CounterCategoryCubit>()
+              .withChildren(widget.category.uuid);
           final data = state.entries
-              .where(
-                // By uuid: the category may have been edited since this
-                // screen was opened, so full equality would miss its entries.
-                (e) => e.categoryUuid == widget.category.uuid,
-              )
+              .where((e) => uuids.contains(e.categoryUuid))
               .toList();
           return ListView.builder(
             itemBuilder: (context, index) {

@@ -349,5 +349,21 @@
   "restoreFromDrive": "Восстановить с Google Диска",
   "driveFailed": "Не удалось подключиться к Google Диску",
   "noDriveBackups": "На Google Диске пока нет копий",
-  "chooseBackup": "Выберите копию"
+  "chooseBackup": "Выберите копию",
+  "archive": "В архив",
+  "unarchive": "Вернуть из архива",
+  "archivedCategories": "Архив ({count})",
+  "categoryArchived": "«{name}» в архиве",
+  "undo": "Отменить",
+  "addSubcategory": "Добавить подкатегорию",
+  "parentCategory": "Родительская категория",
+  "noParentCategory": "Нет (верхний уровень)",
+  "mergeInto": "Объединить с…",
+  "mergeCategoryTitle": "Объединить «{name}» с",
+  "mergeCategoryConfirm": "Операции из «{source}» перейдут в «{target}», а «{source}» будет удалена. Это нельзя отменить.",
+  "mergeAction": "Объединить",
+  "noMergeTargets": "Нет другой категории этого типа для объединения.",
+  "deleteCategoryConfirm": "Удалить «{name}» навсегда? Её операции перейдут в «Другое».",
+  "customColor": "Свой цвет",
+  "reorderCategoriesHint": "Перетащите ≡, чтобы изменить порядок"
 }

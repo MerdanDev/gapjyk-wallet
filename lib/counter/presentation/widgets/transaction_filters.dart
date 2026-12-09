@@ -252,10 +252,15 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final kind = _draft.kind;
-    final categories = context
-        .watch<CounterCategoryCubit>()
-        .state
-        .where((c) => kind == null || _kindOf(c.type) == kind)
+    final cubit = context.watch<CounterCategoryCubit>();
+    // Display order; archived categories only while picked, so they can
+    // still be unpicked.
+    final categories = cubit.tree
+        .where(
+          (c) =>
+              (kind == null || _kindOf(c.type) == kind) &&
+              (!cubit.isArchived(c) || _draft.categoryUuids.contains(c.uuid)),
+        )
         .toList();
     final saved = context.watch<SavedFiltersCubit>().state;
     Widget heading(String text) => Padding(

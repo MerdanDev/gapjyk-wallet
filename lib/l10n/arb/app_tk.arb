@@ -349,5 +349,21 @@
   "restoreFromDrive": "Google Drive-dan dikelt",
   "driveFailed": "Google Drive bilen baglanyşyp bolmady",
   "noDriveBackups": "Google Drive-da entek nusga ýok",
-  "chooseBackup": "Nusgany saýlaň"
+  "chooseBackup": "Nusgany saýlaň",
+  "archive": "Arhiwle",
+  "unarchive": "Arhiwden çykar",
+  "archivedCategories": "Arhiw ({count})",
+  "categoryArchived": "“{name}” arhiwlendi",
+  "undo": "Yzyna al",
+  "addSubcategory": "Kiçi kategoriýa goş",
+  "parentCategory": "Esasy kategoriýa",
+  "noParentCategory": "Ýok (ýokary dereje)",
+  "mergeInto": "Birleşdir…",
+  "mergeCategoryTitle": "“{name}” şuňa birleşdir",
+  "mergeCategoryConfirm": "“{source}” içindäki amallar “{target}” kategoriýasyna geçer we “{source}” aýrylar. Muny yzyna alyp bolmaz.",
+  "mergeAction": "Birleşdir",
+  "noMergeTargets": "Birleşdirmek üçin bu görnüşde başga kategoriýa ýok.",
+  "deleteCategoryConfirm": "“{name}” düýbünden pozulsynmy? Onuň amallary “Beýlekiler” kategoriýasyna geçer.",
+  "customColor": "Başga reňk",
+  "reorderCategoriesHint": "Tertibi üýtgetmek üçin ≡ süýşüriň"
 }

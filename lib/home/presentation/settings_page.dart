@@ -1,8 +1,8 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:in_app_review/in_app_review.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/drive_auth.dart';
@@ -18,9 +18,13 @@ import 'package:wallet/home/presentation/category_screen.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/l10n.dart';
 
-/// App Store id for the iOS listing. Empty until the iOS app is published —
-/// fill it in then so the rate button can open the App Store on iOS.
-const String _appStoreId = '';
+/// The app's Play Store listing, where "Rate the app" sends the user. Fixed
+/// to the production id: dev and staging builds carry a suffix
+/// (`dev.merdan.wallet.dev`) that has no listing, so a link built from the
+/// running package name led nowhere.
+final Uri _playStoreListing = Uri.parse(
+  'https://play.google.com/store/apps/details?id=dev.merdan.wallet',
+);
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -239,14 +243,19 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _rateApp(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final failedMessage = context.l10n.rateAppFailed;
-    final inAppReview = InAppReview.instance;
+    // The listing itself, not the in-app review prompt, which Play may
+    // silently throttle. Outside the app, so the Play Store app takes the
+    // link where installed (a browser otherwise).
+    bool opened;
     try {
-      // Open the store listing directly so the user can leave a review,
-      // since the native in-app prompt may be silently throttled.
-      await inAppReview.openStoreListing(
-        appStoreId: _appStoreId,
+      opened = await launchUrl(
+        _playStoreListing,
+        mode: LaunchMode.externalApplication,
       );
     } on Object {
+      opened = false;
+    }
+    if (!opened) {
       messenger.showSnackBar(
         SnackBar(content: Text(failedMessage)),
       );

@@ -15,6 +15,10 @@ import '../../helpers/helpers.dart';
 
 void main() {
   late AppDependencies app;
+  // In the app, the localization delegates load intl's date data; a plain
+  // unit test has to do it for the spelled-out date the search matches.
+  // File-wide: every group here searches, and the files run in random order.
+  setUpAll(() => initializeDateFormatting('en'));
   setUp(() async => app = await createTestApp());
 
   Future<void> settle() =>
@@ -102,10 +106,6 @@ void main() {
       app.filter.changeSearchQuery(query);
       return app.filter.state.entries.map((e) => e.description).toList();
     }
-
-    // In the app, the localization delegates load intl's date data; a plain
-    // unit test has to do it for the spelled-out date the search matches.
-    setUpAll(() => initializeDateFormatting('en'));
 
     test('matches description, amount and date', () {
       expect(search('COFFEE'), ['Morning coffee']);

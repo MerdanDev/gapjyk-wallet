@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:uuid/uuid.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 
 /// Lightweight template describing a default category before it is
@@ -183,17 +182,22 @@ CounterCategory defaultCategoryFor(
   return _buildDefaultCategory(type, DateTime.now());
 }
 
+/// The fixed uuid a default category is seeded with. Every install seeds the
+/// same ones, so a backup restored into a fresh install (or onto another
+/// device) matches them instead of adding a second copy. Installs seeded
+/// before this used random uuids; restores match those by `nameKey`.
+String defaultCategoryUuid(String key) => 'default-$key';
+
 /// Builds the list of categories pre-populated on first launch so the user
 /// does not have to set everything up by hand.
 List<CounterCategory> buildDefaultCategories() {
-  const uuid = Uuid();
   final now = DateTime.now();
   return [
     _buildDefaultCategory(CategoryType.expense, now),
     _buildDefaultCategory(CategoryType.income, now),
     ..._defaults.map(
       (d) => CounterCategory(
-        uuid: uuid.v1(),
+        uuid: defaultCategoryUuid(d.key),
         name: d.name,
         nameKey: d.key,
         type: d.type,

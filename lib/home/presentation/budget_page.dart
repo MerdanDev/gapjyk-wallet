@@ -25,9 +25,12 @@ class BudgetPage extends StatelessWidget {
       // Rebuild when categories change (add/remove/rename) and when any budget
       // changes; spent amounts are read live from the CounterBloc on build.
       body: BlocBuilder<CounterCategoryCubit, List<CounterCategory>>(
-        builder: (context, categories) {
-          final expenses =
-              categories.where((c) => c.type == CategoryType.expense).toList();
+        builder: (context, _) {
+          // Display order, subcategories under their parent; archived ones
+          // take no new spending, so they need no budget.
+          final expenses = context
+              .read<CounterCategoryCubit>()
+              .activeOf(CategoryType.expense);
           if (expenses.isEmpty) {
             return Center(
               child: Padding(
@@ -68,7 +71,11 @@ class _BudgetTile extends StatelessWidget {
     final symbol = context.read<CurrencyCubit>().state;
     final budget = context.read<BudgetCubit>().budgetFor(category.uuid);
     final entries = context.read<CounterBloc>().state.entries;
-    final spent = spentThisMonth(entries, category.uuid);
+    // A parent's budget covers its subcategories.
+    final spent = spentThisMonth(
+      entries,
+      context.read<CounterCategoryCubit>().withChildren(category.uuid),
+    );
 
     final leading = CircleAvatar(
       backgroundColor: category.colorCode != null
@@ -80,8 +87,13 @@ class _BudgetTile extends StatelessWidget {
       ),
     );
 
+    final indent = category.isSubcategory
+        ? const EdgeInsetsDirectional.only(start: 40, end: 16)
+        : null;
+
     if (budget == null) {
       return ListTile(
+        contentPadding: indent,
         leading: leading,
         title: Text(category.displayName(context.l10n)),
         subtitle: Text(context.l10n.noLimitSet),
@@ -108,6 +120,7 @@ class _BudgetTile extends StatelessWidget {
             .budgetRemainingAmount(formatAmount(limit - spent, symbol));
 
     return ListTile(
+      contentPadding: indent,
       leading: leading,
       title: Row(
         children: [

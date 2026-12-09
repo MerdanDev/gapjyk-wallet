@@ -124,7 +124,8 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     );
 
     on<CategoriesChanged>((event, emit) {
-      // A deleted category's entries take the fallback, so they keep a label.
+      // A merged category's entries follow it; a deleted one's take the
+      // fallback, so they keep a label.
       final checked = _withDefaultCategories(_entries);
       if (listEquals(checked, _entries)) return;
       _entries
@@ -293,24 +294,20 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         balanceCents: _entries.fold(0, (sum, e) => sum + e.amountCents),
       );
 
-  /// Returns [items] with every entry that has no category, or one missing
-  /// from the category list, assigned the type-appropriate fallback, so the
-  /// list always has a label.
+  /// Returns [items] with every entry whose category was merged into
+  /// another (or was a duplicate folded into its twin) moved there, and
+  /// every entry with no category, or one missing from the category list,
+  /// assigned the type-appropriate fallback, so the list always has a label.
   List<IncomeExpense> _withDefaultCategories(List<IncomeExpense> items) {
     final cubit = _categories;
-    return items
-        .map(
-          (e) => cubit.byUuid(e.categoryUuid) != null
-              ? e
-              : e.copyWith(
-                  categoryUuid: defaultCategoryFor(
-                    e.amountCents < 0
-                        ? CategoryType.expense
-                        : CategoryType.income,
-                    cubit.state,
-                  ).uuid,
-                ),
-        )
-        .toList();
+    return items.map((e) {
+      if (cubit.byUuid(e.categoryUuid) != null) return e;
+      final category = cubit.resolve(e.categoryUuid) ??
+          defaultCategoryFor(
+            e.amountCents < 0 ? CategoryType.expense : CategoryType.income,
+            cubit.state,
+          );
+      return e.copyWith(categoryUuid: category.uuid);
+    }).toList();
   }
 }

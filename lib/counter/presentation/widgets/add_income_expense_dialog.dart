@@ -397,7 +397,10 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
             ),
             const SizedBox(height: 20),
             BlocBuilder<CounterCategoryCubit, List<CounterCategory>>(
-              builder: (context, state) {
+              builder: (context, _) {
+                final cubit = context.read<CounterCategoryCubit>();
+                final type =
+                    widget.isMinus ? CategoryType.expense : CategoryType.income;
                 return DropdownMenu<CounterCategory>(
                   width: width - 40,
                   controller: categoryTextController,
@@ -439,20 +442,29 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                           },
                           icon: const Icon(Icons.add),
                         ),
-                  dropdownMenuEntries: state
-                      .where((element) {
-                        return widget.isMinus
-                            ? element.type == CategoryType.expense
-                            : element.type == CategoryType.income;
-                      })
+                  // Display order, without archived categories (but with
+                  // the entry's own, so editing it keeps it).
+                  dropdownMenuEntries: cubit.tree
+                      .where(
+                        (element) =>
+                            element.type == type &&
+                            (!cubit.isArchived(element) ||
+                                element.uuid == category?.uuid),
+                      )
                       .map(
                         (e) => DropdownMenuEntry(
                           value: e,
                           label: e.displayName(context.l10n),
+                          // Subcategories sit indented under their parent.
                           leadingIcon: e.iconCode != null
-                              ? CategoryIcon(
-                                  iconCode: e.iconCode!,
-                                  colorCode: e.colorCode,
+                              ? Padding(
+                                  padding: EdgeInsetsDirectional.only(
+                                    start: e.isSubcategory ? 24 : 0,
+                                  ),
+                                  child: CategoryIcon(
+                                    iconCode: e.iconCode!,
+                                    colorCode: e.colorCode,
+                                  ),
                                 )
                               : null,
                           trailingIcon: IconButton(

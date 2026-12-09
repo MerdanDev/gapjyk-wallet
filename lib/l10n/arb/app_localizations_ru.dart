@@ -1005,4 +1005,63 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chooseBackup => 'Выберите копию';
+
+  @override
+  String get archive => 'В архив';
+
+  @override
+  String get unarchive => 'Вернуть из архива';
+
+  @override
+  String archivedCategories(int count) {
+    return 'Архив ($count)';
+  }
+
+  @override
+  String categoryArchived(String name) {
+    return '«$name» в архиве';
+  }
+
+  @override
+  String get undo => 'Отменить';
+
+  @override
+  String get addSubcategory => 'Добавить подкатегорию';
+
+  @override
+  String get parentCategory => 'Родительская категория';
+
+  @override
+  String get noParentCategory => 'Нет (верхний уровень)';
+
+  @override
+  String get mergeInto => 'Объединить с…';
+
+  @override
+  String mergeCategoryTitle(String name) {
+    return 'Объединить «$name» с';
+  }
+
+  @override
+  String mergeCategoryConfirm(String source, String target) {
+    return 'Операции из «$source» перейдут в «$target», а «$source» будет удалена. Это нельзя отменить.';
+  }
+
+  @override
+  String get mergeAction => 'Объединить';
+
+  @override
+  String get noMergeTargets =>
+      'Нет другой категории этого типа для объединения.';
+
+  @override
+  String deleteCategoryConfirm(String name) {
+    return 'Удалить «$name» навсегда? Её операции перейдут в «Другое».';
+  }
+
+  @override
+  String get customColor => 'Свой цвет';
+
+  @override
+  String get reorderCategoriesHint => 'Перетащите ≡, чтобы изменить порядок';
 }
