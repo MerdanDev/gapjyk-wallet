@@ -18,7 +18,10 @@ jobs:
   # A tag must not ship what main would have rejected, so this is the same
   # reusable workflow main.yaml calls, with the same inputs.
   verify:
-    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v1
+    # v1.20.1, by commit: it installs very_good_cli 1.1.1, the last that runs on
+    # Dart 3.11 (Flutter 3.41.9). The moving v1 tag needs a newer Dart. Bump
+    # together with the Flutter pin.
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@0d81600dd37bc87a473ee5b6e2293bef05751b04
     with:
       flutter_channel: stable
       flutter_version: 3.41.9

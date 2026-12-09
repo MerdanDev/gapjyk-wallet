@@ -166,7 +166,7 @@ void main() {
 
   group('password-protected backups', () {
     test('are written protected, and open with the set password', () async {
-      await app.backup.setPassword('s3cret');
+      await app.backup.setPassword('sesame');
       expect(app.backup.encrypting.value, isTrue);
       await app.backup.backupNow();
 

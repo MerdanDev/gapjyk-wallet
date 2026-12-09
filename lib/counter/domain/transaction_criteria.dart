@@ -68,7 +68,7 @@ class TransactionCriteria extends Equatable {
     return true;
   }
 
-  /// A copy where each `clear…` flag unsets that part; a non-null argument
+  /// A copy where each `clear…` flag clears that part; a non-null argument
   /// replaces it.
   TransactionCriteria copyWith({
     EntryKind? kind,

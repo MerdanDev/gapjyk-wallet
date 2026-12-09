@@ -42,7 +42,8 @@ Lint: `very_good_analysis`.
 - OCR (`flutter_tesseract_ocr`) needs its trained-data assets bundled — check `assets/` first.
 - **CI and release builds pin Flutter 3.41.9** (`main.yaml`, both jobs in `release.yaml`): a
   floating `stable` broke them when 3.47 deprecated `package:flutter/material.dart` (infos are
-  fatal). Upgrade the local SDK and all three pins together, migrating what it deprecates.
+  fatal). Upgrade the local SDK and all three pins together, migrating what it deprecates — and
+  the shared `flutter_package.yml`, pinned by commit (v1.20.1): its `very_good_cli` must run on that Dart.
 - CI (`.github/workflows/main.yaml`) enforces `very_good_analysis` + coverage, all files in one
   isolate in random order. Each test builds its own state: `app = await createTestApp()` in
   `setUp` (not in a `testWidgets` body: it waits on real time), then `pumpApp(w, app: app)`.

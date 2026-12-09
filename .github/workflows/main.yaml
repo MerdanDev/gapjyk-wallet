@@ -17,7 +17,10 @@ jobs:
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/semantic_pull_request.yml@v1
 
   build:
-    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@v1
+    # v1.20.1, by commit: it installs very_good_cli 1.1.1, the last that runs on
+    # Dart 3.11 (Flutter 3.41.9). The moving v1 tag needs a newer Dart. Bump
+    # together with the Flutter pin.
+    uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/flutter_package.yml@0d81600dd37bc87a473ee5b6e2293bef05751b04
     with:
       flutter_channel: stable
       # Pinned: a new stable can deprecate APIs (3.47 deprecated
