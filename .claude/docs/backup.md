@@ -51,7 +51,17 @@ onboarding/settings backup UI.
   client). Android OAuth clients must exist in the wallet-gapjyk Cloud project
   for each package (`dev.merdan.wallet`, `.stg`, `.dev`) and signing SHA-1 —
   with Play App Signing, also the Play **app signing** key's SHA-1. Missing
-  ones show up as `clientConfigurationError` or a "canceled" sign-in.
+  ones show up as `clientConfigurationError`, "[28444] Developer console is
+  not set up correctly", or a "canceled" sign-in. Required Android clients:
+
+  | Package | SHA-1 | Signs |
+  |---|---|---|
+  | `dev.merdan.wallet` | `5F:E8:9C:FE:63:1F:B5:C9:13:15:52:94:7F:B0:0C:29:75:19:89:A8` | Play installs (app signing key) |
+  | `dev.merdan.wallet` | `98:83:9F:E0:0D:8A:C1:64:69:20:69:56:4D:20:1C:D3:BF:09:CC:AA` | upload key; GitHub release APKs |
+  | `dev.merdan.wallet.dev` | `73:68:F5:F6:D2:7D:B0:3A:4D:7A:8B:9C:28:85:15:87:09:56:BF:A5` | local debug builds |
+
+  The consent screen is External and In production; keep the scopes to
+  `drive.file` (non-sensitive), or Google's verification review applies.
 - `lib/core/drive_client.dart` — the REST calls over `http`; `drive_sync.dart`
   — on/off, account email and last upload time (prefs), upload + prune.
 - Restore: "Restore from Google Drive" in Settings and onboarding lists the
