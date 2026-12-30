@@ -2,7 +2,7 @@
 
 **What it is:** Flutter personal-finance app — balance tracking, budgets, a transaction
 calendar, and receipt scanning (OCR). Ships on Play Store. Scaffolded with Very Good CLI.
-**Stack:** Flutter · bloc + flutter_bloc (state) · Firebase (core/analytics/messaging) ·
+**Stack:** Flutter · bloc + flutter_bloc (state) · Firebase (core/analytics/messaging/crashlytics) ·
 flutter_onnxruntime + flutter_tesseract_ocr (receipt OCR) · syncfusion_flutter_charts · flutter_local_notifications ·
 home_widget · drift/SQLite (data) · shared_preferences (settings) · flutter_secure_storage +
 pointycastle (backup password/encryption) · google_sign_in + http (Drive sync) · intl/l10n.
@@ -53,6 +53,8 @@ Lint: `very_good_analysis`.
   `setUp` (not in a `testWidgets` body: it waits on real time), then `pumpApp(w, app: app)`.
 - **`bootstrap.dart` must not block the first frame** — a blocking pre-`runApp` call strands
   the app on the splash screen. Allowed list and `_guard`: **Deeper notes → backup**.
+- **Report a swallowed failure with `CrashReporter.report`, never `FirebaseCrashlytics`** — error
+  messages quote amounts and descriptions, so only type, code and stack go out.
 - **A transaction's date is `updatedAt` (via `IncomeExpense.occurredAt`), not `createdAt`.**
   `updatedAt` holds the user-picked time; every filter, sort, calendar/chart bucket and budget
   total keys off it. Don't bump it on non-time edits (e.g. recategorizing) — the entry would
@@ -102,6 +104,8 @@ Lint: `very_good_analysis`.
   SharedPreferences, incremental writes, test databases. Load when touching persistence.
 - [receipts](.claude/docs/receipts.md) — the two OCR engines, image clean-up, what was measured,
   and what enabling PP-OCRv5 in production takes. Load when touching receipt scanning.
+- [crash reporting](.claude/docs/crash-reporting.md) — what is sent and never sent, what counts as
+  a failure, the Gradle plugin. Load when touching error handling.
 - [backup](.claude/docs/backup.md) — backup/restore, the dual (private + MediaStore/Files)
   auto-backup (date-only names, prune to 14), Google Drive sync, Excel-compatible password
   protection, and the

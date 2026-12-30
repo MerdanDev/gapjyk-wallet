@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:drift/drift.dart';
+import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/database/app_database.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
@@ -259,12 +260,14 @@ class SqliteStore {
   }
 
   Future<void> _enqueue(Future<void> Function() write) {
-    // A failed write is logged rather than poisoning the queue; the in-memory
+    // A failed write is reported rather than poisoning the queue; the in-memory
     // lists stay correct for this session either way.
     return _pending = _pending.then((_) => write()).catchError(
-          (Object error, StackTrace stack) =>
-              log('SQLite write failed: $error', stackTrace: stack),
-        );
+      (Object error, StackTrace stack) {
+        log('SQLite write failed: $error', stackTrace: stack);
+        CrashReporter.report(error, stack, step: 'SQLite write');
+      },
+    );
   }
 
   static bool _sameRows<T>(List<T> a, List<T> b) {

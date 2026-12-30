@@ -4,6 +4,7 @@ import 'dart:developer';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show DateTimeRange;
+import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/database/app_database.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
@@ -80,6 +81,7 @@ class CounterRepository {
         'SQLite unavailable, staying on SharedPreferences: $error',
         stackTrace: stack,
       );
+      CrashReporter.report(error, stack, step: 'moving data to SQLite');
       return CounterRepository.legacy();
     }
   }

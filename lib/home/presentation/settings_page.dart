@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:wallet/core/backup_service.dart';
+import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/drive_auth.dart';
 import 'package:wallet/core/drive_sync.dart';
@@ -122,9 +123,10 @@ class _SettingsPageState extends State<SettingsPage> {
       await drive.turnOn();
     } on DriveSignInCanceled {
       return;
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
       messenger.showSnackBar(SnackBar(content: Text(failedMessage)));
       debugPrint('Google Drive sign-in failed: $error');
+      CrashReporter.report(error, stack, step: 'Drive sign-in');
       return;
     }
     if (mounted) setState(() {});

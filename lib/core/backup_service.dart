@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:wallet/core/backup_password_store.dart';
+import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/drive_client.dart';
 import 'package:wallet/core/drive_sync.dart';
@@ -150,6 +151,7 @@ class BackupService {
           );
         } on Object catch (error, stack) {
           log('Drive upload failed: $error', stackTrace: stack);
+          CrashReporter.report(error, stack, step: 'Drive upload');
         }
       }
       if (!enabled) return;
@@ -165,9 +167,11 @@ class BackupService {
         await writeDurable(fileName, bytes);
       } on Object catch (error, stack) {
         log('Durable backup copy failed: $error', stackTrace: stack);
+        CrashReporter.report(error, stack, step: 'durable backup');
       }
     } on Object catch (error, stack) {
       log('Automatic backup failed: $error', stackTrace: stack);
+      CrashReporter.report(error, stack, step: 'automatic backup');
     } finally {
       _inProgress = false;
     }
@@ -256,6 +260,7 @@ class BackupService {
       return await files.first.readAsBytes();
     } on Object catch (error, stack) {
       log('Reading latest backup failed: $error', stackTrace: stack);
+      CrashReporter.report(error, stack, step: 'reading latest backup');
       return null;
     }
   }

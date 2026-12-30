@@ -99,10 +99,11 @@ class PushNotificationService {
     // app stuck on the splash screen. Nothing consumes the token yet, so it is
     // only logged — and only in debug builds, to keep device tokens out of
     // production logs.
+    // Offline it fails; caught, or each such launch would report a crash.
     unawaited(
-      _messaging.getToken().then((token) {
+      _messaging.getToken().then<void>((token) {
         if (kDebugMode) log('FCM token: $token');
-      }),
+      }).catchError((Object error) => log('No FCM token: $error')),
     );
     _messaging.onTokenRefresh.listen((newToken) {
       if (kDebugMode) log('FCM token refreshed: $newToken');

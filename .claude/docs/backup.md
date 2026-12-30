@@ -151,7 +151,7 @@ onboarding/settings backup UI.
 ## Startup order (hardened)
 `bootstrap.dart` runs only the first-frame essentials before `runApp` —
 `WidgetsFlutterBinding`, a guarded+timed `Firebase.initializeApp` +
-`AnalyticsService.attach()`, `SharedPreferences`, and `CounterRepository.open()`
+`CrashReporter.attach()` + `AnalyticsService.attach()`, `SharedPreferences`, and `CounterRepository.open()`
 (local SQLite; see [storage](storage.md)). Everything else
 (analytics network calls, notifications, FCM, home widget, the on-open backup)
 runs **after** `runApp` via `_guard` (try/catch + timeout). Keep new startup
