@@ -283,6 +283,7 @@ class SqliteStore {
         createdAt: e.createdAt.toIso8601String(),
         updatedAt: e.updatedAt.toIso8601String(),
         editedAt: e.editedAt?.toIso8601String(),
+        receiptImage: e.receiptImage,
         position: position,
       );
 
@@ -294,6 +295,7 @@ class SqliteStore {
         createdAt: DateTime.parse(r.createdAt),
         updatedAt: DateTime.parse(r.updatedAt),
         editedAt: r.editedAt == null ? null : DateTime.parse(r.editedAt!),
+        receiptImage: r.receiptImage,
       );
 
   static CategoryRow _categoryRow(CounterCategory c, int position) =>

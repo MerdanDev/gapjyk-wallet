@@ -5,10 +5,12 @@ import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/domain/receipt_parser.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
 import 'package:wallet/counter/presentation/widgets/category_builder.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
 import 'package:wallet/counter/presentation/widgets/delete_dialog.dart';
+import 'package:wallet/counter/presentation/widgets/entry_details_sheet.dart';
 import 'package:wallet/l10n/l10n.dart';
 
 class IncomeExpenseWidget extends StatelessWidget {
@@ -43,6 +45,7 @@ class IncomeExpenseWidget extends StatelessWidget {
             );
       },
       child: ListTile(
+        onTap: () => showEntryDetails(context, element),
         leading: element.amountCents > 0
             ? const Icon(
                 Icons.arrow_upward_rounded,
@@ -76,15 +79,29 @@ class IncomeExpenseWidget extends StatelessWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              when,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+            Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    when,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                if (element.receiptImage != null) ...[
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.receipt_long,
+                    size: 14,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ],
             ),
             if (element.description != null)
               Text(
-                element.description!,
+                markdownPreview(element.description!),
                 maxLines: 3,
               ),
           ],

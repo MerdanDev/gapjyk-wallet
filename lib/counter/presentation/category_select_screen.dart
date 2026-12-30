@@ -4,6 +4,7 @@ import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
+import 'package:wallet/counter/domain/receipt_parser.dart';
 import 'package:wallet/counter/presentation/widgets/category_builder.dart';
 import 'package:wallet/l10n/l10n.dart';
 
@@ -67,7 +68,10 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
                   ),
                 ),
                 subtitle: element.description != null
-                    ? Text(element.description!)
+                    ? Text(
+                        markdownPreview(element.description!),
+                        maxLines: 3,
+                      )
                     : null,
               );
             },

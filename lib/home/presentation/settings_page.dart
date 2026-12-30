@@ -11,6 +11,7 @@ import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/core/theme_mode_cubit.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/domain/scan_save.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/home/presentation/backup_restore_flow.dart';
 import 'package:wallet/home/presentation/budget_page.dart';
@@ -203,6 +204,42 @@ class _SettingsPageState extends State<SettingsPage> {
     if (picked != null) await theme.change(picked);
   }
 
+  String _scanSaveLabel(BuildContext context, ScanSave value) =>
+      switch (value) {
+        ScanSave.amount => context.l10n.scanSaveAmount,
+        ScanSave.text => context.l10n.scanSaveText,
+        ScanSave.photo => context.l10n.scanSavePhoto,
+        ScanSave.both => context.l10n.scanSaveBoth,
+      };
+
+  Future<void> _pickScanSave(BuildContext context) async {
+    final current = SingletonSharedPreference.loadScanSave();
+    final picked = await showDialog<ScanSave>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(context.l10n.scanSave),
+        children: [
+          for (final option in ScanSave.values)
+            ListTile(
+              title: Text(_scanSaveLabel(context, option)),
+              trailing: option == current ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, option),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Text(
+              context.l10n.scanSavePhotoNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (picked == null) return;
+    await SingletonSharedPreference.setScanSave(picked);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _restorePreUpdate(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final bloc = context.read<CounterBloc>();
@@ -270,6 +307,70 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       body: ListView(
         children: [
+          _SectionTitle(context.l10n.settingsGeneral),
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(context.l10n.languageSettings),
+            onTap: () async {
+              final localization = context.read<LocalizationCubit>();
+              final selectedLanguage = await showDialog<String>(
+                context: context,
+                builder: (BuildContext context) {
+                  return SimpleDialog(
+                    title: Text(context.l10n.selectLanguage),
+                    children: [
+                      ListTile(
+                        onTap: () => Navigator.pop(context, 'tk'),
+                        title: const Text('Türkmen'),
+                      ),
+                      ListTile(
+                        onTap: () => Navigator.pop(context, 'en'),
+                        title: const Text('English'),
+                      ),
+                      ListTile(
+                        onTap: () => Navigator.pop(context, 'ru'),
+                        title: const Text('Русский'),
+                      ),
+                    ],
+                  );
+                },
+              );
+              if (selectedLanguage != null) {
+                await localization.changeLocale(selectedLanguage);
+              }
+            },
+          ),
+          BlocBuilder<CurrencyCubit, String>(
+            builder: (context, symbol) {
+              return ListTile(
+                leading: const Icon(Icons.payments_outlined),
+                title: Text(context.l10n.currency),
+                subtitle: symbol.isNotEmpty ? Text(symbol) : null,
+                onTap: () => _editCurrency(context, symbol),
+              );
+            },
+          ),
+          BlocBuilder<ThemeModeCubit, ThemeMode>(
+            builder: (context, mode) {
+              return ListTile(
+                leading: const Icon(Icons.brightness_6_outlined),
+                title: Text(context.l10n.theme),
+                subtitle: Text(_themeLabel(context, mode)),
+                onTap: () => _pickTheme(context, mode),
+              );
+            },
+          ),
+          BlocBuilder<WeekStartCubit, WeekStart>(
+            builder: (context, weekStart) {
+              return ListTile(
+                leading: const Icon(Icons.calendar_view_week_outlined),
+                title: Text(context.l10n.firstDayOfWeek),
+                subtitle: Text(_weekStartLabel(context, weekStart)),
+                onTap: () => _pickWeekStart(context, weekStart),
+              );
+            },
+          ),
+          _SectionTitle(context.l10n.settingsCategoriesBudgets),
           ListTile(
             leading: const Icon(Icons.category_outlined),
             title: Text(context.l10n.categories),
@@ -297,48 +398,16 @@ class _SettingsPageState extends State<SettingsPage> {
               );
             },
           ),
-          BlocBuilder<CurrencyCubit, String>(
-            builder: (context, symbol) {
-              return ListTile(
-                leading: const Icon(Icons.payments_outlined),
-                title: Text(context.l10n.currency),
-                subtitle: symbol.isNotEmpty ? Text(symbol) : null,
-                onTap: () => _editCurrency(context, symbol),
-              );
-            },
+          _SectionTitle(context.l10n.settingsReceipts),
+          ListTile(
+            leading: const Icon(Icons.document_scanner_outlined),
+            title: Text(context.l10n.scanSave),
+            subtitle: Text(
+              _scanSaveLabel(context, SingletonSharedPreference.loadScanSave()),
+            ),
+            onTap: () => _pickScanSave(context),
           ),
-          BlocBuilder<WeekStartCubit, WeekStart>(
-            builder: (context, weekStart) {
-              return ListTile(
-                leading: const Icon(Icons.calendar_view_week_outlined),
-                title: Text(context.l10n.firstDayOfWeek),
-                subtitle: Text(_weekStartLabel(context, weekStart)),
-                onTap: () => _pickWeekStart(context, weekStart),
-              );
-            },
-          ),
-          BlocBuilder<ThemeModeCubit, ThemeMode>(
-            builder: (context, mode) {
-              return ListTile(
-                leading: const Icon(Icons.brightness_6_outlined),
-                title: Text(context.l10n.theme),
-                subtitle: Text(_themeLabel(context, mode)),
-                onTap: () => _pickTheme(context, mode),
-              );
-            },
-          ),
-          SwitchListTile(
-            secondary: const Icon(Icons.document_scanner_outlined),
-            title: Text(context.l10n.scanTextSetting),
-            subtitle: Text(context.l10n.scanTextSettingSubtitle),
-            value: SingletonSharedPreference.loadScanTextToDescription(),
-            onChanged: (on) async {
-              await SingletonSharedPreference.setScanTextToDescription(
-                value: on,
-              );
-              if (mounted) setState(() {});
-            },
-          ),
+          _SectionTitle(context.l10n.settingsAutoBackup),
           SwitchListTile(
             secondary: const Icon(Icons.cloud_sync_outlined),
             title: Text(context.l10n.autoBackup),
@@ -346,12 +415,6 @@ class _SettingsPageState extends State<SettingsPage> {
             value: context.read<BackupService>().enabled,
             onChanged: (on) => _toggleAutoBackup(context, on: on),
           ),
-          if (context.read<BackupService>().enabled)
-            ListTile(
-              leading: const Icon(Icons.history),
-              title: Text(context.l10n.restoreLatest),
-              onTap: () => restoreLatestAutoBackup(context),
-            ),
           SwitchListTile(
             secondary: const Icon(Icons.add_to_drive),
             title: Text(context.l10n.driveSync),
@@ -371,6 +434,7 @@ class _SettingsPageState extends State<SettingsPage> {
               onChanged: (on) => _toggleEncryption(context, on: on),
             ),
           ),
+          _SectionTitle(context.l10n.settingsBackupRestore),
           ListTile(
             leading: const Icon(Icons.backup_outlined),
             title: Text(context.l10n.backUp),
@@ -408,6 +472,12 @@ class _SettingsPageState extends State<SettingsPage> {
             title: Text(context.l10n.restore_backUp),
             onTap: () => restoreBackupFromFile(context),
           ),
+          if (context.read<BackupService>().enabled)
+            ListTile(
+              leading: const Icon(Icons.history),
+              title: Text(context.l10n.restoreLatest),
+              onTap: () => restoreLatestAutoBackup(context),
+            ),
           ListTile(
             leading: const Icon(Icons.cloud_download_outlined),
             title: Text(context.l10n.restoreFromDrive),
@@ -420,38 +490,7 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: Text(context.l10n.restorePreUpdateSubtitle),
               onTap: () => _restorePreUpdate(context),
             ),
-          ListTile(
-            leading: const Icon(Icons.language),
-            title: Text(context.l10n.languageSettings),
-            onTap: () async {
-              final localization = context.read<LocalizationCubit>();
-              final selectedLanguage = await showDialog<String>(
-                context: context,
-                builder: (BuildContext context) {
-                  return SimpleDialog(
-                    title: Text(context.l10n.selectLanguage),
-                    children: [
-                      ListTile(
-                        onTap: () => Navigator.pop(context, 'tk'),
-                        title: const Text('Türkmen'),
-                      ),
-                      ListTile(
-                        onTap: () => Navigator.pop(context, 'en'),
-                        title: const Text('English'),
-                      ),
-                      ListTile(
-                        onTap: () => Navigator.pop(context, 'ru'),
-                        title: const Text('Русский'),
-                      ),
-                    ],
-                  );
-                },
-              );
-              if (selectedLanguage != null) {
-                await localization.changeLocale(selectedLanguage);
-              }
-            },
-          ),
+          _SectionTitle(context.l10n.settingsAbout),
           ListTile(
             leading: const Icon(Icons.star_outline),
             title: Text(context.l10n.rateApp),
@@ -459,6 +498,30 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => _rateApp(context),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The heading of a group of settings.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 4),
+      child: Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
       ),
     );
   }

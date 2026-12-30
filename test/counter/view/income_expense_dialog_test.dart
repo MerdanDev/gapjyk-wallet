@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/domain/scan_save.dart';
 import 'package:wallet/counter/infrastructure/receipt_scanner_service.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
+import 'package:wallet/counter/presentation/widgets/receipt_photo.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -207,8 +210,26 @@ void main() {
 
     testWidgets('adds the receipt text when turned on in settings',
         (tester) async {
-      await SingletonSharedPreference.setScanTextToDescription(value: true);
+      await SingletonSharedPreference.setScanSave(ScanSave.text);
       expect(await scanAndReadDescription(tester), equals('SHOP\nTOTAL 42.00'));
+      expect(find.byType(ReceiptThumbnail), findsNothing);
+    });
+
+    testWidgets('keeps the photo when chosen, and can drop it again',
+        (tester) async {
+      await SingletonSharedPreference.setScanSave(ScanSave.photo);
+      expect(await scanAndReadDescription(tester), isEmpty);
+
+      final remove = find.byTooltip('Remove photo');
+      await tester.scrollUntilVisible(
+        remove,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byType(ReceiptThumbnail), findsOneWidget);
+      await tester.tap(remove);
+      await tester.pump();
+      expect(find.byType(ReceiptThumbnail), findsNothing);
     });
   });
 }
@@ -216,5 +237,9 @@ void main() {
 class _FakeScanner extends ReceiptScannerService {
   @override
   Future<ReceiptScanResult?> scan(ImageSource source) async =>
-      const ReceiptScanResult(fullText: 'SHOP\nTOTAL 42.00', amountCents: 4200);
+      ReceiptScanResult(
+        fullText: 'SHOP\nTOTAL 42.00',
+        amountCents: 4200,
+        photo: img.encodeJpg(img.Image(width: 8, height: 12)),
+      );
 }

@@ -13,6 +13,7 @@ class IncomeExpense extends Equatable {
     this.description,
     this.categoryUuid,
     this.editedAt,
+    this.receiptImage,
   });
 
   /// Reads both the current shape (`categoryUuid`) and the legacy one, where
@@ -38,6 +39,7 @@ class IncomeExpense extends Equatable {
       editedAt: map['editedAt'] == null
           ? null
           : DateTime.parse(map['editedAt'] as String),
+      receiptImage: map['receiptImage'] as String?,
     );
   }
 
@@ -118,6 +120,9 @@ class IncomeExpense extends Equatable {
   /// Null for data saved before it was recorded.
   final DateTime? editedAt;
 
+  /// File name of the attached receipt photo (see `ReceiptImageStore`).
+  final String? receiptImage;
+
   /// The best known time of the last edit, which decides a backup merge. Not
   /// [updatedAt]: that is the transaction's picked date, so merging by it let
   /// a later-dated stale copy beat a fresh edit. Older rows fall back to
@@ -137,6 +142,7 @@ class IncomeExpense extends Equatable {
         createdAt,
         updatedAt,
         editedAt,
+        receiptImage,
       ];
 
   //<editor-fold desc="Data Methods">
@@ -150,6 +156,7 @@ class IncomeExpense extends Equatable {
         "createdAt: DateTime.parse('$createdAt'), "
         "updatedAt: DateTime.parse('$updatedAt'), "
         'editedAt: $editedAt, '
+        'receiptImage: $receiptImage, '
         ')';
   }
 
@@ -161,6 +168,7 @@ class IncomeExpense extends Equatable {
     DateTime? createdAt,
     DateTime? updatedAt,
     DateTime? editedAt,
+    String? receiptImage,
   }) {
     return IncomeExpense(
       uuid: uuid ?? this.uuid,
@@ -170,6 +178,7 @@ class IncomeExpense extends Equatable {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       editedAt: editedAt ?? this.editedAt,
+      receiptImage: receiptImage ?? this.receiptImage,
     );
   }
 
@@ -197,6 +206,7 @@ class IncomeExpense extends Equatable {
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'editedAt': editedAt?.toIso8601String(),
+      'receiptImage': receiptImage,
     };
   }
   //</editor-fold>

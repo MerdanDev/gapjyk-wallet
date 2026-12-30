@@ -24,6 +24,9 @@ class Entries extends Table {
   TextColumn get updatedAt => text()();
   TextColumn get editedAt => text().nullable()();
 
+  /// File name of the receipt photo (schema v5).
+  TextColumn get receiptImage => text().nullable()();
+
   /// Order in the app's list, which breaks ties between equal times.
   IntColumn get position => integer()();
 
@@ -86,7 +89,7 @@ class AppDatabase extends _$AppDatabase {
       : super(executor ?? driftDatabase(name: 'wallet'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -113,7 +116,7 @@ class AppDatabase extends _$AppDatabase {
                     'CAST(ROUND(amount * 100) AS INTEGER)',
                   ),
                 },
-                newColumns: [entries.amountCents],
+                newColumns: [entries.amountCents, entries.receiptImage],
               ),
             );
             await m.alterTable(
@@ -132,6 +135,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) {
             await m.addColumn(categories, categories.parentUuid);
             await m.addColumn(categories, categories.archived);
+          }
+          // From v1 the rebuild above already created it.
+          if (from >= 2 && from < 5) {
+            await m.addColumn(entries, entries.receiptImage);
           }
         },
       );

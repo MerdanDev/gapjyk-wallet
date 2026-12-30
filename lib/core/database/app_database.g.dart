@@ -49,6 +49,12 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
   late final GeneratedColumn<String> editedAt = GeneratedColumn<String>(
       'edited_at', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _receiptImageMeta =
+      const VerificationMeta('receiptImage');
+  @override
+  late final GeneratedColumn<String> receiptImage = GeneratedColumn<String>(
+      'receipt_image', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _positionMeta =
       const VerificationMeta('position');
   @override
@@ -64,6 +70,7 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
         createdAt,
         updatedAt,
         editedAt,
+        receiptImage,
         position
       ];
   @override
@@ -118,6 +125,12 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
       context.handle(_editedAtMeta,
           editedAt.isAcceptableOrUnknown(data['edited_at']!, _editedAtMeta));
     }
+    if (data.containsKey('receipt_image')) {
+      context.handle(
+          _receiptImageMeta,
+          receiptImage.isAcceptableOrUnknown(
+              data['receipt_image']!, _receiptImageMeta));
+    }
     if (data.containsKey('position')) {
       context.handle(_positionMeta,
           position.isAcceptableOrUnknown(data['position']!, _positionMeta));
@@ -147,6 +160,8 @@ class $EntriesTable extends Entries with TableInfo<$EntriesTable, EntryRow> {
           .read(DriftSqlType.string, data['${effectivePrefix}updated_at'])!,
       editedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}edited_at']),
+      receiptImage: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}receipt_image']),
       position: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}position'])!,
     );
@@ -171,6 +186,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
   final String updatedAt;
   final String? editedAt;
 
+  /// File name of the receipt photo (schema v5).
+  final String? receiptImage;
+
   /// Order in the app's list, which breaks ties between equal times.
   final int position;
   const EntryRow(
@@ -181,6 +199,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       required this.createdAt,
       required this.updatedAt,
       this.editedAt,
+      this.receiptImage,
       required this.position});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -197,6 +216,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
     map['updated_at'] = Variable<String>(updatedAt);
     if (!nullToAbsent || editedAt != null) {
       map['edited_at'] = Variable<String>(editedAt);
+    }
+    if (!nullToAbsent || receiptImage != null) {
+      map['receipt_image'] = Variable<String>(receiptImage);
     }
     map['position'] = Variable<int>(position);
     return map;
@@ -217,6 +239,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       editedAt: editedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(editedAt),
+      receiptImage: receiptImage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(receiptImage),
       position: Value(position),
     );
   }
@@ -232,6 +257,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
       editedAt: serializer.fromJson<String?>(json['editedAt']),
+      receiptImage: serializer.fromJson<String?>(json['receiptImage']),
       position: serializer.fromJson<int>(json['position']),
     );
   }
@@ -246,6 +272,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
       'editedAt': serializer.toJson<String?>(editedAt),
+      'receiptImage': serializer.toJson<String?>(receiptImage),
       'position': serializer.toJson<int>(position),
     };
   }
@@ -258,6 +285,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           String? createdAt,
           String? updatedAt,
           Value<String?> editedAt = const Value.absent(),
+          Value<String?> receiptImage = const Value.absent(),
           int? position}) =>
       EntryRow(
         uuid: uuid ?? this.uuid,
@@ -268,6 +296,8 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
         editedAt: editedAt.present ? editedAt.value : this.editedAt,
+        receiptImage:
+            receiptImage.present ? receiptImage.value : this.receiptImage,
         position: position ?? this.position,
       );
   EntryRow copyWithCompanion(EntriesCompanion data) {
@@ -283,6 +313,9 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
+      receiptImage: data.receiptImage.present
+          ? data.receiptImage.value
+          : this.receiptImage,
       position: data.position.present ? data.position.value : this.position,
     );
   }
@@ -297,6 +330,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('editedAt: $editedAt, ')
+          ..write('receiptImage: $receiptImage, ')
           ..write('position: $position')
           ..write(')'))
         .toString();
@@ -304,7 +338,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
 
   @override
   int get hashCode => Object.hash(uuid, amountCents, description, categoryUuid,
-      createdAt, updatedAt, editedAt, position);
+      createdAt, updatedAt, editedAt, receiptImage, position);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -316,6 +350,7 @@ class EntryRow extends DataClass implements Insertable<EntryRow> {
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.editedAt == this.editedAt &&
+          other.receiptImage == this.receiptImage &&
           other.position == this.position);
 }
 
@@ -327,6 +362,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
   final Value<String> createdAt;
   final Value<String> updatedAt;
   final Value<String?> editedAt;
+  final Value<String?> receiptImage;
   final Value<int> position;
   final Value<int> rowid;
   const EntriesCompanion({
@@ -337,6 +373,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.editedAt = const Value.absent(),
+    this.receiptImage = const Value.absent(),
     this.position = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -348,6 +385,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     required String createdAt,
     required String updatedAt,
     this.editedAt = const Value.absent(),
+    this.receiptImage = const Value.absent(),
     required int position,
     this.rowid = const Value.absent(),
   })  : uuid = Value(uuid),
@@ -363,6 +401,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
     Expression<String>? editedAt,
+    Expression<String>? receiptImage,
     Expression<int>? position,
     Expression<int>? rowid,
   }) {
@@ -374,6 +413,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (editedAt != null) 'edited_at': editedAt,
+      if (receiptImage != null) 'receipt_image': receiptImage,
       if (position != null) 'position': position,
       if (rowid != null) 'rowid': rowid,
     });
@@ -387,6 +427,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
       Value<String>? createdAt,
       Value<String>? updatedAt,
       Value<String?>? editedAt,
+      Value<String?>? receiptImage,
       Value<int>? position,
       Value<int>? rowid}) {
     return EntriesCompanion(
@@ -397,6 +438,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       editedAt: editedAt ?? this.editedAt,
+      receiptImage: receiptImage ?? this.receiptImage,
       position: position ?? this.position,
       rowid: rowid ?? this.rowid,
     );
@@ -426,6 +468,9 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
     if (editedAt.present) {
       map['edited_at'] = Variable<String>(editedAt.value);
     }
+    if (receiptImage.present) {
+      map['receipt_image'] = Variable<String>(receiptImage.value);
+    }
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
@@ -445,6 +490,7 @@ class EntriesCompanion extends UpdateCompanion<EntryRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('editedAt: $editedAt, ')
+          ..write('receiptImage: $receiptImage, ')
           ..write('position: $position, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1542,6 +1588,7 @@ typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
   required String createdAt,
   required String updatedAt,
   Value<String?> editedAt,
+  Value<String?> receiptImage,
   required int position,
   Value<int> rowid,
 });
@@ -1553,6 +1600,7 @@ typedef $$EntriesTableUpdateCompanionBuilder = EntriesCompanion Function({
   Value<String> createdAt,
   Value<String> updatedAt,
   Value<String?> editedAt,
+  Value<String?> receiptImage,
   Value<int> position,
   Value<int> rowid,
 });
@@ -1586,6 +1634,9 @@ class $$EntriesTableFilterComposer
 
   ColumnFilters<String> get editedAt => $composableBuilder(
       column: $table.editedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get receiptImage => $composableBuilder(
+      column: $table.receiptImage, builder: (column) => ColumnFilters(column));
 
   ColumnFilters<int> get position => $composableBuilder(
       column: $table.position, builder: (column) => ColumnFilters(column));
@@ -1622,6 +1673,10 @@ class $$EntriesTableOrderingComposer
   ColumnOrderings<String> get editedAt => $composableBuilder(
       column: $table.editedAt, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get receiptImage => $composableBuilder(
+      column: $table.receiptImage,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<int> get position => $composableBuilder(
       column: $table.position, builder: (column) => ColumnOrderings(column));
 }
@@ -1655,6 +1710,9 @@ class $$EntriesTableAnnotationComposer
 
   GeneratedColumn<String> get editedAt =>
       $composableBuilder(column: $table.editedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get receiptImage => $composableBuilder(
+      column: $table.receiptImage, builder: (column) => column);
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
@@ -1690,6 +1748,7 @@ class $$EntriesTableTableManager extends RootTableManager<
             Value<String> createdAt = const Value.absent(),
             Value<String> updatedAt = const Value.absent(),
             Value<String?> editedAt = const Value.absent(),
+            Value<String?> receiptImage = const Value.absent(),
             Value<int> position = const Value.absent(),
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -1701,6 +1760,7 @@ class $$EntriesTableTableManager extends RootTableManager<
             createdAt: createdAt,
             updatedAt: updatedAt,
             editedAt: editedAt,
+            receiptImage: receiptImage,
             position: position,
             rowid: rowid,
           ),
@@ -1712,6 +1772,7 @@ class $$EntriesTableTableManager extends RootTableManager<
             required String createdAt,
             required String updatedAt,
             Value<String?> editedAt = const Value.absent(),
+            Value<String?> receiptImage = const Value.absent(),
             required int position,
             Value<int> rowid = const Value.absent(),
           }) =>
@@ -1723,6 +1784,7 @@ class $$EntriesTableTableManager extends RootTableManager<
             createdAt: createdAt,
             updatedAt: updatedAt,
             editedAt: editedAt,
+            receiptImage: receiptImage,
             position: position,
             rowid: rowid,
           ),

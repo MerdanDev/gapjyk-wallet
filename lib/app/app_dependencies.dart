@@ -16,6 +16,7 @@ import 'package:wallet/counter/cubit/counter_cubit.dart';
 import 'package:wallet/counter/cubit/saved_filters_cubit.dart';
 import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
+import 'package:wallet/counter/infrastructure/receipt_image_store.dart';
 import 'package:wallet/home/application/notification_cubit.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 
@@ -25,14 +26,17 @@ import 'package:wallet/l10n/application/localization_cubit.dart';
 class AppDependencies {
   /// [deviceLocale] stands in for the phone's locale, [budgetNotifier] for
   /// the budget alert, [notifications] for the reminder plugin and
-  /// [driveAuth] for Google sign-in, all for tests.
+  /// [driveAuth] for Google sign-in and [receiptImages] for the photo
+  /// folder, all for tests.
   AppDependencies(
     this.repository, {
     Locale Function()? deviceLocale,
     BudgetNotifier? budgetNotifier,
     NotificationService? notifications,
     DriveAuth? driveAuth,
+    ReceiptImageStore? receiptImages,
   }) {
+    this.receiptImages = receiptImages ?? ReceiptImageStore();
     reminders = NotificationCubit(notifications ?? NotificationService());
     currency = CurrencyCubit();
     localization =
@@ -52,6 +56,7 @@ class AppDependencies {
       repository: repository,
       categories: categories,
       alerts: alerts,
+      receiptImages: this.receiptImages,
     );
     filter = TransactionFilterCubit(
       repository: repository,
@@ -77,6 +82,7 @@ class AppDependencies {
   }
 
   final CounterRepository repository;
+  late final ReceiptImageStore receiptImages;
   late final CurrencyCubit currency;
   late final LocalizationCubit localization;
   late final WeekStartCubit weekStart;
@@ -101,6 +107,7 @@ class AppDependencies {
         RepositoryProvider.value(value: backup),
         RepositoryProvider.value(value: drive),
         RepositoryProvider.value(value: widgets),
+        RepositoryProvider.value(value: receiptImages),
       ],
       child: MultiBlocProvider(
         providers: [

@@ -10,9 +10,11 @@ import 'package:wallet/counter/domain/amount_input.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/infrastructure/receipt_image_store.dart';
 import 'package:wallet/counter/infrastructure/receipt_scanner_service.dart';
 import 'package:wallet/counter/presentation/widgets/add_category_dialog.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
+import 'package:wallet/counter/presentation/widgets/receipt_photo.dart';
 import 'package:wallet/l10n/l10n.dart';
 
 class IncomeExpenseDialog extends StatefulWidget {
@@ -42,6 +44,13 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   final categoryTextController = TextEditingController();
   final ReceiptScannerService _scanner = IncomeExpenseDialog.scannerFactory();
   bool _scanning = false;
+  bool _saving = false;
+
+  /// A photo scanned in this dialog, written to disk only on save.
+  Uint8List? _newPhoto;
+
+  /// The photo the entry already has, until it is removed here.
+  late String? _savedPhoto = widget.value?.receiptImage;
 
   /// Shown under the amount when save is pressed without a usable amount.
   String? _amountError;
@@ -177,13 +186,15 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
           secondaryController.text = fraction;
         }
         // The full receipt text is long and noisy, so it goes into the
-        // description only when the user turned that on in settings.
-        if (SingletonSharedPreference.loadScanTextToDescription()) {
+        // description only when the user chose that in settings.
+        final save = SingletonSharedPreference.loadScanSave();
+        if (save.savesText) {
           final existing = descriptionController.text.trim();
           descriptionController.text = existing.isEmpty
-              ? result.fullText
-              : '$existing\n${result.fullText}';
+              ? result.markdown
+              : '$existing\n\n${result.markdown}';
         }
+        if (save.savesPhoto) _newPhoto = result.photo;
       });
     } catch (_) {
       if (mounted) {
@@ -196,7 +207,8 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
     }
   }
 
-  void onSubmit(String value) {
+  Future<void> onSubmit(String value) async {
+    if (_saving) return;
     final description = descriptionController.text;
     final amount = parseAmount(mainController.text, secondaryController.text);
     // A missing or zero amount used to close the dialog without saving,
@@ -205,28 +217,46 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
       setState(() => _amountError = context.l10n.invalidAmount);
       return;
     }
-    if (widget.value != null) {
-      context.read<CounterBloc>().add(
-            UpdateIncomeExpenseEvent(
-              uuid: widget.value!.uuid,
-              amountCents: widget.isMinus ? -amount : amount,
-              // Passed as-is: an emptied field clears the description.
-              description: description,
-              category: category,
-              updatedAt: _when,
-            ),
-          );
-    } else {
-      context.read<CounterBloc>().add(
-            IncomeExpenseEvent(
-              amountCents: widget.isMinus ? -amount : amount,
-              description: description.isNotEmpty ? description : null,
-              category: category,
-              updatedAt: _when,
-            ),
-          );
+    final bloc = context.read<CounterBloc>();
+    final navigator = Navigator.of(context);
+    String? receiptImage;
+    if (_newPhoto != null) {
+      _saving = true;
+      final messenger = ScaffoldMessenger.of(context);
+      final failed = context.l10n.receiptPhotoNotSaved;
+      try {
+        receiptImage = await context.read<ReceiptImageStore>().save(_newPhoto!);
+      } on Object {
+        // Out of space, say: the record matters more than its photo.
+        messenger.showSnackBar(SnackBar(content: Text(failed)));
+      }
+    } else if (_savedPhoto == null && widget.value?.receiptImage != null) {
+      receiptImage = '';
     }
-    Navigator.pop(context);
+    if (widget.value != null) {
+      bloc.add(
+        UpdateIncomeExpenseEvent(
+          uuid: widget.value!.uuid,
+          amountCents: widget.isMinus ? -amount : amount,
+          // Passed as-is: an emptied field clears the description.
+          description: description,
+          category: category,
+          updatedAt: _when,
+          receiptImage: receiptImage,
+        ),
+      );
+    } else {
+      bloc.add(
+        IncomeExpenseEvent(
+          amountCents: widget.isMinus ? -amount : amount,
+          description: description.isNotEmpty ? description : null,
+          category: category,
+          updatedAt: _when,
+          receiptImage: receiptImage,
+        ),
+      );
+    }
+    if (mounted) navigator.pop();
   }
 
   @override
@@ -535,6 +565,29 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
               ),
               onSubmitted: onSubmit,
             ),
+            if (_newPhoto != null || _savedPhoto != null) ...[
+              const SizedBox(height: 20),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Flexible(
+                    child: _newPhoto != null
+                        ? ReceiptThumbnail(image: MemoryImage(_newPhoto!))
+                        : ReceiptPhoto(name: _savedPhoto!),
+                  ),
+                  IconButton(
+                    tooltip: context.l10n.removeReceiptPhoto,
+                    onPressed: () => setState(() {
+                      _newPhoto = null;
+                      _savedPhoto = null;
+                    }),
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                ],
+              ),
+            ],
+            // Room to scroll clear of the save button.
+            const SizedBox(height: 80),
           ],
         ),
       ),

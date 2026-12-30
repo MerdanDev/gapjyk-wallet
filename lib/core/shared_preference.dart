@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wallet/core/key_data.dart';
+import 'package:wallet/counter/domain/scan_save.dart';
 
 class SingletonSharedPreference {
   factory SingletonSharedPreference() {
@@ -133,12 +134,20 @@ class SingletonSharedPreference {
     return instance._pref.setString(KeyData.weekStart, value);
   }
 
-  static bool loadScanTextToDescription() {
-    return instance._pref.getBool(KeyData.scanTextToDescription) ?? false;
+  /// What a scan saves. Before there was a choice, a switch put the text into
+  /// the description; whoever had it on keeps that.
+  static ScanSave loadScanSave() {
+    final stored = ScanSave.fromName(
+      instance._pref.getString(KeyData.scanSave),
+    );
+    if (stored != null) return stored;
+    return instance._pref.getBool(KeyData.scanTextToDescription) ?? false
+        ? ScanSave.text
+        : ScanSave.amount;
   }
 
-  static Future<bool> setScanTextToDescription({required bool value}) {
-    return instance._pref.setBool(KeyData.scanTextToDescription, value);
+  static Future<bool> setScanSave(ScanSave value) {
+    return instance._pref.setString(KeyData.scanSave, value.name);
   }
 
   static bool loadSqliteMigrationDone() {

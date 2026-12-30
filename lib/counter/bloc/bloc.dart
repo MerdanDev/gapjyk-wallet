@@ -12,6 +12,7 @@ import 'package:wallet/counter/domain/default_categories.dart';
 import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
+import 'package:wallet/counter/infrastructure/receipt_image_store.dart';
 
 part 'event.dart';
 part 'state.dart';
@@ -27,9 +28,11 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     required CounterRepository repository,
     required CounterCategoryCubit categories,
     required BudgetAlerts alerts,
+    required ReceiptImageStore receiptImages,
   })  : _repository = repository,
         _categories = categories,
         _alerts = alerts,
+        _receiptImages = receiptImages,
         super(const CounterState(entries: <IncomeExpense>[], loading: true)) {
     on<InitEvent>((event, emit) {
       _load();
@@ -53,6 +56,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
             // User-editable "time" maps to updatedAt; falls back to now.
             updatedAt: event.updatedAt ?? now,
             editedAt: now,
+            receiptImage: event.receiptImage,
           ),
         );
       });
@@ -73,6 +77,10 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         final description = event.description == null
             ? element.description
             : (event.description!.trim().isEmpty ? null : event.description);
+        final receiptImage = event.receiptImage == null
+            ? element.receiptImage
+            : (event.receiptImage!.isEmpty ? null : event.receiptImage);
+        if (receiptImage != element.receiptImage) _deletePhoto(element);
         _alerts.check(_entries, () {
           _entries[index] = IncomeExpense(
             uuid: element.uuid,
@@ -83,6 +91,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
             // Edited "time" is updatedAt; createdAt is left untouched.
             updatedAt: event.updatedAt ?? now,
             editedAt: now,
+            receiptImage: receiptImage,
           );
         });
         _save();
@@ -115,7 +124,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       (event, emit) {
         final index = _entries.indexWhere((e) => e.uuid == event.uuid);
         if (index == -1) return;
-        _entries.removeAt(index);
+        _deletePhoto(_entries.removeAt(index));
         _deletions[event.uuid] = DateTime.now();
         _save();
         _saveDeletions();
@@ -191,6 +200,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
   final CounterRepository _repository;
   final CounterCategoryCubit _categories;
   final BudgetAlerts _alerts;
+  final ReceiptImageStore _receiptImages;
   late final StreamSubscription<Object?> _categoriesSubscription;
 
   /// The working copy of every entry, in entry order. Each change emits an
@@ -248,6 +258,11 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
 
   void _save() => unawaited(_repository.setIncomeExpenseList(_entries));
 
+  void _deletePhoto(IncomeExpense entry) {
+    final name = entry.receiptImage;
+    if (name != null) unawaited(_receiptImages.delete(name));
+  }
+
   void _saveDeletions() => unawaited(_repository.setEntryDeletions(deletions));
 
   /// Records that [uuid] was deleted at [at], keeping the later of two
@@ -281,7 +296,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       if (index != -1) {
         // Edited here after it was deleted there: keep it.
         if (_entries[index].lastEditAt.isAfter(d.deletedAt)) continue;
-        _entries.removeAt(index);
+        _deletePhoto(_entries.removeAt(index));
       }
       _markDeleted(d.uuid, d.deletedAt);
     }

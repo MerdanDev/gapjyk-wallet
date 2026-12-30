@@ -41,7 +41,9 @@ onboarding/settings backup UI.
   stay. Duplicates of one default already saved, or in a replaced backup,
   are folded into one (`_foldDuplicateDefaults`), at launch too. Category
   deletions have no markers: a merge brings a deleted category back.
-- Transactions have a trailing `editedAt` column; the Categories sheet
+- Transactions have trailing `editedAt` and `receiptImage` columns, the latter
+  only a file name: photos are not in the backup, and a restored entry whose
+  photo isn't on the phone simply shows none; the Categories sheet
   trailing `nameKey`, `parentUuid` and `archived` (TRUE/FALSE) columns (see
   the category-name gotcha in CLAUDE.md). Older files without them infer the
   key from the name and read as top-level and not archived; older app
@@ -73,7 +75,8 @@ onboarding/settings backup UI.
 
   The consent screen is External and In production; keep the scopes to
   `drive.file` (non-sensitive), or Google's verification review applies.
-- `lib/core/drive_client.dart` — the REST calls over `http`; `drive_sync.dart`
+- `lib/core/drive_client.dart` — the REST calls over `http`; the development
+  flavor uses a "Gapjyk Dev" folder, so it never touches the real backups; `drive_sync.dart`
   — on/off, account email and last upload time (prefs), upload + prune.
 - Restore: "Restore from Google Drive" in Settings and onboarding lists the
   folder's backups (signing in if needed, without turning sync on) and feeds
