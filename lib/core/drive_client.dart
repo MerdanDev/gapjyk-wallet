@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show appFlavor;
 import 'package:http/http.dart' as http;
 import 'package:wallet/core/drive_auth.dart';
 
@@ -30,19 +31,28 @@ class DriveException implements Exception {
   String toString() => 'DriveException($statusCode): $message';
 }
 
-/// The backups in a "Gapjyk" folder of the user's own Google Drive, through
-/// the Drive REST API (v3). With the `drive.file` scope the app sees only
-/// what it created there, and the user sees ordinary `.xlsx` files they can
-/// open in Sheets or Excel.
+/// The backups in a "Gapjyk" folder ([folderName]) of the user's own Google
+/// Drive, through the Drive REST API (v3). With the `drive.file` scope the app
+/// sees only what it created there, and the user sees ordinary `.xlsx` files
+/// they can open in Sheets or Excel.
 class DriveClient {
-  DriveClient({required DriveAuth auth, http.Client? httpClient})
-      : _auth = auth,
+  /// [flavor] picks the folder; the running build's unless a test says.
+  DriveClient({
+    required DriveAuth auth,
+    http.Client? httpClient,
+    String? flavor = appFlavor,
+  })  : folderName = flavor == 'development' ? 'Gapjyk Dev' : 'Gapjyk',
+        _auth = auth,
         _http = httpClient ?? http.Client();
 
   final DriveAuth _auth;
   final http.Client _http;
 
-  static const folderName = 'Gapjyk';
+  /// Development builds sign in to the same Google project as the released
+  /// app, so they see its files. In one folder a day's dev backup would
+  /// replace the real one, which has the same name.
+  final String folderName;
+
   static const _folderType = 'application/vnd.google-apps.folder';
   static const _xlsxType =
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
