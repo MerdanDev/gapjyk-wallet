@@ -25,7 +25,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_secure_storage: ^10.3.4
-  flutter_tesseract_ocr: ^0.4.31
+  flutter_tesseract_ocr: ^0.4.32
   google_sign_in: ^7.2.0
   home_widget: ^0.9.2
   http: ^1.6.0
