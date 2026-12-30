@@ -1101,4 +1101,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get reorderCategoriesHint => 'Перетащите ≡, чтобы изменить порядок';
+
+  @override
+  String get widgetPeriod => 'Период виджета на главном экране';
+
+  @override
+  String get thisWeek => 'Эта неделя';
+
+  @override
+  String get thisMonth => 'Этот месяц';
+
+  @override
+  String get thisYear => 'Этот год';
+
+  @override
+  String get allTime => 'За всё время';
+
+  @override
+  String get chartTreemap => 'Плитки';
+
+  @override
+  String get chartDonut => 'Кольцо';
+
+  @override
+  String get chartBars => 'Полосы';
 }

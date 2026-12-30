@@ -377,5 +377,13 @@
   "noMergeTargets": "Нет другой категории этого типа для объединения.",
   "deleteCategoryConfirm": "Удалить «{name}» навсегда? Её операции перейдут в «Другое».",
   "customColor": "Свой цвет",
-  "reorderCategoriesHint": "Перетащите ≡, чтобы изменить порядок"
+  "reorderCategoriesHint": "Перетащите ≡, чтобы изменить порядок",
+  "widgetPeriod": "Период виджета на главном экране",
+  "thisWeek": "Эта неделя",
+  "thisMonth": "Этот месяц",
+  "thisYear": "Этот год",
+  "allTime": "За всё время",
+  "chartTreemap": "Плитки",
+  "chartDonut": "Кольцо",
+  "chartBars": "Полосы"
 }

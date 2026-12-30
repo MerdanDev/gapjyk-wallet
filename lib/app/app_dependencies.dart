@@ -7,6 +7,7 @@ import 'package:wallet/core/drive_sync.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/theme_mode_cubit.dart';
 import 'package:wallet/core/week_start_cubit.dart';
+import 'package:wallet/core/widget_period_cubit.dart';
 import 'package:wallet/core/widget_service.dart';
 import 'package:wallet/counter/application/budget_alerts.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
@@ -17,6 +18,7 @@ import 'package:wallet/counter/cubit/saved_filters_cubit.dart';
 import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/counter/infrastructure/receipt_image_store.dart';
+import 'package:wallet/home/application/category_chart_cubit.dart';
 import 'package:wallet/home/application/notification_cubit.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 
@@ -43,6 +45,8 @@ class AppDependencies {
         LocalizationCubit(deviceLanguage: deviceLocale?.call().languageCode);
     weekStart = WeekStartCubit(deviceLocale: deviceLocale);
     theme = ThemeModeCubit();
+    widgetPeriod = WidgetPeriodCubit();
+    categoryChart = CategoryChartCubit();
     categories = CounterCategoryCubit(repository);
     budgets = BudgetCubit(repository, categories);
     alerts = BudgetAlerts(
@@ -76,8 +80,13 @@ class AppDependencies {
     );
     widgets = WidgetService(
       bloc: bloc,
+      categories: categories,
+      budgets: budgets,
       currency: currency,
       localization: localization,
+      weekStart: weekStart,
+      period: widgetPeriod,
+      chart: categoryChart,
     );
   }
 
@@ -87,6 +96,8 @@ class AppDependencies {
   late final LocalizationCubit localization;
   late final WeekStartCubit weekStart;
   late final ThemeModeCubit theme;
+  late final WidgetPeriodCubit widgetPeriod;
+  late final CategoryChartCubit categoryChart;
   late final CounterCategoryCubit categories;
   late final BudgetCubit budgets;
   late final BudgetAlerts alerts;
@@ -115,6 +126,8 @@ class AppDependencies {
           BlocProvider.value(value: localization),
           BlocProvider.value(value: weekStart),
           BlocProvider.value(value: theme),
+          BlocProvider.value(value: widgetPeriod),
+          BlocProvider.value(value: categoryChart),
           BlocProvider.value(value: categories),
           BlocProvider.value(value: budgets),
           BlocProvider.value(value: bloc),
@@ -138,6 +151,8 @@ class AppDependencies {
     await categories.close();
     await weekStart.close();
     await theme.close();
+    await widgetPeriod.close();
+    await categoryChart.close();
     await localization.close();
     await currency.close();
     await reminders.close();

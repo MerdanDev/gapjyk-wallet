@@ -166,6 +166,22 @@ class SingletonSharedPreference {
     return instance._pref.setString(KeyData.themeMode, value);
   }
 
+  static String? loadWidgetPeriod() {
+    return instance._pref.getString(KeyData.widgetPeriod);
+  }
+
+  static Future<bool> setWidgetPeriod(String value) {
+    return instance._pref.setString(KeyData.widgetPeriod, value);
+  }
+
+  static String? loadCategoryChart() {
+    return instance._pref.getString(KeyData.categoryChart);
+  }
+
+  static Future<bool> setCategoryChart(String value) {
+    return instance._pref.setString(KeyData.categoryChart, value);
+  }
+
   static String? loadCustomDateRange() {
     return instance._pref.getString(KeyData.customDateRange);
   }

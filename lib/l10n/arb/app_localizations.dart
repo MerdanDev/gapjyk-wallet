@@ -2121,6 +2121,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag ≡ to reorder'**
   String get reorderCategoriesHint;
+
+  /// No description provided for @widgetPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Home screen widget period'**
+  String get widgetPeriod;
+
+  /// No description provided for @thisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get thisWeek;
+
+  /// No description provided for @thisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get thisMonth;
+
+  /// No description provided for @thisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get thisYear;
+
+  /// No description provided for @allTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get allTime;
+
+  /// No description provided for @chartTreemap.
+  ///
+  /// In en, this message translates to:
+  /// **'Treemap'**
+  String get chartTreemap;
+
+  /// No description provided for @chartDonut.
+  ///
+  /// In en, this message translates to:
+  /// **'Donut'**
+  String get chartDonut;
+
+  /// No description provided for @chartBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Bars'**
+  String get chartBars;
 }
 
 class _AppLocalizationsDelegate

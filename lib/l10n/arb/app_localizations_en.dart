@@ -1097,4 +1097,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reorderCategoriesHint => 'Drag ≡ to reorder';
+
+  @override
+  String get widgetPeriod => 'Home screen widget period';
+
+  @override
+  String get thisWeek => 'This week';
+
+  @override
+  String get thisMonth => 'This month';
+
+  @override
+  String get thisYear => 'This year';
+
+  @override
+  String get allTime => 'All time';
+
+  @override
+  String get chartTreemap => 'Treemap';
+
+  @override
+  String get chartDonut => 'Donut';
+
+  @override
+  String get chartBars => 'Bars';
 }

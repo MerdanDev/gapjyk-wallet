@@ -11,7 +11,10 @@ import 'package:wallet/core/drive_sync.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/core/theme_mode_cubit.dart';
 import 'package:wallet/core/week_start_cubit.dart';
+import 'package:wallet/core/widget_period_cubit.dart';
+import 'package:wallet/core/widget_service.dart';
 import 'package:wallet/counter/counter.dart';
+import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/scan_save.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/home/presentation/backup_restore_flow.dart';
@@ -179,6 +182,28 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
     if (picked != null) await weekStart.change(picked);
+  }
+
+  Future<void> _pickWidgetPeriod(
+    BuildContext context,
+    DateFilter current,
+  ) async {
+    final period = context.read<WidgetPeriodCubit>();
+    final picked = await showDialog<DateFilter>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(context.l10n.widgetPeriod),
+        children: [
+          for (final option in WidgetPeriodCubit.options)
+            ListTile(
+              title: Text(widgetPeriodLabel(context.l10n, option)),
+              trailing: option == current ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, option),
+            ),
+        ],
+      ),
+    );
+    if (picked != null) await period.change(picked);
   }
 
   String _themeLabel(BuildContext context, ThemeMode mode) => switch (mode) {
@@ -369,6 +394,16 @@ class _SettingsPageState extends State<SettingsPage> {
                 title: Text(context.l10n.firstDayOfWeek),
                 subtitle: Text(_weekStartLabel(context, weekStart)),
                 onTap: () => _pickWeekStart(context, weekStart),
+              );
+            },
+          ),
+          BlocBuilder<WidgetPeriodCubit, DateFilter>(
+            builder: (context, period) {
+              return ListTile(
+                leading: const Icon(Icons.widgets_outlined),
+                title: Text(context.l10n.widgetPeriod),
+                subtitle: Text(widgetPeriodLabel(context.l10n, period)),
+                onTap: () => _pickWidgetPeriod(context, period),
               );
             },
           ),

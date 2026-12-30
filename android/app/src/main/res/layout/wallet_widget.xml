@@ -7,76 +7,91 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_background"
-    android:padding="14dp">
+    android:padding="12dp">
 
-    <!-- Balance -->
-    <TextView
-        android:id="@+id/widget_balance"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="—"
-        android:textSize="26sp"
-        android:textStyle="bold"
-        android:textColor="#1B5E20"
-        android:maxLines="1"
-        android:ellipsize="end" />
-
-    <!-- Income / expense summary row -->
+    <!-- All-time balance, and the period the row below covers -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:layout_marginTop="6dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/widget_balance"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="32dp"
             android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:text="—"
+            android:textSize="24sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeMaxTextSize="24sp"
+            android:textStyle="bold"
+            android:textColor="#1B5E20"
+            android:maxLines="1" />
 
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:src="@drawable/ic_widget_arrow_up"
-                android:contentDescription="@null" />
+        <TextView
+            android:id="@+id/widget_period"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textSize="11sp"
+            android:textColor="#616161"
+            android:maxLines="1" />
+    </LinearLayout>
 
-            <TextView
-                android:id="@+id/widget_income"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="—"
-                android:textSize="14sp"
-                android:textColor="#2E7D32"
-                android:maxLines="1"
-                android:ellipsize="end" />
-        </LinearLayout>
+    <!-- Income and expense. The text shrinks to fit rather than being cut off:
+         a cell can be narrower than a long amount. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <LinearLayout
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_widget_arrow_up"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/widget_income"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="20dp"
             android:layout_weight="1"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:layout_marginStart="4dp"
+            android:gravity="center_vertical"
+            android:text="—"
+            android:textSize="14sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:textColor="#2E7D32"
+            android:maxLines="1" />
 
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:src="@drawable/ic_widget_arrow_down"
-                android:contentDescription="@null" />
+        <ImageView
+            android:layout_marginStart="8dp"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_widget_arrow_down"
+            android:contentDescription="@null" />
 
-            <TextView
-                android:id="@+id/widget_expense"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="—"
-                android:textSize="14sp"
-                android:textColor="#C62828"
-                android:maxLines="1"
-                android:ellipsize="end" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/widget_expense"
+            android:layout_width="0dp"
+            android:layout_height="20dp"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:gravity="center_vertical"
+            android:text="—"
+            android:textSize="14sp"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeMaxTextSize="14sp"
+            android:textColor="#C62828"
+            android:maxLines="1" />
     </LinearLayout>
 
     <!-- Spacer pushes the buttons to the bottom. RemoteViews has no <Space>,
@@ -91,12 +106,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginTop="10dp">
+        android:layout_marginTop="6dp">
 
         <LinearLayout
             android:id="@+id/widget_expense_button"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="40dp"
             android:layout_weight="3"
             android:orientation="horizontal"
             android:gravity="center"
@@ -124,7 +139,7 @@
         <LinearLayout
             android:id="@+id/widget_income_button"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:layout_marginStart="8dp"
             android:orientation="horizontal"

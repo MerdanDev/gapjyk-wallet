@@ -15,6 +15,7 @@ import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/presentation/widgets/budget_editor.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
+import 'package:wallet/home/presentation/category_chart_view.dart';
 import 'package:wallet/l10n/l10n.dart';
 
 class CandleChartPage extends StatefulWidget {
@@ -27,6 +28,9 @@ class CandleChartPage extends StatefulWidget {
 class CandleChartPageState extends State<CandleChartPage> {
   late bool isShowingMainData;
   int current = 0;
+
+  /// What the Categories tab shows, kept while paging through the months.
+  CategoryType categoryType = CategoryType.expense;
 
   @override
   void initState() {
@@ -42,7 +46,7 @@ class CandleChartPageState extends State<CandleChartPage> {
         (MediaQuery.sizeOf(context).height * 0.68).clamp(420.0, 720.0);
     final chartHeight = areaHeight - 90;
     return DefaultTabController(
-      length: 2,
+      length: 3,
       initialIndex: current,
       child: Scaffold(
         appBar: AppBar(
@@ -57,6 +61,10 @@ class CandleChartPageState extends State<CandleChartPage> {
               Tab(
                 text: context.l10n.balance,
                 icon: const Icon(Icons.show_chart),
+              ),
+              Tab(
+                text: context.l10n.categories,
+                icon: const Icon(Icons.space_dashboard_outlined),
               ),
               Tab(
                 text: context.l10n.budgets,
@@ -106,15 +114,20 @@ class CandleChartPageState extends State<CandleChartPage> {
                           height: chartHeight,
                           child: Padding(
                             padding: const EdgeInsets.only(right: 16, left: 6),
-                            child: current == 0
-                                ? BalanceChartWidget(
-                                    data: pageData.data,
-                                    date: pageData.date,
-                                    amountCents: pageData.startingAmount,
-                                  )
-                                : RadialChartWidget(
-                                    data: pageData.data,
-                                  ),
+                            child: switch (current) {
+                              0 => BalanceChartWidget(
+                                  data: pageData.data,
+                                  date: pageData.date,
+                                  amountCents: pageData.startingAmount,
+                                ),
+                              1 => CategoryChartView(
+                                  data: pageData.data,
+                                  type: categoryType,
+                                  onTypeChanged: (type) =>
+                                      setState(() => categoryType = type),
+                                ),
+                              _ => RadialChartWidget(data: pageData.data),
+                            },
                           ),
                         ),
                         const SizedBox(

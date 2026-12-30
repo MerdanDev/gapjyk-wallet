@@ -33,6 +33,12 @@ class KeyData {
   static const String scanSave = 'scanSave';
   static const String themeMode = 'themeMode';
 
+  /// The home-screen widget's period: a `DateFilter` name.
+  static const String widgetPeriod = 'widgetPeriod';
+
+  /// How a month's categories are drawn: a `CategoryChart` name.
+  static const String categoryChart = 'categoryChart';
+
   /// `{start, end}` days of the custom date filter, as JSON.
   static const String customDateRange = 'customDateRange';
 

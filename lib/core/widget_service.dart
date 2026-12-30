@@ -1,14 +1,25 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
+import 'package:wallet/core/week_start_cubit.dart';
+import 'package:wallet/core/widget_period_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
+import 'package:wallet/counter/cubit/budget_cubit.dart';
+import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/domain/counter_category.dart';
+import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
+import 'package:wallet/home/application/category_chart_cubit.dart';
+import 'package:wallet/home/domain/category_breakdown.dart';
+import 'package:wallet/home/presentation/category_chart_painter.dart';
+import 'package:wallet/home/presentation/category_chart_view.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/arb/app_localizations.dart';
 
@@ -33,15 +44,30 @@ import 'package:wallet/l10n/arb/app_localizations.dart';
 class WidgetService {
   WidgetService({
     required CounterBloc bloc,
+    required CounterCategoryCubit categories,
+    required BudgetCubit budgets,
     required CurrencyCubit currency,
     required LocalizationCubit localization,
+    required WeekStartCubit weekStart,
+    required WidgetPeriodCubit period,
+    required CategoryChartCubit chart,
   })  : _bloc = bloc,
+        _categories = categories,
+        _budgets = budgets,
         _currency = currency,
-        _localization = localization;
+        _localization = localization,
+        _weekStart = weekStart,
+        _period = period,
+        _chart = chart;
 
   final CounterBloc _bloc;
+  final CounterCategoryCubit _categories;
+  final BudgetCubit _budgets;
   final CurrencyCubit _currency;
   final LocalizationCubit _localization;
+  final WeekStartCubit _weekStart;
+  final WidgetPeriodCubit _period;
+  final CategoryChartCubit _chart;
 
   /// iOS App Group that the Runner target and the widget extension both join.
   /// Must match the group declared in the entitlements of both targets.
@@ -52,6 +78,10 @@ class WidgetService {
 
   /// iOS WidgetKit widget kind, as declared in the Swift `Widget` definition.
   static const String _iOSWidgetName = 'WalletWidget';
+
+  /// The same two names for the chart widget.
+  static const String _androidChartProviderName = 'ChartWidgetProvider';
+  static const String _iOSChartWidgetName = 'ChartWidget';
 
   /// Custom URI scheme the widget buttons launch the app with. The native
   /// layouts build the deep links below verbatim, so keep them in sync:
@@ -72,6 +102,15 @@ class WidgetService {
   static const String _kBalanceNegative = 'balance_negative';
   static const String _kAddExpenseLabel = 'add_expense';
   static const String _kAddIncomeLabel = 'add_income';
+  static const String _kZero = 'zero';
+  static const String _kPeriodLabel = 'period_label';
+  static const String _kPeriodEnd = 'period_end';
+  static const String _kChartTitle = 'chart_title';
+  static const String _kChartIncome = 'chart_income';
+  static const String _kChartExpense = 'chart_expense';
+  static const String _kChartImage = 'chart_image';
+  static const String _kChartEmpty = 'chart_empty';
+  static const String _kChartEnd = 'chart_end';
 
   bool _initialized = false;
 
@@ -79,12 +118,17 @@ class WidgetService {
   /// mounted (cold launch) and onboarding is complete.
   Uri? _pendingUri;
 
-  /// What the widget last received: totals, symbol and language.
-  (int, int, String, Locale)? _lastShown;
+  bool _syncing = false;
+  bool _syncAgain = false;
+
+  /// What the widgets last received, to skip pushing the same again.
+  Object? _lastTotals;
+  Object? _lastChart;
+  List<ChartSlice>? _lastSlices;
 
   /// Registers the app group, wires up tap handling, pushes an initial
-  /// snapshot, and re-syncs whenever the entries, the currency symbol or the
-  /// app language (the button labels) change. Call once at startup.
+  /// snapshot, and re-syncs whenever something the widgets show changes. Call
+  /// once at startup.
   Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
@@ -106,60 +150,77 @@ class WidgetService {
       unawaited(_consumeIosInitial());
     }
 
-    _bloc.stream.listen((_) => unawaited(sync()));
-    _currency.stream.listen((_) => unawaited(sync()));
-    _localization.stream.listen((_) => unawaited(sync()));
+    for (final changes in <Stream<Object?>>[
+      _bloc.stream,
+      _categories.stream,
+      _budgets.stream,
+      _currency.stream,
+      _localization.stream,
+      _weekStart.stream,
+      _period.stream,
+      _chart.stream,
+    ]) {
+      changes.listen((_) => unawaited(sync()));
+    }
+    // Back in the app after midnight, "today" is another day. Kept for the
+    // app's lifetime, like this service.
+    AppLifecycleListener(onResume: () => unawaited(sync()));
     await sync();
   }
 
-  /// Recomputes the all-time totals from persisted data and pushes them to the
-  /// native widget. Safe to call after any mutation; failures are swallowed so
-  /// widget syncing never breaks the main flow.
+  /// Pushes what the native widgets show. Safe to call after any change;
+  /// failures are swallowed so it never breaks the main flow. One run at a
+  /// time: a change during one is picked up by another right after it, so an
+  /// older chart can't land on top of a newer one.
   Future<void> sync() async {
+    if (_syncing) {
+      _syncAgain = true;
+      return;
+    }
+    _syncing = true;
     try {
-      final data = _bloc.state.entries;
-      final symbol = _currency.state;
+      do {
+        _syncAgain = false;
+        await _pushTotals();
+        await _pushChart();
+      } while (_syncAgain);
+    } finally {
+      _syncing = false;
+    }
+  }
 
-      var income = 0;
-      var expense = 0;
-      for (final e in data) {
-        if (e.amountCents > 0) {
-          income += e.amountCents;
-        } else {
-          expense += e.amountCents;
-        }
-      }
-      final balance = income + expense; // expense is stored negative.
-      // Most edits (a description, a date) leave the totals alone; only push
-      // when something the widget shows has changed.
-      final shown = (income, expense, symbol, _localization.state);
-      if (shown == _lastShown) return;
-      _lastShown = shown;
+  /// The all-time balance, and the income and expense of the chosen period.
+  Future<void> _pushTotals() async {
+    final entries = _bloc.state.entries;
+    final symbol = _currency.state;
+    final all = totalsIn(entries, null);
+    final balance = all.income - all.expense;
+    final period = _period.state.periodAround(
+      DateTime.now(),
+      firstWeekday: _weekStart.firstWeekday,
+    );
+    final totals = totalsIn(entries, period);
 
-      await HomeWidget.saveWidgetData<String>(
-        _kBalance,
-        formatAmount(balance, symbol),
-      );
-      await HomeWidget.saveWidgetData<String>(
-        _kIncome,
-        formatAmount(income, symbol),
-      );
-      await HomeWidget.saveWidgetData<String>(
-        _kExpense,
-        formatAmount(expense.abs(), symbol),
-      );
-      await HomeWidget.saveWidgetData<bool>(_kBalanceNegative, balance < 0);
-
-      // Push the button labels in the app's currently selected language so the
-      // native widget text matches the in-app locale (which can differ from
-      // the device locale via the in-app language override).
+    // Most edits (a description, say) leave the totals alone; only push when
+    // something the widget shows has changed.
+    final shown =
+        (balance, totals, symbol, _localization.state, _period.state, period);
+    if (shown == _lastTotals) return;
+    _lastTotals = shown;
+    try {
+      // In the app's own language, which can differ from the phone's.
       final l10n = _localizations();
-      await HomeWidget.saveWidgetData<String>(
-        _kAddExpenseLabel,
-        l10n.addExpense,
-      );
-      await HomeWidget.saveWidgetData<String>(_kAddIncomeLabel, l10n.addIncome);
-
+      await _save({
+        _kBalance: formatAmount(balance, symbol),
+        _kIncome: formatAmount(totals.income, symbol),
+        _kExpense: formatAmount(totals.expense, symbol),
+        _kZero: formatAmount(0, symbol),
+        _kPeriodLabel: widgetPeriodLabel(l10n, _period.state),
+        _kPeriodEnd: _millis(period?.$2),
+        _kAddExpenseLabel: l10n.addExpense,
+        _kAddIncomeLabel: l10n.addIncome,
+      });
+      await HomeWidget.saveWidgetData<bool>(_kBalanceNegative, balance < 0);
       await HomeWidget.updateWidget(
         androidName: _androidProviderName,
         iOSName: _iOSWidgetName,
@@ -168,9 +229,79 @@ class WidgetService {
       // Widget storage may be unavailable on web/desktop or if the platform
       // channel is missing; never let that bubble into business logic. Retry
       // with the next change.
-      _lastShown = null;
+      _lastTotals = null;
     }
   }
+
+  /// This month's income and expense, and its expenses by category, drawn
+  /// here as a picture in the chart picked on the Charts page.
+  Future<void> _pushChart() async {
+    final entries = _bloc.state.entries;
+    final symbol = _currency.state;
+    final month = DateFilter.month.periodAround(
+      DateTime.now(),
+      firstWeekday: _weekStart.firstWeekday,
+    )!;
+    final totals = totalsIn(entries, month);
+    final l10n = _localizations();
+    final slices = chartSlices(
+      categoryBreakdown(
+        entries,
+        type: CategoryType.expense,
+        period: month,
+        resolve: _categories.resolve,
+        budgetFor: _budgets.budgetFor,
+      ),
+      l10n,
+    );
+
+    final shown = (totals, symbol, _localization.state, _chart.state, month);
+    if (shown == _lastChart && listEquals(slices, _lastSlices)) return;
+    _lastChart = shown;
+    _lastSlices = slices;
+    try {
+      if (slices.isEmpty) {
+        // Also deletes the old picture.
+        await HomeWidget.saveWidgetData<String>(_kChartImage, null);
+      } else {
+        await HomeWidget.saveFile(
+          _kChartImage,
+          await renderCategoryChart(
+            _chart.state,
+            slices,
+            size: const Size(320, 160),
+          ),
+          extension: 'png',
+        );
+      }
+      await _save({
+        _kChartTitle: l10n.thisMonth,
+        _kChartIncome: formatAmount(totals.income, symbol),
+        _kChartExpense: formatAmount(totals.expense, symbol),
+        _kChartEmpty: l10n.noData,
+        _kChartEnd: _millis(month.$2),
+        _kZero: formatAmount(0, symbol),
+      });
+      await HomeWidget.updateWidget(
+        androidName: _androidChartProviderName,
+        iOSName: _iOSChartWidgetName,
+      );
+    } catch (_) {
+      _lastChart = null;
+    }
+  }
+
+  static Future<void> _save(Map<String, String> values) async {
+    for (final MapEntry(:key, :value) in values.entries) {
+      await HomeWidget.saveWidgetData<String>(key, value);
+    }
+  }
+
+  /// When a period ends, for the native side: from then on it shows zeros
+  /// instead of the past period's figures, until the app runs again. As text,
+  /// since the platforms store a Dart int differently; empty for no end.
+  static String _millis(DateTime? end) =>
+      end == null ? '' : '${end.millisecondsSinceEpoch}';
 
   /// Pulls the URL that cold-launched the app from the iOS scene channel,
   /// retrying briefly because the `SceneDelegate` may not have created the
@@ -245,3 +376,13 @@ class WidgetService {
     );
   }
 }
+
+/// The name of a period of `WidgetPeriodCubit.options`.
+String widgetPeriodLabel(AppLocalizations l10n, DateFilter period) =>
+    switch (period) {
+      DateFilter.day => l10n.today,
+      DateFilter.week => l10n.thisWeek,
+      DateFilter.month => l10n.thisMonth,
+      DateFilter.year => l10n.thisYear,
+      DateFilter.all || DateFilter.custom => l10n.allTime,
+    };

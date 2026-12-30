@@ -377,5 +377,13 @@
   "noMergeTargets": "Birleşdirmek üçin bu görnüşde başga kategoriýa ýok.",
   "deleteCategoryConfirm": "“{name}” düýbünden pozulsynmy? Onuň amallary “Beýlekiler” kategoriýasyna geçer.",
   "customColor": "Başga reňk",
-  "reorderCategoriesHint": "Tertibi üýtgetmek üçin ≡ süýşüriň"
+  "reorderCategoriesHint": "Tertibi üýtgetmek üçin ≡ süýşüriň",
+  "widgetPeriod": "Baş ekrandaky widjetiň döwri",
+  "thisWeek": "Şu hepde",
+  "thisMonth": "Şu aý",
+  "thisYear": "Şu ýyl",
+  "allTime": "Ähli döwür",
+  "chartTreemap": "Plitkalar",
+  "chartDonut": "Halka",
+  "chartBars": "Zolaklar"
 }

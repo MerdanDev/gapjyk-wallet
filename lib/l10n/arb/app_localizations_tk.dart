@@ -1094,4 +1094,28 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get reorderCategoriesHint => 'Tertibi üýtgetmek üçin ≡ süýşüriň';
+
+  @override
+  String get widgetPeriod => 'Baş ekrandaky widjetiň döwri';
+
+  @override
+  String get thisWeek => 'Şu hepde';
+
+  @override
+  String get thisMonth => 'Şu aý';
+
+  @override
+  String get thisYear => 'Şu ýyl';
+
+  @override
+  String get allTime => 'Ähli döwür';
+
+  @override
+  String get chartTreemap => 'Plitkalar';
+
+  @override
+  String get chartDonut => 'Halka';
+
+  @override
+  String get chartBars => 'Zolaklar';
 }
