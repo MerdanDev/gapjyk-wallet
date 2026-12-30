@@ -60,7 +60,7 @@ onboarding/settings backup UI.
   the user sees normal `.xlsx` files. `googleServerClientId` is the project's
   **Web** OAuth client ID (needed because `google-services.json` lists no web
   client). Android OAuth clients must exist in the wallet-gapjyk Cloud project
-  for each package (`dev.merdan.wallet`, `.stg`, `.dev`) and signing SHA-1 —
+  for each package (`dev.merdan.wallet`, `.dev`) and signing SHA-1 —
   with Play App Signing, also the Play **app signing** key's SHA-1. Missing
   ones show up as `clientConfigurationError`, "[28444] Developer console is
   not set up correctly", or a "canceled" sign-in. Required Android clients:

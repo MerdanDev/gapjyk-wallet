@@ -105,8 +105,8 @@ attach those files.
 - The widget kind string `WalletWidget` and app group `group.dev.merdan.wallet`
   must stay in sync across `WidgetService` (Dart), `WalletWidget.swift`, and the
   entitlements. If you rename the app group, change all three.
-- Flavors: the dev/staging flavors use suffixed bundle IDs
-  (`dev.merdan.wallet.dev`, `.stg`). A single App Group works for all of them
+- Flavors: the dev flavor uses a suffixed bundle ID
+  (`dev.merdan.wallet.dev`). A single App Group works for both of them
   because the group ID is independent of the bundle ID. The widget will read
   whichever flavor last wrote to the group.
 `

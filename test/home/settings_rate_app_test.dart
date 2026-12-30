@@ -51,7 +51,7 @@ void main() {
     await tapRate(tester);
 
     // Regression: the link was built from the running package name, which
-    // in dev and staging builds (`dev.merdan.wallet.dev`) has no listing.
+    // in dev builds (`dev.merdan.wallet.dev`) has no listing.
     expect(
       launcher.launched,
       equals([

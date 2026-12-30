@@ -89,11 +89,6 @@ android {
             applicationIdSuffix ""
             manifestPlaceholders = [appName: "Gapjyk"]
         }
-        staging {
-            dimension "default"
-            applicationIdSuffix ".stg"
-            manifestPlaceholders = [appName: "[STG] Gapjyk"]
-        }
         development {
             dimension "default"
             applicationIdSuffix ".dev"

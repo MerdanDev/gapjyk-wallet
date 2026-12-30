@@ -19,7 +19,7 @@ import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/l10n.dart';
 
 /// The app's Play Store listing, where "Rate the app" sends the user. Fixed
-/// to the production id: dev and staging builds carry a suffix
+/// to the production id: dev builds carry a suffix
 /// (`dev.merdan.wallet.dev`) that has no listing, so a link built from the
 /// running package name led nowhere.
 final Uri _playStoreListing = Uri.parse(
