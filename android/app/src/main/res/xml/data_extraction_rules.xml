@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: as in backup_rules.xml. A direct transfer to a new phone has
+     no such limit and takes the photos along. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="receipts/" />
+    </cloud-backup>
+</data-extraction-rules>

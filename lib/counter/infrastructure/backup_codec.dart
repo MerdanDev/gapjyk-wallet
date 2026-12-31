@@ -73,6 +73,8 @@ List<int> encodeBackup({
         'updatedAt',
         // Appended last so files written before it keep their column order.
         'editedAt',
+        // The photo's file name only: the photo itself stays on the phone.
+        'receiptImage',
       ]),
     );
   for (final e in entries) {
@@ -87,6 +89,7 @@ List<int> encodeBackup({
         TextCellValue(e.editedAt!.toIso8601String())
       else
         null,
+      if (e.receiptImage != null) TextCellValue(e.receiptImage!) else null,
     ]);
   }
 
@@ -230,6 +233,7 @@ BackupData _decodeWorkbook(Excel excel) {
         createdAt: createdAt,
         updatedAt: updatedAt,
         editedAt: _date(row, 6),
+        receiptImage: _blankToNull(_text(row, 7)),
       ),
     );
   }

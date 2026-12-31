@@ -12,5 +12,9 @@ import SwiftUI
 struct WalletWidgetBundle: WidgetBundle {
     var body: some Widget {
         WalletWidget()
+        ChartWidget()
+        DonutWidget()
+        BarsWidget()
+        BudgetWidget()
     }
 }

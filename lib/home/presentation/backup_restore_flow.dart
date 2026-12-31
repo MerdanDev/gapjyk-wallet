@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:wallet/core/backup_service.dart';
+import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/drive_auth.dart';
 import 'package:wallet/core/drive_client.dart';
@@ -57,6 +58,7 @@ Future<bool> restoreBackupFromDrive(BuildContext context) async {
   final l10n = context.l10n;
   void fail(Object error, StackTrace stack) {
     log('Restoring from Drive failed: $error', stackTrace: stack);
+    CrashReporter.report(error, stack, step: 'Drive restore');
     messenger.showSnackBar(SnackBar(content: Text(l10n.driveFailed)));
   }
 
@@ -167,9 +169,10 @@ Future<bool> restoreBackupBytes(BuildContext context, Uint8List bytes) async {
         SnackBar(content: Text(l10n.unsupportedEncryption)),
       );
       return false;
-    } on Object {
+    } on Object catch (error, stack) {
       // A malformed or non-backup file throws while parsing; surface it
       // instead of crashing with no feedback.
+      CrashReporter.report(error, stack, step: 'reading a backup');
       messenger.showSnackBar(SnackBar(content: Text(l10n.restoreFailed)));
       return false;
     }

@@ -256,6 +256,10 @@ void main() {
             'INSERT INTO categories VALUES '
             "('food', 'Food', NULL, 'expense', $green, 42, '$at', '$at', 0)",
           )
+          ..execute(
+            "INSERT INTO entries VALUES ('old', -100, 'tea', 'food', "
+            "'$at', '$at', NULL, 0)",
+          )
           ..execute('PRAGMA user_version = 3'),
       ),
     );
@@ -263,6 +267,14 @@ void main() {
     final repo = await reopen(db);
 
     expect(repo.getCounterCategoryList(), equals([category('food')]));
+    // Schema v5 adds the receipt photo to entries.
+    final old = repo.getIncomeExpenseList().single;
+    expect((old.description, old.receiptImage), ('tea', null));
+    await repo.setIncomeExpenseList([old.copyWith(receiptImage: 'a.jpg')]);
+    expect(
+      (await db.select(db.entries).get()).single.receiptImage,
+      equals('a.jpg'),
+    );
     final coffee = CounterCategory(
       uuid: 'coffee',
       name: 'Coffee',

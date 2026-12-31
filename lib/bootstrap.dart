@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:developer';
+import 'dart:ui';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
@@ -9,6 +10,7 @@ import 'package:timezone/data/latest.dart' as tz;
 import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/analytics_service.dart';
 import 'package:wallet/core/backup_service.dart';
+import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
@@ -37,8 +39,23 @@ Future<void> bootstrap(
 }) async {
   FlutterError.onError = (details) {
     log(details.exceptionAsString(), stackTrace: details.stack);
+    // Silent ones are failures Flutter expects, such as an image not loading.
+    if (details.silent) return;
+    CrashReporter.report(
+      details.exception,
+      details.stack,
+      step: details.library ?? 'Flutter',
+      fatal: true,
+    );
   };
   WidgetsFlutterBinding.ensureInitialized();
+  // Everything uncaught outside the framework, including a database that
+  // fails to open below.
+  PlatformDispatcher.instance.onError = (error, stack) {
+    log('Uncaught error: $error', stackTrace: stack);
+    CrashReporter.report(error, stack, step: 'uncaught', fatal: true);
+    return true;
+  };
 
   // Firebase core is the only external init that must run before the first
   // frame: the root App reads AnalyticsService.observer while building. Guarded
@@ -49,6 +66,7 @@ Future<void> bootstrap(
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    CrashReporter.attach();
     AnalyticsService.attach();
   });
 
@@ -87,6 +105,8 @@ Future<void> bootstrap(
 /// the user.
 Future<void> _initInBackground(AppDependencies dependencies) async {
   await _guard('timezones', () async => tz.initializeTimeZones());
+
+  await _guard('CrashReporter.init', CrashReporter.init);
 
   // Anonymous usage analytics (DAU/WAU/MAU) — no user is identified.
   await _guard('AnalyticsService.init', AnalyticsService.init);
@@ -145,5 +165,9 @@ Future<void> _guard(
       'bootstrap step "$label" failed (continuing): $error',
       stackTrace: stack,
     );
+    // A timeout is mostly the user taking their time over a permission dialog.
+    if (error is! TimeoutException) {
+      CrashReporter.report(error, stack, step: label);
+    }
   }
 }

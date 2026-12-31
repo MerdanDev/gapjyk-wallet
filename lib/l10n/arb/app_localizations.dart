@@ -1021,7 +1021,7 @@ abstract class AppLocalizations {
   /// No description provided for @rateAppSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Enjoying the app? Let us know with a review'**
+  /// **'Enjoying the app? Let us know with a review!'**
   String get rateAppSubtitle;
 
   /// No description provided for @rateAppFailed.
@@ -1726,17 +1726,89 @@ abstract class AppLocalizations {
   /// **'Device default ({day})'**
   String weekStartDevice(String day);
 
-  /// No description provided for @scanTextSetting.
+  /// No description provided for @scanSave.
   ///
   /// In en, this message translates to:
-  /// **'Add scanned text to description'**
-  String get scanTextSetting;
+  /// **'What a scan saves'**
+  String get scanSave;
 
-  /// No description provided for @scanTextSettingSubtitle.
+  /// No description provided for @scanSaveAmount.
   ///
   /// In en, this message translates to:
-  /// **'Puts the receipt\'s full text in the description when you scan'**
-  String get scanTextSettingSubtitle;
+  /// **'Amount only'**
+  String get scanSaveAmount;
+
+  /// No description provided for @scanSaveText.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount and receipt text'**
+  String get scanSaveText;
+
+  /// No description provided for @scanSavePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount and photo'**
+  String get scanSavePhoto;
+
+  /// No description provided for @scanSaveBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount, text and photo'**
+  String get scanSaveBoth;
+
+  /// No description provided for @scanSavePhotoNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos stay on this phone. They are not included in backups.'**
+  String get scanSavePhotoNote;
+
+  /// No description provided for @receiptPhotoNotSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the receipt photo. The record was saved without it.'**
+  String get receiptPhotoNotSaved;
+
+  /// No description provided for @removeReceiptPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removeReceiptPhoto;
+
+  /// No description provided for @settingsGeneral.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get settingsGeneral;
+
+  /// No description provided for @settingsCategoriesBudgets.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories and budgets'**
+  String get settingsCategoriesBudgets;
+
+  /// No description provided for @settingsReceipts.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipt scanning'**
+  String get settingsReceipts;
+
+  /// No description provided for @settingsAutoBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic backup'**
+  String get settingsAutoBackup;
+
+  /// No description provided for @settingsBackupRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up and restore'**
+  String get settingsBackupRestore;
+
+  /// No description provided for @settingsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get settingsAbout;
 
   /// No description provided for @theme.
   ///
@@ -2049,6 +2121,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag ≡ to reorder'**
   String get reorderCategoriesHint;
+
+  /// No description provided for @widgetPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Home screen widget period'**
+  String get widgetPeriod;
+
+  /// No description provided for @thisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get thisWeek;
+
+  /// No description provided for @thisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get thisMonth;
+
+  /// No description provided for @thisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get thisYear;
+
+  /// No description provided for @allTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get allTime;
+
+  /// No description provided for @chartTreemap.
+  ///
+  /// In en, this message translates to:
+  /// **'Treemap'**
+  String get chartTreemap;
+
+  /// No description provided for @chartDonut.
+  ///
+  /// In en, this message translates to:
+  /// **'Donut'**
+  String get chartDonut;
+
+  /// No description provided for @chartBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Bars'**
+  String get chartBars;
 }
 
 class _AppLocalizationsDelegate

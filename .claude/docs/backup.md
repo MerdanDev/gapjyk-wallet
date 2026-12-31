@@ -41,7 +41,9 @@ onboarding/settings backup UI.
   stay. Duplicates of one default already saved, or in a replaced backup,
   are folded into one (`_foldDuplicateDefaults`), at launch too. Category
   deletions have no markers: a merge brings a deleted category back.
-- Transactions have a trailing `editedAt` column; the Categories sheet
+- Transactions have trailing `editedAt` and `receiptImage` columns, the latter
+  only a file name: photos are not in the backup, and a restored entry whose
+  photo isn't on the phone simply shows none; the Categories sheet
   trailing `nameKey`, `parentUuid` and `archived` (TRUE/FALSE) columns (see
   the category-name gotcha in CLAUDE.md). Older files without them infer the
   key from the name and read as top-level and not archived; older app
@@ -73,7 +75,8 @@ onboarding/settings backup UI.
 
   The consent screen is External and In production; keep the scopes to
   `drive.file` (non-sensitive), or Google's verification review applies.
-- `lib/core/drive_client.dart` — the REST calls over `http`; `drive_sync.dart`
+- `lib/core/drive_client.dart` — the REST calls over `http`; the development
+  flavor uses a "Gapjyk Dev" folder, so it never touches the real backups; `drive_sync.dart`
   — on/off, account email and last upload time (prefs), upload + prune.
 - Restore: "Restore from Google Drive" in Settings and onboarding lists the
   folder's backups (signing in if needed, without turning sync on) and feeds
@@ -148,13 +151,24 @@ onboarding/settings backup UI.
 ## Startup order (hardened)
 `bootstrap.dart` runs only the first-frame essentials before `runApp` —
 `WidgetsFlutterBinding`, a guarded+timed `Firebase.initializeApp` +
-`AnalyticsService.attach()`, `SharedPreferences`, and `CounterRepository.open()`
+`CrashReporter.attach()` + `AnalyticsService.attach()`, `SharedPreferences`, and `CounterRepository.open()`
 (local SQLite; see [storage](storage.md)). Everything else
 (analytics network calls, notifications, FCM, home widget, the on-open backup)
 runs **after** `runApp` via `_guard` (try/catch + timeout). Keep new startup
 work off the pre-`runApp` path unless the first frame genuinely needs it — a
 blocking call there is what stranded the app on the splash screen (FCM
 `getToken`, fixed in 2.1.0).
+
+**Measure startup on a release build only.** On a Huawei MAR-LX1M (Android 10) release starts
+in about 0.8 s, of which our Dart code is about 0.25 s; profile and debug builds are debuggable
+and take 3-8 s, mostly Android opening unshrunk dex files. Wait 8 s before killing the app, or
+the driver's shader cache isn't saved and every launch looks like the first one.
+
+**First launch after an install or update** also compiles shaders. Impeller on OpenGL does all of
+them before the first frame (3.3 s to start; 1.5 s with Skia), so `MainActivity` turns Impeller off
+on phones where Flutter picks OpenGL: Huawei, and MediaTek below Android 12. The
+`ImpellerLazyShaderInitialization` manifest flag does not help: OpenGL ignores it in 3.41.9.
+Flutter has deprecated the opt-out, so check it still works, or is still needed, on each upgrade.
 
 ## Tests
 `test/core/office_encryption_test.dart` covers the format (with a low

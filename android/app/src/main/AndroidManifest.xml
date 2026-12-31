@@ -18,6 +18,8 @@
    <application
         android:label="${appName}"
         android:name="${applicationName}"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
@@ -81,6 +83,53 @@
            <meta-data
                android:name="android.appwidget.provider"
                android:resource="@xml/wallet_widget_info" />
+       </receiver>
+
+       <!-- Home-screen widgets: a month's expenses in three kinds of chart,
+            and the state of the budgets. -->
+       <receiver
+           android:name=".ChartWidgetProvider"
+           android:label="@string/chart_widget_description"
+           android:exported="true">
+           <intent-filter>
+               <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+           </intent-filter>
+           <meta-data
+               android:name="android.appwidget.provider"
+               android:resource="@xml/chart_widget_info" />
+       </receiver>
+       <receiver
+           android:name=".DonutWidgetProvider"
+           android:label="@string/donut_widget_description"
+           android:exported="true">
+           <intent-filter>
+               <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+           </intent-filter>
+           <meta-data
+               android:name="android.appwidget.provider"
+               android:resource="@xml/chart_widget_info" />
+       </receiver>
+       <receiver
+           android:name=".BarsWidgetProvider"
+           android:label="@string/bars_widget_description"
+           android:exported="true">
+           <intent-filter>
+               <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+           </intent-filter>
+           <meta-data
+               android:name="android.appwidget.provider"
+               android:resource="@xml/chart_widget_info" />
+       </receiver>
+       <receiver
+           android:name=".BudgetWidgetProvider"
+           android:label="@string/budget_widget_description"
+           android:exported="true">
+           <intent-filter>
+               <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+           </intent-filter>
+           <meta-data
+               android:name="android.appwidget.provider"
+               android:resource="@xml/chart_widget_info" />
        </receiver>
     </application>
 </manifest>

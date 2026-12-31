@@ -489,7 +489,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get rateApp => 'Оценить приложение';
 
   @override
-  String get rateAppSubtitle => 'Нравится приложение? Оставьте отзыв';
+  String get rateAppSubtitle => 'Нравится приложение? Оставьте отзыв!';
 
   @override
   String get rateAppFailed =>
@@ -884,11 +884,48 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get scanTextSetting => 'Добавлять текст чека в описание';
+  String get scanSave => 'Что сохранять при сканировании';
 
   @override
-  String get scanTextSettingSubtitle =>
-      'При сканировании весь текст чека попадёт в описание';
+  String get scanSaveAmount => 'Только сумму';
+
+  @override
+  String get scanSaveText => 'Сумму и текст чека';
+
+  @override
+  String get scanSavePhoto => 'Сумму и фото';
+
+  @override
+  String get scanSaveBoth => 'Сумму, текст и фото';
+
+  @override
+  String get scanSavePhotoNote =>
+      'Фото хранятся на этом телефоне и не входят в резервные копии.';
+
+  @override
+  String get receiptPhotoNotSaved =>
+      'Не удалось сохранить фото чека. Запись сохранена без него.';
+
+  @override
+  String get removeReceiptPhoto => 'Удалить фото';
+
+  @override
+  String get settingsGeneral => 'Общие';
+
+  @override
+  String get settingsCategoriesBudgets => 'Категории и бюджеты';
+
+  @override
+  String get settingsReceipts => 'Сканирование чеков';
+
+  @override
+  String get settingsAutoBackup => 'Автоматическое копирование';
+
+  @override
+  String get settingsBackupRestore => 'Копирование и восстановление';
+
+  @override
+  String get settingsAbout => 'О приложении';
 
   @override
   String get theme => 'Тема';
@@ -1064,4 +1101,28 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get reorderCategoriesHint => 'Перетащите ≡, чтобы изменить порядок';
+
+  @override
+  String get widgetPeriod => 'Период виджета на главном экране';
+
+  @override
+  String get thisWeek => 'Эта неделя';
+
+  @override
+  String get thisMonth => 'Этот месяц';
+
+  @override
+  String get thisYear => 'Этот год';
+
+  @override
+  String get allTime => 'За всё время';
+
+  @override
+  String get chartTreemap => 'Плитки';
+
+  @override
+  String get chartDonut => 'Кольцо';
+
+  @override
+  String get chartBars => 'Полосы';
 }

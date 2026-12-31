@@ -487,7 +487,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rateApp => 'Rate the app';
 
   @override
-  String get rateAppSubtitle => 'Enjoying the app? Let us know with a review';
+  String get rateAppSubtitle => 'Enjoying the app? Let us know with a review!';
 
   @override
   String get rateAppFailed =>
@@ -880,11 +880,48 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get scanTextSetting => 'Add scanned text to description';
+  String get scanSave => 'What a scan saves';
 
   @override
-  String get scanTextSettingSubtitle =>
-      'Puts the receipt\'s full text in the description when you scan';
+  String get scanSaveAmount => 'Amount only';
+
+  @override
+  String get scanSaveText => 'Amount and receipt text';
+
+  @override
+  String get scanSavePhoto => 'Amount and photo';
+
+  @override
+  String get scanSaveBoth => 'Amount, text and photo';
+
+  @override
+  String get scanSavePhotoNote =>
+      'Photos stay on this phone. They are not included in backups.';
+
+  @override
+  String get receiptPhotoNotSaved =>
+      'Couldn\'t save the receipt photo. The record was saved without it.';
+
+  @override
+  String get removeReceiptPhoto => 'Remove photo';
+
+  @override
+  String get settingsGeneral => 'General';
+
+  @override
+  String get settingsCategoriesBudgets => 'Categories and budgets';
+
+  @override
+  String get settingsReceipts => 'Receipt scanning';
+
+  @override
+  String get settingsAutoBackup => 'Automatic backup';
+
+  @override
+  String get settingsBackupRestore => 'Back up and restore';
+
+  @override
+  String get settingsAbout => 'About';
 
   @override
   String get theme => 'Theme';
@@ -1060,4 +1097,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reorderCategoriesHint => 'Drag ≡ to reorder';
+
+  @override
+  String get widgetPeriod => 'Home screen widget period';
+
+  @override
+  String get thisWeek => 'This week';
+
+  @override
+  String get thisMonth => 'This month';
+
+  @override
+  String get thisYear => 'This year';
+
+  @override
+  String get allTime => 'All time';
+
+  @override
+  String get chartTreemap => 'Treemap';
+
+  @override
+  String get chartDonut => 'Donut';
+
+  @override
+  String get chartBars => 'Bars';
 }

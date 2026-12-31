@@ -13,6 +13,7 @@ class IncomeExpenseEvent extends CounterEvent {
     this.category,
     this.description,
     this.updatedAt,
+    this.receiptImage,
   }) : uuid = const Uuid().v1();
 
   final String uuid;
@@ -24,6 +25,10 @@ class IncomeExpenseEvent extends CounterEvent {
 
   /// Optional user-picked timestamp. When null the handler stamps `now`.
   final DateTime? updatedAt;
+
+  /// File name of the attached receipt photo.
+  final String? receiptImage;
+
   @override
   List<Object?> get props => [uuid];
 }
@@ -35,6 +40,7 @@ class UpdateIncomeExpenseEvent extends CounterEvent {
     this.category,
     this.description,
     this.updatedAt,
+    this.receiptImage,
   });
 
   final String uuid;
@@ -49,6 +55,11 @@ class UpdateIncomeExpenseEvent extends CounterEvent {
 
   /// Optional user-picked timestamp. When null the handler stamps `now`.
   final DateTime? updatedAt;
+
+  /// The new receipt photo's file name. `null` keeps the current photo; an
+  /// empty string removes it.
+  final String? receiptImage;
+
   @override
   List<Object?> get props => [uuid];
 }

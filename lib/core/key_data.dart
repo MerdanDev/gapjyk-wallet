@@ -25,8 +25,19 @@ class KeyData {
   /// ISO-8601 timestamp of the last successful automatic backup, for display.
   static const String lastAutoBackupAt = 'lastAutoBackupAt';
   static const String weekStart = 'weekStart';
+
+  /// The on/off switch [scanSave] replaced; only read, to carry it over.
   static const String scanTextToDescription = 'scanTextToDescription';
+
+  /// What scanning a receipt saves: a `ScanSave` name.
+  static const String scanSave = 'scanSave';
   static const String themeMode = 'themeMode';
+
+  /// The home-screen widget's period: a `DateFilter` name.
+  static const String widgetPeriod = 'widgetPeriod';
+
+  /// How a month's categories are drawn: a `CategoryChart` name.
+  static const String categoryChart = 'categoryChart';
 
   /// `{start, end}` days of the custom date filter, as JSON.
   static const String customDateRange = 'customDateRange';

@@ -2,8 +2,8 @@
 
 **What it is:** Flutter personal-finance app — balance tracking, budgets, a transaction
 calendar, and receipt scanning (OCR). Ships on Play Store. Scaffolded with Very Good CLI.
-**Stack:** Flutter · bloc + flutter_bloc (state) · Firebase (core/analytics/messaging) ·
-flutter_tesseract_ocr (receipt OCR) · syncfusion_flutter_charts · flutter_local_notifications ·
+**Stack:** Flutter · bloc + flutter_bloc (state) · Firebase (core/analytics/messaging/crashlytics) ·
+flutter_onnxruntime + flutter_tesseract_ocr (receipt OCR) · syncfusion_flutter_charts · flutter_local_notifications ·
 home_widget · drift/SQLite (data) · shared_preferences (settings) · flutter_secure_storage +
 pointycastle (backup password/encryption) · google_sign_in + http (Drive sync) · intl/l10n.
 Lint: `very_good_analysis`.
@@ -39,7 +39,11 @@ Lint: `very_good_analysis`.
 - `lib/counter/` is the **core transactions feature** despite its scaffold name (only
   `CounterCubit` is scaffold). `CounterBloc.state.entries`: every entry, unfiltered; the main
   page's list: `TransactionFilterCubit`; `BudgetAlerts.check` wraps user edits, not restores.
-- OCR (`flutter_tesseract_ocr`) needs its trained-data assets bundled — check `assets/` first.
+- **Receipt scan has two engines**: PP-OCRv5 (development builds only, on trial) and Tesseract,
+  its fallback and the only one in production. Load **Deeper notes → receipts** before touching it.
+- **Dev builds back up to a separate "Gapjyk Dev" Drive folder** (`DriveClient.folderName`, by
+  `appFlavor`): both flavors share a Google project, so in one folder they overwrote each other.
+  A build run without `--flavor` counts as production.
 - **CI and release builds pin Flutter 3.41.9** (`main.yaml`, both jobs in `release.yaml`): a
   floating `stable` broke them when 3.47 deprecated `package:flutter/material.dart` (infos are
   fatal). Upgrade the local SDK and all three pins together, migrating what it deprecates — and
@@ -48,7 +52,10 @@ Lint: `very_good_analysis`.
   isolate in random order. Each test builds its own state: `app = await createTestApp()` in
   `setUp` (not in a `testWidgets` body: it waits on real time), then `pumpApp(w, app: app)`.
 - **`bootstrap.dart` must not block the first frame** — a blocking pre-`runApp` call strands
-  the app on the splash screen. Allowed list and `_guard`: **Deeper notes → backup**.
+  the app on the splash screen. Allowed list, `_guard`, how to
+  measure startup, and why some phones skip Impeller: **Deeper notes → backup**.
+- **Report a swallowed failure with `CrashReporter.report`, never `FirebaseCrashlytics`** — error
+  messages quote amounts and descriptions, so only type, code and stack go out.
 - **A transaction's date is `updatedAt` (via `IncomeExpense.occurredAt`), not `createdAt`.**
   `updatedAt` holds the user-picked time; every filter, sort, calendar/chart bucket and budget
   total keys off it. Don't bump it on non-time edits (e.g. recategorizing) — the entry would
@@ -83,8 +90,10 @@ Lint: `very_good_analysis`.
 - **Restore asks Replace or Merge every time** — Replace = exactly the backup; Merge keeps deletions.
 - **First day of week follows the device region**, overridable in Settings (`WeekStartCubit`) —
   drives the week filter and calendar columns.
-- **Scanned receipt text goes into the description only if enabled in Settings** (default off) —
-  the full OCR text is long and noisy.
+- **What a scan saves is a setting (`ScanSave`: amount, + text, + photo, both)** — amount only by
+  default, as the OCR text is long and noisy. Text is stored as Markdown, laid out on tap.
+- **The user picks the chart** (treemap by default, donut, bars; budgets shown): in the app on the
+  Charts page, on the home screen by which widget they add — one per chart, plus budget status.
 - **Home tabs switch only from the bottom bar** (no swipe) — swiping fought swipe-to-delete
   and the calendar's month paging.
 - **Categories are archived, not deleted** — a swipe archives (with Undo); deleting for good
@@ -94,8 +103,14 @@ Lint: `very_good_analysis`.
 
 ## Deeper notes
 - [roadmap](docs/ROADMAP.md) — agreed architecture changes and feature ideas; load when planning.
+- [home-screen widgets](docs/home_widget_setup.md) — the five widgets, how data reaches them, what
+  happens when a period ends. Load when touching `WidgetService` or the native widgets.
 - [storage](.claude/docs/storage.md) — SQLite schema, the one-time migration from
   SharedPreferences, incremental writes, test databases. Load when touching persistence.
+- [receipts](.claude/docs/receipts.md) — the two OCR engines, image clean-up, what was measured,
+  and what enabling PP-OCRv5 in production takes. Load when touching receipt scanning.
+- [crash reporting](.claude/docs/crash-reporting.md) — what is sent and never sent, what counts as
+  a failure, the Gradle plugin. Load when touching error handling.
 - [backup](.claude/docs/backup.md) — backup/restore, the dual (private + MediaStore/Files)
   auto-backup (date-only names, prune to 14), Google Drive sync, Excel-compatible password
   protection, and the

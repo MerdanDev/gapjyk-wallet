@@ -1,15 +1,27 @@
 # Home-screen widget setup
 
-The widget shows balance / income / expense on top and two deep-link buttons on
-the bottom (large **Add expense**, small **+ income**). Tapping a button opens
-the app on the matching add dialog.
+Five widgets, on both platforms. A tap anywhere opens the app.
+
+- **Balance** (`WalletWidget`): the all-time balance, the income and expense of
+  the period picked in Settings (`WidgetPeriodCubit`, this month by default), and
+  two deep-link buttons (large **Add expense**, small **+ income**) that open the
+  matching add dialog.
+- **Expenses: treemap / donut / bars** (`ChartWidget`, `DonutWidget`,
+  `BarsWidget`): a month's income and expense, and its expenses by category. The
+  month is this one, or the latest with expenses while this one has none.
+- **Budget status** (`BudgetWidget`): how much of each budget this month has
+  used, the fullest first, six at most.
+
+Dart draws the last four (`renderCategoryChart`, `renderBudgetStatus`) and saves
+them as PNGs, so there is one treemap to maintain and it matches the app; the
+native side only scales the picture to fit.
 
 ## How it works
 
 ```
-Bloc persists entry  ─►  CounterRepository.setIncomeExpenseList
+A bloc or cubit emits, or the app resumes
                          └► WidgetService.sync()  (lib/core/widget_service.dart)
-                              • computes balance/income/expense
+                              • computes the totals, draws the chart
                               • HomeWidget.saveWidgetData(...)   → shared storage
                               • HomeWidget.updateWidget(...)     → refresh native widget
 
@@ -19,8 +31,18 @@ Button tap → wallet://add?type=expense|income
            → navigatorKey pushes IncomeExpenseDialog(isMinus: …)
 ```
 
-Shared keys: `balance`, `income`, `expense` (pre-formatted strings) and
-`balance_negative` (bool, for red tint).
+The shared keys are the `_k…` constants of `WidgetService`; a test checks that
+the Kotlin side reads each one. Amounts are pre-formatted strings.
+
+**The Android class is passed in full** (`qualifiedAndroidName`). Given only
+`androidName`, the plugin looks under the app's id, which ends in `.dev` in a
+development build: there no widget ever refreshed, and the error was swallowed.
+Failures now go to `CrashReporter`.
+
+**When a period ends** (midnight, a new month) the app may not be running. The
+balance widget therefore gets the time its figures expire (`period_end`); from
+then on the native side shows `zero`, Android on its half-hourly update, iOS
+through a second timeline entry. The others name their month instead.
 
 The Dart and Android sides are fully wired and need no further setup. iOS needs
 a one-time target added in Xcode (below).
@@ -32,6 +54,8 @@ a one-time target added in Xcode (below).
 - Provider: `android/app/src/main/kotlin/dev/merdan/WalletWidgetProvider.kt`
 - Layout: `android/app/src/main/res/layout/wallet_widget.xml`
 - Config: `android/app/src/main/res/xml/wallet_widget_info.xml`
+- The other four share `ChartWidgetProvider.kt`, `chart_widget.xml` and
+  `chart_widget_info.xml`
 - Drawables/strings under `res/drawable` and `res/values/strings.xml`
 - Registered in `AndroidManifest.xml`
 

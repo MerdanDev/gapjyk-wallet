@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Receipt photos stay out of the device backup: past
+     its 25 MB limit Android stops backing up the app at all, records included. -->
+<full-backup-content>
+    <exclude domain="file" path="receipts/" />
+</full-backup-content>

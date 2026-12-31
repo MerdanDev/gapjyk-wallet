@@ -204,6 +204,24 @@ void main() {
       );
     });
 
+    test('a development build never touches the real backups', () async {
+      const name = 'gapjyk-backup-2026-12-30.xlsx';
+      await client.upload(name, bytes(10));
+      final dev = DriveClient(
+        auth: auth,
+        httpClient: drive.client,
+        flavor: 'development',
+      );
+      // Regression: the same-day dev backup replaced the real one.
+      await dev.upload(name, bytes(20));
+      await dev.prune('gapjyk-backup-', 0);
+
+      final real = await client.list('gapjyk-backup-');
+      expect(await client.download(real.single.id), bytes(10));
+      expect(await dev.list('gapjyk-backup-'), isEmpty);
+      expect(drive.live.map((f) => f.name), contains('Gapjyk Dev'));
+    });
+
     test('lists newest first, downloads, and trashes beyond the newest few',
         () async {
       for (final day in ['05', '07', '06', '08']) {

@@ -485,7 +485,7 @@ class AppLocalizationsTk extends AppLocalizations {
   String get rateApp => 'Programma baha ber';
 
   @override
-  String get rateAppSubtitle => 'Programma haýyşmy? Synyňyzy galdyryň';
+  String get rateAppSubtitle => 'Ykjam goşundyny haladyňyzmy? Baha beriň!';
 
   @override
   String get rateAppFailed => 'Dükany açyp bolmady. Soňrak gaýtadan synanyşyň.';
@@ -877,11 +877,48 @@ class AppLocalizationsTk extends AppLocalizations {
   }
 
   @override
-  String get scanTextSetting => 'Skanirlenen teksti düşündirişe goş';
+  String get scanSave => 'Skanlananda näme saklanmaly';
 
   @override
-  String get scanTextSettingSubtitle =>
-      'Skanirlänizde çekiň ähli teksti düşündirişe goşular';
+  String get scanSaveAmount => 'Diňe möçberi';
+
+  @override
+  String get scanSaveText => 'Möçberi we çekiň teksti';
+
+  @override
+  String get scanSavePhoto => 'Möçberi we suraty';
+
+  @override
+  String get scanSaveBoth => 'Möçberi, teksti we suraty';
+
+  @override
+  String get scanSavePhotoNote =>
+      'Suratlar şu telefonda saklanýar we ätiýaçlyk nusga girmeýär.';
+
+  @override
+  String get receiptPhotoNotSaved =>
+      'Çekiň suratyny saklap bolmady. Ýazgy suratsyz saklandy.';
+
+  @override
+  String get removeReceiptPhoto => 'Suraty aýyr';
+
+  @override
+  String get settingsGeneral => 'Umumy';
+
+  @override
+  String get settingsCategoriesBudgets => 'Kategoriýalar we býujetler';
+
+  @override
+  String get settingsReceipts => 'Çek skanlamak';
+
+  @override
+  String get settingsAutoBackup => 'Awtomatiki ätiýaçlyk nusga';
+
+  @override
+  String get settingsBackupRestore => 'Ätiýaçlyk nusga we dikeltmek';
+
+  @override
+  String get settingsAbout => 'Programma barada';
 
   @override
   String get theme => 'Tema';
@@ -1057,4 +1094,28 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get reorderCategoriesHint => 'Tertibi üýtgetmek üçin ≡ süýşüriň';
+
+  @override
+  String get widgetPeriod => 'Baş ekrandaky widjetiň döwri';
+
+  @override
+  String get thisWeek => 'Şu hepde';
+
+  @override
+  String get thisMonth => 'Şu aý';
+
+  @override
+  String get thisYear => 'Şu ýyl';
+
+  @override
+  String get allTime => 'Ähli döwür';
+
+  @override
+  String get chartTreemap => 'Plitkalar';
+
+  @override
+  String get chartDonut => 'Halka';
+
+  @override
+  String get chartBars => 'Zolaklar';
 }

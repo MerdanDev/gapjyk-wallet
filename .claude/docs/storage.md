@@ -21,6 +21,11 @@ schema, or anything that reads/writes transactions, categories or budgets.
 - `categories.parent_uuid` / `categories.archived` (schema v4, added
   columns): subcategories, one level deep, and archiving.
   `categories.position` is the order the user drags.
+- `entries.receipt_image` (schema v5): file name of the receipt photo. The JPEG
+  is a file in `<app support>/receipts/` (`ReceiptImageStore`), written when the
+  entry is saved and deleted by `CounterBloc` with the entry or on removal.
+  Excluded from Android's cloud backup (`res/xml/backup_rules.xml`,
+  `data_extraction_rules.xml`): past 25 MB Android backs up nothing at all.
 - `deleted_entries` (schema v3): a delete marker (uuid, `deleted_at`) per
   deleted entry, never pruned (see `EntryDeletion`). Written by diff. The
   SharedPreferences fallback keeps markers for the session only.
