@@ -50,6 +50,11 @@ schema, or anything that reads/writes transactions, categories or budgets.
   a new column in a table an old step rebuilds must be skipped there, as
   `receipt_image` is for v1.
 - A newer database under an older app is refused, not opened.
+- **A copy is made first, on every upgrade** (`takeUpdateSnapshot`, `VACUUM INTO`
+  `before-update/` beside the database), so users need no manual backup. Only the
+  latest is kept. Settings → "Restore data from before update" puts it back
+  (`loadUpdateSnapshot`, which upgrades a temporary copy of it). When the copy
+  fails, the upgrade goes on without it: better than locking the user out.
 - When it can't open, `bootstrap` shows `DatabaseErrorApp` (try again) and runs
   nothing else, so no backup of an empty app replaces a good one.
 

@@ -211,7 +211,7 @@
   "restore_backUp": "Restore back up",
   "restorePreUpdate": "Restore data from before update",
   "restorePreUpdateSubtitle": "Recover entries as they were before the last app update",
-  "restorePreUpdateConfirm": "This replaces your current entries with the snapshot saved before the last app update. Continue?",
+  "restorePreUpdateConfirm": "This puts your data back as it was before the last app update. Changes made since then are lost. Continue?",
   "restoreSuccess": "Data restored",
   "restoreFailed": "Couldn't read that backup file",
   "restoreCurrencyPrompt": "This backup uses the currency \"{symbol}\". Switch to it?",

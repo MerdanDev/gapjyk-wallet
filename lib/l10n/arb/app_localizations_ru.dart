@@ -542,7 +542,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get restorePreUpdateConfirm =>
-      'Текущие записи будут заменены снимком, сохранённым перед последним обновлением приложения. Продолжить?';
+      'Данные вернутся к состоянию до последнего обновления приложения. Изменения, внесённые после него, будут потеряны. Продолжить?';
 
   @override
   String get restoreSuccess => 'Данные восстановлены';

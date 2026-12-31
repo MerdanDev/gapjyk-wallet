@@ -3,4 +3,6 @@
      its 25 MB limit Android stops backing up the app at all, records included. -->
 <full-backup-content>
     <exclude domain="file" path="receipts/" />
+    <!-- The copy made before an update: a second one of the same records. -->
+    <exclude domain="root" path="app_flutter/before-update/" />
 </full-backup-content>

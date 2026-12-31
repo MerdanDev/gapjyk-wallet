@@ -4,8 +4,10 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
+import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/database/app_database.dart';
 import 'package:wallet/core/key_data.dart';
+import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 
 import '../helpers/helpers.dart';
@@ -154,6 +156,82 @@ void main() {
     );
     expect(repo.getIncomeExpenseList(), hasLength(2));
     await repo.close();
+  });
+
+  group('the copy made before an upgrade', () {
+    late File copy;
+    setUp(() => copy = File('${dir.path}/before-update/wallet.sqlite'));
+
+    int copiedVersion() {
+      final raw = sqlite.sqlite3.open(copy.path);
+      try {
+        return raw.userVersion;
+      } finally {
+        raw.close();
+      }
+    }
+
+    // In a background isolate, as in the app.
+    Future<CounterRepository> open() => CounterRepository.open(
+          database: AppDatabase(NativeDatabase.createInBackground(file)),
+        );
+
+    for (var version = 1; version < current; version++) {
+      test('from version $version brings everything back', () async {
+        withRaw((raw) => _fill(raw, version));
+        final repo = await open();
+        expect(copiedVersion(), version);
+        expect(repo.hasUpdateSnapshot, isTrue);
+
+        final app = AppDependencies(repo);
+        await pumpEventQueue();
+        app.bloc.add(
+          IncomeExpenseEvent(amountCents: -999, description: 'later'),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(app.bloc.state.entries, hasLength(3));
+
+        app.backup.restore(await repo.loadUpdateSnapshot(), replace: true);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(
+          app.bloc.state.entries.map((e) => (e.uuid, e.amountCents)).toSet(),
+          {('a', -29), ('b', 150050)},
+        );
+        expect(app.categories.byUuid('food')?.name, 'Food');
+        expect(app.budgets.budgetFor('food')?.limitCents, 12050);
+        // Still there, and still as the old version left it.
+        expect(copiedVersion(), version);
+        await repo.close();
+      });
+    }
+
+    test('is not made for a new or up-to-date database', () async {
+      await (await open()).close();
+      final repo = await open();
+      expect(repo.hasUpdateSnapshot, isFalse);
+      expect(copy.existsSync(), isFalse);
+      await repo.close();
+    });
+
+    test('replaces the last one, and one cut short', () async {
+      copy.parent.createSync();
+      copy.writeAsStringSync('old');
+      File('${copy.path}.new').writeAsStringSync('cut short');
+      withRaw((raw) => _fill(raw, 4));
+      await (await open()).close();
+      expect(copiedVersion(), 4);
+      expect(copy.parent.listSync(), hasLength(1));
+    });
+
+    test('failing does not stop the upgrade', () async {
+      // A file where the folder should go.
+      File('${dir.path}/before-update').writeAsStringSync('');
+      withRaw((raw) => _fill(raw, 4));
+      final repo = await open();
+      expect(repo.getIncomeExpenseList(), hasLength(2));
+      expect(repo.hasUpdateSnapshot, isFalse);
+      await repo.close();
+    });
   });
 
   test('a database from a newer version is refused, untouched', () async {

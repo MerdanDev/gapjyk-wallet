@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer';
+import 'dart:io';
 
+import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show DateTimeRange;
 import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/database/app_database.dart';
+import 'package:wallet/core/database/update_snapshot.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
@@ -14,6 +17,7 @@ import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/domain/recurring_entry.dart';
 import 'package:wallet/counter/domain/transaction_criteria.dart';
+import 'package:wallet/counter/infrastructure/backup_codec.dart';
 import 'package:wallet/counter/infrastructure/sqlite_store.dart';
 
 /// Persistence for transactions, categories and budgets.
@@ -28,14 +32,19 @@ import 'package:wallet/counter/infrastructure/sqlite_store.dart';
 /// need it (see `AppDependencies`); tests open their own on an in-memory
 /// database.
 class CounterRepository {
-  CounterRepository._(this._store);
+  CounterRepository._(this._store, this._updateSnapshot);
 
   /// A repository on the SharedPreferences JSON store only, as before the
   /// SQLite migration.
   @visibleForTesting
-  CounterRepository.legacy() : _store = null;
+  CounterRepository.legacy()
+      : _store = null,
+        _updateSnapshot = null;
 
   SqliteStore? _store;
+
+  /// See [takeUpdateSnapshot]. Null when no update has made one.
+  final File? _updateSnapshot;
 
   /// Delete markers in the SharedPreferences fallback, which has no place
   /// for them: they last only for the session there.
@@ -74,7 +83,7 @@ class CounterRepository {
       if (!migrated) {
         await SingletonSharedPreference.setSqliteMigrationDone(value: true);
       }
-      return CounterRepository._(store);
+      return CounterRepository._(store, await _findSnapshot(db));
     } on Object catch (error, stack) {
       await db?.close().catchError((Object _) {});
       // Before the first copy, the JSON store is still current: keep using
@@ -87,6 +96,46 @@ class CounterRepository {
       );
       CrashReporter.report(error, stack, step: 'moving data to SQLite');
       return CounterRepository.legacy();
+    }
+  }
+
+  static Future<File?> _findSnapshot(AppDatabase db) async {
+    try {
+      final file = await updateSnapshotFile(db);
+      return file != null && file.existsSync() ? file : null;
+    } on Object catch (error, stack) {
+      CrashReporter.report(error, stack, step: 'finding the update copy');
+      return null;
+    }
+  }
+
+  /// Whether the data as it was before the last database upgrade is kept.
+  bool get hasUpdateSnapshot => _updateSnapshot != null;
+
+  /// The data as it was before the last database upgrade.
+  ///
+  /// Read from a copy, which goes through the upgrade itself: the kept file
+  /// stays as the old version left it, and can be restored again.
+  Future<BackupData> loadUpdateSnapshot() async {
+    final dir = await Directory.systemTemp.createTemp('update-snapshot');
+    try {
+      final copy = await _updateSnapshot!.copy('${dir.path}/wallet.sqlite');
+      final db = AppDatabase(NativeDatabase(copy));
+      try {
+        final store = await SqliteStore.open(db);
+        return BackupData(
+          categories: store.categories,
+          budgets: store.budgets,
+          entries: store.entries,
+          deletions: store.deletions,
+          // None may only mean that version had no such thing: keep ours.
+          recurring: store.recurring.isEmpty ? null : store.recurring,
+        );
+      } finally {
+        await db.close();
+      }
+    } finally {
+      await dir.delete(recursive: true);
     }
   }
 

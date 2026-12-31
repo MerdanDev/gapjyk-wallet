@@ -539,7 +539,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restorePreUpdateConfirm =>
-      'This replaces your current entries with the snapshot saved before the last app update. Continue?';
+      'This puts your data back as it was before the last app update. Changes made since then are lost. Continue?';
 
   @override
   String get restoreSuccess => 'Data restored';

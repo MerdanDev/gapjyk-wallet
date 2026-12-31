@@ -536,7 +536,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get restorePreUpdateConfirm =>
-      'Häzirki ýazgylar soňky täzelenmeden öň ýatda saklanan nusga bilen çalşyrylar. Dowam etmelimi?';
+      'Maglumatlaryňyz programmanyň soňky täzelenmesinden öňki ýagdaýyna gaýdyp geler. Şondan soňky üýtgeşmeler ýiter. Dowam etmelimi?';
 
   @override
   String get restoreSuccess => 'Maglumatlar dikeldildi';

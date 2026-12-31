@@ -4,5 +4,6 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="receipts/" />
+        <exclude domain="root" path="app_flutter/before-update/" />
     </cloud-backup>
 </data-extraction-rules>

@@ -289,7 +289,10 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _restorePreUpdate(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final bloc = context.read<CounterBloc>();
+    final repository = context.read<CounterRepository>();
+    final backup = context.read<BackupService>();
     final successMessage = context.l10n.restoreSuccess;
+    final failedMessage = context.l10n.restoreFailed;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) {
@@ -309,7 +312,19 @@ class _SettingsPageState extends State<SettingsPage> {
         );
       },
     );
-    if (confirmed ?? false) {
+    if (!(confirmed ?? false)) return;
+    if (repository.hasUpdateSnapshot) {
+      String message;
+      try {
+        backup.restore(await repository.loadUpdateSnapshot(), replace: true);
+        message = successMessage;
+      } on Object catch (error, stack) {
+        CrashReporter.report(error, stack, step: 'restoring the update copy');
+        message = failedMessage;
+      }
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    } else {
+      // The older copy, from before the app kept its data in SQLite.
       // Wait for the bloc to actually apply the restore (which also clears the
       // snapshot) before rebuilding, so the now-redundant restore tile is gone
       // on the next frame rather than lingering for a beat.
@@ -564,7 +579,8 @@ class _SettingsPageState extends State<SettingsPage> {
             title: Text(context.l10n.restoreFromDrive),
             onTap: () => restoreBackupFromDrive(context),
           ),
-          if (context.read<CounterRepository>().hasIncomeExpenseBackup())
+          if (context.read<CounterRepository>().hasUpdateSnapshot ||
+              context.read<CounterRepository>().hasIncomeExpenseBackup())
             ListTile(
               leading: const Icon(Icons.restore),
               title: Text(context.l10n.restorePreUpdate),

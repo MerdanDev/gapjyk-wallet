@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:wallet/core/database/update_snapshot.dart';
 
 part 'app_database.g.dart';
 
@@ -138,6 +139,7 @@ class AppDatabase extends _$AppDatabase {
           if (from > to) {
             throw StateError('Database version $from is newer than $to');
           }
+          await takeUpdateSnapshot(this);
           await transaction(() async {
             if (from < 2) {
               // Money moved from REAL decimal units to INTEGER cents. The

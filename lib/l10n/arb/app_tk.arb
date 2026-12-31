@@ -204,7 +204,7 @@
   "restore_backUp": "Ätiýaçlyk nusgasyny dikelt",
   "restorePreUpdate": "Täzelenmeden öňki maglumatlary dikelt",
   "restorePreUpdateSubtitle": "Ýazgylary soňky täzelenmeden öňki ýagdaýyna gaýtaryň",
-  "restorePreUpdateConfirm": "Häzirki ýazgylar soňky täzelenmeden öň ýatda saklanan nusga bilen çalşyrylar. Dowam etmelimi?",
+  "restorePreUpdateConfirm": "Maglumatlaryňyz programmanyň soňky täzelenmesinden öňki ýagdaýyna gaýdyp geler. Şondan soňky üýtgeşmeler ýiter. Dowam etmelimi?",
   "restoreSuccess": "Maglumatlar dikeldildi",
   "restoreFailed": "Bu ätiýaçlyk faýly okap bolmady",
   "restoreCurrencyPrompt": "Bu ätiýaçlyk nusgasy \"{symbol}\" pul birligini ulanýar. Oňa geçmelimi?",
