@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
@@ -68,7 +68,7 @@ class _BudgetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cls = Theme.of(context).colorScheme;
-    final symbol = context.read<CurrencyCubit>().state;
+    final amountText = context.watchAmountText();
     final budget = context.read<BudgetCubit>().budgetFor(category.uuid);
     final entries = context.read<CounterBloc>().state.entries;
     // A parent's budget covers its subcategories.
@@ -115,9 +115,8 @@ class _BudgetTile extends StatelessWidget {
     }
 
     final remainingLabel = over
-        ? context.l10n.budgetOverAmount(formatAmount(spent - limit, symbol))
-        : context.l10n
-            .budgetRemainingAmount(formatAmount(limit - spent, symbol));
+        ? context.l10n.budgetOverAmount(amountText(spent - limit))
+        : context.l10n.budgetRemainingAmount(amountText(limit - spent));
 
     return ListTile(
       contentPadding: indent,
@@ -150,8 +149,8 @@ class _BudgetTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             context.l10n.budgetSpentOfLimit(
-              formatAmount(spent, symbol),
-              formatAmount(limit, symbol),
+              amountText(spent),
+              amountText(limit),
             ),
             softWrap: true,
           ),

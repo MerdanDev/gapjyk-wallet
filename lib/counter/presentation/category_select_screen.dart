@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
@@ -38,7 +38,7 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
               )
               .toList()
             ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-          final symbol = context.watch<CurrencyCubit>().state;
+          final amountText = context.watchAmountText();
           return ListView.builder(
             itemBuilder: (context, index) {
               final element = data[index];
@@ -63,7 +63,7 @@ class _CategorySelectScreenState extends State<CategorySelectScreen> {
                 title: CategoryBuilder(
                   uuid: element.categoryUuid,
                   builder: (context, category) => Text(
-                    '${formatAmount(element.amountCents, symbol)}'
+                    '${amountText(element.amountCents)}'
                     ' : ${category?.displayName(context.l10n) ?? ''}',
                   ),
                 ),

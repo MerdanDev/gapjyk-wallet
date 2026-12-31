@@ -4,7 +4,8 @@ import 'package:calendar_view/calendar_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
+import 'package:wallet/core/money.dart';
 import 'package:wallet/core/utils.dart';
 import 'package:wallet/core/week_start_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
@@ -77,7 +78,7 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget build(BuildContext context) {
     final cls = Theme.of(context).colorScheme;
     final locale = context.l10n.localeName;
-    final symbol = context.watch<CurrencyCubit>().state;
+    final amountText = context.watchAmountText();
 
     // Constrain paging to the span of months that actually hold records (plus
     // the current month, so today is always reachable). This stops the user
@@ -192,7 +193,7 @@ class _CalendarPageState extends State<CalendarPage> {
             events: events,
             isToday: isToday,
             isInMonth: isInMonth,
-            symbol: symbol,
+            amountText: amountText,
           ),
         ),
       ),
@@ -228,14 +229,14 @@ class _DayCell extends StatelessWidget {
     required this.events,
     required this.isToday,
     required this.isInMonth,
-    required this.symbol,
+    required this.amountText,
   });
 
   final DateTime date;
   final List<CalendarEventData<IncomeExpense>> events;
   final bool isToday;
   final bool isInMonth;
-  final String symbol;
+  final AmountText amountText;
 
   /// At most this many icon chips show (space permitting) before the rest
   /// collapse into a "+N" marker.
@@ -317,7 +318,7 @@ class _DayCell extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  '${net > 0 ? '+' : '−'}${formatAmount(net.abs(), symbol)}',
+                  '${net > 0 ? '+' : '−'}${amountText(net.abs())}',
                   style: TextStyle(
                     color:
                         net > 0 ? Colors.green.shade600 : Colors.red.shade600,
@@ -457,7 +458,7 @@ class _CalendarDayScreenState extends State<CalendarDayScreen> {
   @override
   Widget build(BuildContext context) {
     final locale = context.l10n.localeName;
-    final symbol = context.watch<CurrencyCubit>().state;
+    final amountText = context.watchAmountText();
     final count = _daysBetween(_minDay, _maxDay) + 1;
 
     return Scaffold(
@@ -471,7 +472,7 @@ class _CalendarDayScreenState extends State<CalendarDayScreen> {
         itemCount: count,
         onPageChanged: (index) => setState(() => _current = _dayAt(index)),
         itemBuilder: (context, index) =>
-            _DayView(date: _dayAt(index), symbol: symbol),
+            _DayView(date: _dayAt(index), amountText: amountText),
       ),
     );
   }
@@ -480,10 +481,10 @@ class _CalendarDayScreenState extends State<CalendarDayScreen> {
 /// The totals and transaction list for a single day — one page of
 /// [CalendarDayScreen]'s day pager.
 class _DayView extends StatelessWidget {
-  const _DayView({required this.date, required this.symbol});
+  const _DayView({required this.date, required this.amountText});
 
   final DateTime date;
-  final String symbol;
+  final AmountText amountText;
 
   @override
   Widget build(BuildContext context) {
@@ -506,7 +507,7 @@ class _DayView extends StatelessWidget {
             _DaySummary(
               income: income,
               expense: expense,
-              symbol: symbol,
+              amountText: amountText,
             ),
             const Divider(height: 1),
             Expanded(
@@ -531,13 +532,13 @@ class _DaySummary extends StatelessWidget {
   const _DaySummary({
     required this.income,
     required this.expense,
-    required this.symbol,
+    required this.amountText,
   });
 
   /// In cents.
   final int income;
   final int expense;
-  final String symbol;
+  final AmountText amountText;
 
   @override
   Widget build(BuildContext context) {
@@ -552,19 +553,19 @@ class _DaySummary extends StatelessWidget {
           _SummaryCell(
             label: l10n.income,
             amountCents: income,
-            symbol: symbol,
+            amountText: amountText,
             color: Colors.green.shade600,
           ),
           _SummaryCell(
             label: l10n.expense,
             amountCents: expense.abs(),
-            symbol: symbol,
+            amountText: amountText,
             color: Colors.red.shade600,
           ),
           _SummaryCell(
             label: l10n.balance,
             amountCents: balance,
-            symbol: symbol,
+            amountText: amountText,
             color: balance >= 0 ? Colors.green.shade600 : Colors.red.shade600,
           ),
         ],
@@ -577,13 +578,13 @@ class _SummaryCell extends StatelessWidget {
   const _SummaryCell({
     required this.label,
     required this.amountCents,
-    required this.symbol,
+    required this.amountText,
     required this.color,
   });
 
   final String label;
   final int amountCents;
-  final String symbol;
+  final AmountText amountText;
   final Color color;
 
   @override
@@ -597,7 +598,7 @@ class _SummaryCell extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          formatAmount(amountCents, symbol),
+          amountText(amountCents),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: color,
                 fontWeight: FontWeight.w600,

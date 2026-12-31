@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
@@ -20,7 +20,7 @@ class IncomeExpenseWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final symbol = context.watch<CurrencyCubit>().state;
+    final amountText = context.watchAmountText();
     final theme = Theme.of(context);
     final when = DateFormat.yMMMd(Localizations.localeOf(context).languageCode)
         .add_jm()
@@ -69,7 +69,7 @@ class IncomeExpenseWidget extends StatelessWidget {
               ],
               Expanded(
                 child: Text(
-                  '${formatAmount(element.amountCents, symbol)}'
+                  '${amountText(element.amountCents)}'
                   ' : ${category?.displayName(context.l10n) ?? ''}',
                 ),
               ),

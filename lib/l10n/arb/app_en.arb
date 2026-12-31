@@ -491,5 +491,15 @@
     }
   },
   "paused": "paused",
-  "nextDate": "Next date"
+  "nextDate": "Next date",
+  "settingsPrivacy": "Privacy",
+  "appLock": "App lock",
+  "appLockSubtitle": "Ask for the phone's fingerprint, face, PIN, pattern or password",
+  "appLockUnavailable": "Set a screen lock in the phone's settings first",
+  "appLockReason": "Unlock to see your transactions",
+  "appLocked": "Gapjyk is locked",
+  "unlock": "Unlock",
+  "hideAmounts": "Hide amounts",
+  "hideAmountsSubtitle": "In the app, on home screen widgets and in budget alerts",
+  "showAmounts": "Show amounts"
 }

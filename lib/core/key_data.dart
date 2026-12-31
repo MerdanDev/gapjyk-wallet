@@ -33,6 +33,12 @@ class KeyData {
   static const String scanSave = 'scanSave';
   static const String themeMode = 'themeMode';
 
+  /// Whether the app asks for the phone's screen lock.
+  static const String appLock = 'appLock';
+
+  /// Whether amounts are shown as dots.
+  static const String hideAmounts = 'hideAmounts';
+
   /// The home-screen widget's period: a `DateFilter` name.
   static const String widgetPeriod = 'widgetPeriod';
 

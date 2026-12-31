@@ -1158,4 +1158,37 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get nextDate => 'Indiki sene';
+
+  @override
+  String get settingsPrivacy => 'Gizlinlik';
+
+  @override
+  String get appLock => 'Programma gulpy';
+
+  @override
+  String get appLockSubtitle =>
+      'Telefonyň barmak yzyny, ýüzüni, PIN koduny, nagşyny ýa-da parolyny sorar';
+
+  @override
+  String get appLockUnavailable =>
+      'Ilki telefonyň sazlamalarynda ekran gulpuny goýuň';
+
+  @override
+  String get appLockReason => 'Amallaryňyzy görmek üçin gulpy açyň';
+
+  @override
+  String get appLocked => 'Gapjyk gulply';
+
+  @override
+  String get unlock => 'Gulpy aç';
+
+  @override
+  String get hideAmounts => 'Möçberleri gizle';
+
+  @override
+  String get hideAmountsSubtitle =>
+      'Programmada, baş ekran widjetlerinde we býujet duýduryşlarynda';
+
+  @override
+  String get showAmounts => 'Möçberleri görkez';
 }

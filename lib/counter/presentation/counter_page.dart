@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/counter/counter.dart';
 import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
@@ -46,6 +46,7 @@ class _CounterPageState extends State<CounterPage> {
             ),
             title: const CounterText(),
             actions: [
+              const _HideAmountsButton(),
               const FilterButton(),
               IconButton(
                 onPressed: () {
@@ -169,6 +170,22 @@ class _CounterPageState extends State<CounterPage> {
   }
 }
 
+class _HideAmountsButton extends StatelessWidget {
+  const _HideAmountsButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final hidden = context.watch<HideAmountsCubit>().state;
+    return IconButton(
+      tooltip: hidden ? context.l10n.showAmounts : context.l10n.hideAmounts,
+      onPressed: context.read<HideAmountsCubit>().toggle,
+      icon: Icon(
+        hidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+      ),
+    );
+  }
+}
+
 class CounterText extends StatelessWidget {
   const CounterText({super.key});
 
@@ -176,10 +193,10 @@ class CounterText extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final count = context.select((CounterBloc bloc) => bloc.state.balanceCents);
-    final symbol = context.watch<CurrencyCubit>().state;
+    final amountText = context.watchAmountText();
     return FittedBox(
       child: Text(
-        formatAmount(count, symbol),
+        amountText(count),
         style: theme.textTheme.displayLarge,
       ),
     );

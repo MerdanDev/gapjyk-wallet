@@ -76,6 +76,7 @@ Lint: `very_good_analysis`.
   (`default-<key>`); restores match the rest by twin — **Deeper notes → backup**.
 - **Money is whole cents (`int`: `amountCents`, `limitCents`).** Decimals only at the edges
   (`lib/core/money.dart`, charts, JSON/xlsx — which keep decimals for old versions and Excel).
+- **Show amounts with `context.watchAmountText()`, not `formatAmount`** — or "Hide amounts" misses them.
 - **Data lives in SQLite (drift) behind `CounterRepository`.** The SharedPreferences JSON keys
   (`incomeExpenseList`, …) are a frozen pre-migration copy: never read or write data there.
   Schema change → bump `schemaVersion` with a migration. See **Deeper notes → storage**.
@@ -100,6 +101,8 @@ Lint: `very_good_analysis`.
   is offered only from the Archived section. Entries keep an archived category's label.
 - **Recurring transactions are added by themselves**, when the app opens or returns (nothing runs
   while it's closed), one per missed date. Rules: **Deeper notes → storage**.
+- **The app lock is the phone's own screen lock**, no PIN of our own — the user's choice; nothing to
+  store or forget. **Deeper notes → app lock**.
 - **Hot paths stay synchronous Dart, not SQL queries** — measured first: the cost was avoidable
   work, search needs translated names SQL can't match, and async reads meant rewriting every screen.
 
@@ -111,6 +114,8 @@ Lint: `very_good_analysis`.
   SharedPreferences, incremental writes, test databases. Load when touching persistence.
 - [receipts](.claude/docs/receipts.md) — the two OCR engines, image clean-up, what was measured,
   and what enabling PP-OCRv5 in production takes. Load when touching receipt scanning.
+- [app lock](.claude/docs/app-lock.md) — when it locks, hidden amounts, and what `MainActivity` must
+  stay. Load when touching either, or the Android activity or themes.
 - [crash reporting](.claude/docs/crash-reporting.md) — what is sent and never sent, what counts as
   a failure, the Gradle plugin. Load when touching error handling.
 - [backup](.claude/docs/backup.md) — backup/restore, the dual (private + MediaStore/Files)

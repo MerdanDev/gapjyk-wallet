@@ -1161,4 +1161,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get nextDate => 'Next date';
+
+  @override
+  String get settingsPrivacy => 'Privacy';
+
+  @override
+  String get appLock => 'App lock';
+
+  @override
+  String get appLockSubtitle =>
+      'Ask for the phone\'s fingerprint, face, PIN, pattern or password';
+
+  @override
+  String get appLockUnavailable =>
+      'Set a screen lock in the phone\'s settings first';
+
+  @override
+  String get appLockReason => 'Unlock to see your transactions';
+
+  @override
+  String get appLocked => 'Gapjyk is locked';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get hideAmounts => 'Hide amounts';
+
+  @override
+  String get hideAmountsSubtitle =>
+      'In the app, on home screen widgets and in budget alerts';
+
+  @override
+  String get showAmounts => 'Show amounts';
 }

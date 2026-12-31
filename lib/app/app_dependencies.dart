@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wallet/core/app_lock_cubit.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/device_auth.dart';
 import 'package:wallet/core/drive_auth.dart';
 import 'package:wallet/core/drive_sync.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/theme_mode_cubit.dart';
 import 'package:wallet/core/week_start_cubit.dart';
@@ -22,6 +25,7 @@ import 'package:wallet/counter/infrastructure/receipt_image_store.dart';
 import 'package:wallet/home/application/category_chart_cubit.dart';
 import 'package:wallet/home/application/notification_cubit.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
+import 'package:wallet/l10n/arb/app_localizations.dart';
 
 /// The app's state objects, built once around an open [repository] and
 /// handed to the widget tree by [provide]. The single place that knows how
@@ -29,8 +33,8 @@ import 'package:wallet/l10n/application/localization_cubit.dart';
 class AppDependencies {
   /// [deviceLocale] stands in for the phone's locale, [budgetNotifier] for
   /// the budget alert, [notifications] for the reminder plugin and
-  /// [driveAuth] for Google sign-in and [receiptImages] for the photo
-  /// folder, all for tests.
+  /// [driveAuth] for Google sign-in, [receiptImages] for the photo folder
+  /// and [deviceAuth] for the phone's screen lock, all for tests.
   AppDependencies(
     this.repository, {
     Locale Function()? deviceLocale,
@@ -38,6 +42,7 @@ class AppDependencies {
     NotificationService? notifications,
     DriveAuth? driveAuth,
     ReceiptImageStore? receiptImages,
+    DeviceAuth? deviceAuth,
   }) {
     this.receiptImages = receiptImages ?? ReceiptImageStore();
     reminders = NotificationCubit(notifications ?? NotificationService());
@@ -46,6 +51,14 @@ class AppDependencies {
         LocalizationCubit(deviceLanguage: deviceLocale?.call().languageCode);
     weekStart = WeekStartCubit(deviceLocale: deviceLocale);
     theme = ThemeModeCubit();
+    hideAmounts = HideAmountsCubit();
+    appLock = AppLockCubit(
+      deviceAuth ??
+          DeviceAuth(
+            reason: () =>
+                lookupAppLocalizations(localization.state).appLockReason,
+          ),
+    );
     widgetPeriod = WidgetPeriodCubit();
     categoryChart = CategoryChartCubit();
     categories = CounterCategoryCubit(repository);
@@ -55,6 +68,7 @@ class AppDependencies {
       categories: categories,
       localization: localization,
       currency: currency,
+      hideAmounts: hideAmounts,
       notifier: budgetNotifier,
     );
     bloc = CounterBloc(
@@ -90,6 +104,7 @@ class AppDependencies {
       categories: categories,
       budgets: budgets,
       currency: currency,
+      hideAmounts: hideAmounts,
       localization: localization,
       weekStart: weekStart,
       period: widgetPeriod,
@@ -102,6 +117,8 @@ class AppDependencies {
   late final LocalizationCubit localization;
   late final WeekStartCubit weekStart;
   late final ThemeModeCubit theme;
+  late final HideAmountsCubit hideAmounts;
+  late final AppLockCubit appLock;
   late final WidgetPeriodCubit widgetPeriod;
   late final CategoryChartCubit categoryChart;
   late final CounterCategoryCubit categories;
@@ -133,6 +150,8 @@ class AppDependencies {
           BlocProvider.value(value: localization),
           BlocProvider.value(value: weekStart),
           BlocProvider.value(value: theme),
+          BlocProvider.value(value: hideAmounts),
+          BlocProvider.value(value: appLock),
           BlocProvider.value(value: widgetPeriod),
           BlocProvider.value(value: categoryChart),
           BlocProvider.value(value: categories),
@@ -160,6 +179,8 @@ class AppDependencies {
     await categories.close();
     await weekStart.close();
     await theme.close();
+    await hideAmounts.close();
+    await appLock.close();
     await widgetPeriod.close();
     await categoryChart.close();
     await localization.close();

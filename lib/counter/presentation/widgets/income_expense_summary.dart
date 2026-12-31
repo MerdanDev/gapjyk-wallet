@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/l10n/l10n.dart';
 
@@ -90,10 +90,7 @@ class _SummaryTile extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    formatAmount(
-                      amountCents,
-                      context.watch<CurrencyCubit>().state,
-                    ),
+                    context.watchAmountText()(amountCents),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),

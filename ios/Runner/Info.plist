@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Used to scan payment receipts.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Used to unlock the app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Used to pick a receipt photo to scan.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

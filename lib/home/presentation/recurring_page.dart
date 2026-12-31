@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/counter/cubit/recurring_cubit.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/receipt_parser.dart';
@@ -93,7 +93,7 @@ class _RuleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final symbol = context.watch<CurrencyCubit>().state;
+    final amountText = context.watchAmountText();
     final description = rule.description;
     final next = DateFormat.yMMMd(Localizations.localeOf(context).languageCode)
         .format(rule.nextAt);
@@ -110,7 +110,7 @@ class _RuleTile extends StatelessWidget {
                   colorCode: category.colorCode,
                 ),
           title: Text(
-            '${formatAmount(rule.amountCents, symbol)}'
+            '${amountText(rule.amountCents)}'
             '${name == null ? '' : ' : $name'}',
           ),
           subtitle: Text(

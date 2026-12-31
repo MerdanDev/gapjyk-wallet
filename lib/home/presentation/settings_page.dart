@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:wallet/core/app_lock_cubit.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/device_auth.dart';
 import 'package:wallet/core/drive_auth.dart';
 import 'package:wallet/core/drive_sync.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/core/theme_mode_cubit.dart';
 import 'package:wallet/core/week_start_cubit.dart';
@@ -73,6 +76,15 @@ class _SettingsPageState extends State<SettingsPage> {
       },
     );
     if (symbol != null) await currency.changeSymbol(symbol);
+  }
+
+  Future<void> _toggleAppLock(BuildContext context, {required bool on}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final noScreenLock = context.l10n.appLockUnavailable;
+    final result = await context.read<AppLockCubit>().setEnabled(value: on);
+    if (on && result == DeviceAuthResult.noScreenLock) {
+      messenger.showSnackBar(SnackBar(content: Text(noScreenLock)));
+    }
   }
 
   Future<void> _toggleEncryption(
@@ -407,6 +419,21 @@ class _SettingsPageState extends State<SettingsPage> {
                 onTap: () => _pickWidgetPeriod(context, period),
               );
             },
+          ),
+          _SectionTitle(context.l10n.settingsPrivacy),
+          SwitchListTile(
+            secondary: const Icon(Icons.fingerprint),
+            title: Text(context.l10n.appLock),
+            subtitle: Text(context.l10n.appLockSubtitle),
+            value: context.watch<AppLockCubit>().state.enabled,
+            onChanged: (on) => _toggleAppLock(context, on: on),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.visibility_off_outlined),
+            title: Text(context.l10n.hideAmounts),
+            subtitle: Text(context.l10n.hideAmountsSubtitle),
+            value: context.watch<HideAmountsCubit>().state,
+            onChanged: (_) => context.read<HideAmountsCubit>().toggle(),
           ),
           _SectionTitle(context.l10n.settingsCategoriesBudgets),
           ListTile(

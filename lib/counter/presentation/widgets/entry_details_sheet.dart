@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:intl/intl.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
@@ -29,7 +28,7 @@ class EntryDetailsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final symbol = context.watch<CurrencyCubit>().state;
+    final amountText = context.watchAmountText();
     final when = DateFormat.yMMMd(Localizations.localeOf(context).languageCode)
         .add_jm()
         .format(entry.occurredAt);
@@ -45,7 +44,7 @@ class EntryDetailsSheet extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  formatAmount(entry.amountCents, symbol),
+                  amountText(entry.amountCents),
                   style: theme.textTheme.headlineMedium,
                 ),
               ),

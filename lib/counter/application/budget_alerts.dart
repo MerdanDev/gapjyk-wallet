@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/utils.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
@@ -31,11 +32,13 @@ class BudgetAlerts {
     required CounterCategoryCubit categories,
     required LocalizationCubit localization,
     required CurrencyCubit currency,
+    required HideAmountsCubit hideAmounts,
     BudgetNotifier? notifier,
   })  : _budgets = budgets,
         _categories = categories,
         _localization = localization,
-        _currency = currency {
+        _currency = currency,
+        _hideAmounts = hideAmounts {
     _notifier = notifier ?? _notify;
   }
 
@@ -43,6 +46,7 @@ class BudgetAlerts {
   final CounterCategoryCubit _categories;
   final LocalizationCubit _localization;
   final CurrencyCubit _currency;
+  final HideAmountsCubit _hideAmounts;
   late final BudgetNotifier _notifier;
 
   /// Runs [change] on [entries], then reports every category whose spend
@@ -105,7 +109,7 @@ class BudgetAlerts {
         spentBefore: spentBefore,
         spentAfter: spentAfter,
         l10n: lookupAppLocalizations(_localization.state),
-        symbol: _currency.state,
+        amountText: amountTextFor(_currency.state, hidden: _hideAmounts.state),
       );
 }
 
@@ -126,7 +130,7 @@ Future<void> maybeNotifyBudgetThreshold({
   required int spentBefore,
   required int spentAfter,
   required AppLocalizations l10n,
-  required String symbol,
+  required AmountText amountText,
 }) async {
   if (budget == null) return;
   final limit = budget.limitCents;
@@ -144,14 +148,14 @@ Future<void> maybeNotifyBudgetThreshold({
     title = l10n.budgetAlertOverTitle(name);
     body = l10n.budgetAlertOverBody(
       name,
-      formatAmount(limit, symbol),
+      amountText(limit),
     );
   } else if (crossed(warnAt)) {
     title = l10n.budgetAlertWarnTitle(name);
     body = l10n.budgetAlertWarnBody(
       name,
-      formatAmount(spentAfter, symbol),
-      formatAmount(limit, symbol),
+      amountText(spentAfter),
+      amountText(limit),
     );
     // Distinct id from the "over" alert so the warning is not overwritten if
     // both fire across separate expenses in the same month.

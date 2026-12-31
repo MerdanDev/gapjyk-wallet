@@ -96,6 +96,17 @@ class SingletonSharedPreference {
     return instance._pref.setBool(KeyData.autoBackupEnabled, value);
   }
 
+  static bool loadAppLock() => instance._pref.getBool(KeyData.appLock) ?? false;
+
+  static Future<bool> setAppLock({required bool value}) =>
+      instance._pref.setBool(KeyData.appLock, value);
+
+  static bool loadHideAmounts() =>
+      instance._pref.getBool(KeyData.hideAmounts) ?? false;
+
+  static Future<bool> setHideAmounts({required bool value}) =>
+      instance._pref.setBool(KeyData.hideAmounts, value);
+
   static DateTime? loadLastAutoBackupAt() {
     final raw = instance._pref.getString(KeyData.lastAutoBackupAt);
     return raw == null ? null : DateTime.tryParse(raw);

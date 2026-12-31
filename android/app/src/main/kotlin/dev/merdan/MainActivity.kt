@@ -5,11 +5,12 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
-import io.flutter.embedding.android.FlutterActivity
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
-import io.flutter.embedding.engine.FlutterShellArgs
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
@@ -23,9 +24,15 @@ import java.io.File
  * [ensureStoragePermission], called when the user turns backups on. Backups land in
  * Download/Gapjyk/ with date-based names, so lexical-descending order is
  * newest-first — which is how [pruneDownloads] keeps only the most recent files.
+ *
+ * A fragment activity because the app lock's system prompt needs one.
  */
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private val channelName = "dev.merdan.wallet/backup"
+    private val privacyChannelName = "dev.merdan.wallet/privacy"
+
+    /** `FlutterShellArgs.ARG_KEY_TOGGLE_IMPELLER`, which is not public. */
+    private val impellerExtra = "enable-impeller"
 
     /** Subfolder under public Downloads. Environment.DIRECTORY_DOWNLOADS is
      *  "Download", so the on-disk path is Download/Gapjyk. */
@@ -47,10 +54,14 @@ class MainActivity : FlutterActivity() {
      * shader before the first frame, which held the first launch after each
      * install or update for about 2 seconds. Phones on Vulkan keep Impeller.
      */
-    override fun getFlutterShellArgs(): FlutterShellArgs =
-        super.getFlutterShellArgs().apply {
-            if (impellerUsesOpenGl()) add(FlutterShellArgs.ARG_DISABLE_IMPELLER)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // A fragment activity takes the engine's arguments from the intent.
+        // One already there was given by hand, to compare the two.
+        if (impellerUsesOpenGl() && !intent.hasExtra(impellerExtra)) {
+            intent.putExtra(impellerExtra, false)
         }
+        super.onCreate(savedInstanceState)
+    }
 
     /** The main cases in Flutter's `android_context_dynamic_impeller.cc`. */
     private fun impellerUsesOpenGl(): Boolean =
@@ -60,6 +71,17 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            privacyChannelName,
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "hideFromRecents") {
+                hideFromRecents(call.arguments as Boolean)
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             channelName,
@@ -81,6 +103,20 @@ class MainActivity : FlutterActivity() {
             } catch (e: Exception) {
                 result.error("backup_error", e.message, null)
             }
+        }
+    }
+
+    /**
+     * Leaves the app's picture out of the recent-apps list. Before Android 13
+     * only FLAG_SECURE does that, which blocks screenshots as well.
+     */
+    private fun hideFromRecents(hide: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!hide)
+        } else if (hide) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
     }
 

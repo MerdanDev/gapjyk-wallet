@@ -1165,4 +1165,37 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get nextDate => 'Следующая дата';
+
+  @override
+  String get settingsPrivacy => 'Конфиденциальность';
+
+  @override
+  String get appLock => 'Блокировка приложения';
+
+  @override
+  String get appLockSubtitle =>
+      'Запрашивать отпечаток, лицо, PIN-код, графический ключ или пароль телефона';
+
+  @override
+  String get appLockUnavailable =>
+      'Сначала включите блокировку экрана в настройках телефона';
+
+  @override
+  String get appLockReason => 'Разблокируйте, чтобы увидеть свои операции';
+
+  @override
+  String get appLocked => 'Gapjyk заблокирован';
+
+  @override
+  String get unlock => 'Разблокировать';
+
+  @override
+  String get hideAmounts => 'Скрыть суммы';
+
+  @override
+  String get hideAmountsSubtitle =>
+      'В приложении, на виджетах и в уведомлениях о бюджете';
+
+  @override
+  String get showAmounts => 'Показать суммы';
 }
