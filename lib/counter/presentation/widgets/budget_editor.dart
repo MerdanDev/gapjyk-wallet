@@ -19,7 +19,28 @@ Future<void> showBudgetEditor(
   BuildContext context,
   CounterCategory category,
   CategoryBudget? existing,
-) async {
+) =>
+    _showEditor(
+      context,
+      id: category.uuid,
+      title: category.displayName(context.l10n),
+      existing: existing,
+    );
+
+/// [showBudgetEditor] for the limit on all of a month's spending.
+Future<void> showOverallBudgetEditor(BuildContext context) => _showEditor(
+      context,
+      id: overallBudgetId,
+      title: context.l10n.overallBudget,
+      existing: context.read<BudgetCubit>().overall,
+    );
+
+Future<void> _showEditor(
+  BuildContext context, {
+  required String id,
+  required String title,
+  required CategoryBudget? existing,
+}) async {
   // Read before the dialog: the context may be gone once it closes.
   final budgets = context.read<BudgetCubit>();
   final controller = TextEditingController(
@@ -41,7 +62,7 @@ Future<void> showBudgetEditor(
           }
 
           return AlertDialog(
-            title: Text(category.displayName(context.l10n)),
+            title: Text(title),
             content: TextField(
               controller: controller,
               autofocus: true,
@@ -89,7 +110,7 @@ Future<void> showBudgetEditor(
   );
   if (result == null) return;
   // A zero/blank limit clears the budget; the cubit treats <= 0 as "remove".
-  budgets.setBudget(categoryUuid: category.uuid, limitCents: result);
+  budgets.setBudget(categoryUuid: id, limitCents: result);
 }
 
 /// Parses the budget field into cents. Blank means 0 (clear the budget); `,`

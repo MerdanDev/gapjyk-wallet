@@ -309,7 +309,7 @@ class WidgetService {
   }
 
   /// The budget widget: how much of each budget this month has used, the
-  /// fullest first.
+  /// overall one first, then the fullest.
   Future<void> _pushBudgets() async {
     final entries = _bloc.state.entries;
     final symbol = _currency.state;
@@ -339,6 +339,24 @@ class WidgetService {
     slices.sort(
       (a, b) => (b.cents / b.limitCents!).compareTo(a.cents / a.limitCents!),
     );
+
+    final overall = _budgets.overall?.limitCents ?? 0;
+    if (overall > 0) {
+      final spent = totalSpentThisMonth(entries);
+      slices.insert(
+        0,
+        ChartSlice(
+          label: l10n.overallBudget,
+          color: const Color(0xFF2196F3),
+          cents: spent,
+          limitCents: overall,
+          note: l10n.budgetSpentOfLimit(
+            amountText(spent),
+            amountText(overall),
+          ),
+        ),
+      );
+    }
 
     final shown = (symbol, hidden, _localization.state, now.year, now.month);
     if (shown == _lastBudgets && listEquals(slices, _lastBudgetSlices)) return;

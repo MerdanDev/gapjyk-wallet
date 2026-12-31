@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/hide_amounts_cubit.dart';
@@ -31,25 +33,31 @@ class BudgetPage extends StatelessWidget {
           final expenses = context
               .read<CounterCategoryCubit>()
               .activeOf(CategoryType.expense);
-          if (expenses.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  context.l10n.budgetsEmpty,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          }
           return BlocBuilder<BudgetCubit, List<CategoryBudget>>(
             builder: (context, _) {
               return ListView.separated(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: expenses.length,
+                // The overall budget first; it needs no category.
+                itemCount: max(expenses.length, 1) + 1,
                 separatorBuilder: (_, __) => const Divider(height: 1),
                 itemBuilder: (context, index) {
-                  return _BudgetTile(category: expenses[index]);
+                  if (index == 0) {
+                    return OverallBudgetTile(
+                      spentCents: totalSpentThisMonth(
+                        context.read<CounterBloc>().state.entries,
+                      ),
+                    );
+                  }
+                  if (expenses.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        context.l10n.budgetsEmpty,
+                        textAlign: TextAlign.center,
+                      ),
+                    );
+                  }
+                  return _BudgetTile(category: expenses[index - 1]);
                 },
               );
             },
@@ -68,41 +76,93 @@ class _BudgetTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cls = Theme.of(context).colorScheme;
-    final amountText = context.watchAmountText();
     final budget = context.read<BudgetCubit>().budgetFor(category.uuid);
-    final entries = context.read<CounterBloc>().state.entries;
-    // A parent's budget covers its subcategories.
-    final spent = spentThisMonth(
-      entries,
-      context.read<CounterCategoryCubit>().withChildren(category.uuid),
-    );
-
-    final leading = CircleAvatar(
-      backgroundColor: category.colorCode != null
-          ? Color(category.colorCode!).withValues(alpha: 0.15)
-          : cls.surfaceContainerHighest,
-      child: CategoryIcon(
-        iconCode: category.iconCode ?? 0,
-        colorCode: category.colorCode,
+    return BudgetProgressTile(
+      contentPadding: category.isSubcategory
+          ? const EdgeInsetsDirectional.only(start: 40, end: 16)
+          : null,
+      leading: CircleAvatar(
+        backgroundColor: category.colorCode != null
+            ? Color(category.colorCode!).withValues(alpha: 0.15)
+            : cls.surfaceContainerHighest,
+        child: CategoryIcon(
+          iconCode: category.iconCode ?? 0,
+          colorCode: category.colorCode,
+        ),
       ),
+      title: category.displayName(context.l10n),
+      limitCents: budget?.limitCents,
+      // A parent's budget covers its subcategories.
+      spentCents: spentThisMonth(
+        context.read<CounterBloc>().state.entries,
+        context.read<CounterCategoryCubit>().withChildren(category.uuid),
+      ),
+      onTap: () => showBudgetEditor(context, category, budget),
     );
+  }
+}
 
-    final indent = category.isSubcategory
-        ? const EdgeInsetsDirectional.only(start: 40, end: 16)
-        : null;
+/// The limit on all of a month's spending, with [spentCents] of it used.
+class OverallBudgetTile extends StatelessWidget {
+  const OverallBudgetTile({required this.spentCents, super.key});
 
-    if (budget == null) {
+  final int spentCents;
+
+  @override
+  Widget build(BuildContext context) {
+    final cls = Theme.of(context).colorScheme;
+    return BudgetProgressTile(
+      leading: CircleAvatar(
+        backgroundColor: cls.primaryContainer,
+        child: Icon(Icons.savings_outlined, color: cls.onPrimaryContainer),
+      ),
+      title: context.l10n.overallBudget,
+      limitCents: context.watch<BudgetCubit>().overall?.limitCents,
+      spentCents: spentCents,
+      onTap: () => showOverallBudgetEditor(context),
+    );
+  }
+}
+
+/// How much of one budget is used, or an offer to set it.
+class BudgetProgressTile extends StatelessWidget {
+  const BudgetProgressTile({
+    required this.leading,
+    required this.title,
+    required this.limitCents,
+    required this.spentCents,
+    required this.onTap,
+    this.contentPadding,
+    super.key,
+  });
+
+  final Widget leading;
+  final String title;
+
+  /// Null when no limit is set.
+  final int? limitCents;
+  final int spentCents;
+  final VoidCallback onTap;
+  final EdgeInsetsGeometry? contentPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    final cls = Theme.of(context).colorScheme;
+    final amountText = context.watchAmountText();
+    final spent = spentCents;
+    final limit = limitCents;
+
+    if (limit == null) {
       return ListTile(
-        contentPadding: indent,
+        contentPadding: contentPadding,
         leading: leading,
-        title: Text(category.displayName(context.l10n)),
+        title: Text(title),
         subtitle: Text(context.l10n.noLimitSet),
         trailing: const Icon(Icons.add),
-        onTap: () => showBudgetEditor(context, category, null),
+        onTap: onTap,
       );
     }
 
-    final limit = budget.limitCents;
     final ratio = limit <= 0 ? 0.0 : spent / limit;
     final over = spent > limit;
     final Color barColor;
@@ -119,11 +179,11 @@ class _BudgetTile extends StatelessWidget {
         : context.l10n.budgetRemainingAmount(amountText(limit - spent));
 
     return ListTile(
-      contentPadding: indent,
+      contentPadding: contentPadding,
       leading: leading,
       title: Row(
         children: [
-          Expanded(child: Text(category.displayName(context.l10n))),
+          Expanded(child: Text(title)),
           Text(
             '${(ratio * 100).round()}%',
             style: TextStyle(
@@ -162,7 +222,7 @@ class _BudgetTile extends StatelessWidget {
         ],
       ),
       isThreeLine: true,
-      onTap: () => showBudgetEditor(context, category, budget),
+      onTap: onTap,
     );
   }
 }

@@ -1224,4 +1224,48 @@ class AppLocalizationsTk extends AppLocalizations {
   @override
   String get dailyReminderBody =>
       'Çykdajylaryňyzy ýazmaga bir minut wagt tapyň.';
+
+  @override
+  String get overallBudget => 'Tutuş aý';
+
+  @override
+  String get overallBudgetOverTitle => 'Aýlyk býujet doldy';
+
+  @override
+  String overallBudgetOverBody(String limit) {
+    return 'Siz $limit aýlyk býujetiňize ýetdiňiz.';
+  }
+
+  @override
+  String get overallBudgetWarnTitle => 'Aýlyk býujet barada duýduryş';
+
+  @override
+  String overallBudgetWarnBody(String spent, String limit) {
+    return '$limit aýlyk býujetiňizden $spent sarp etdiňiz.';
+  }
+
+  @override
+  String get trends => 'Üýtgeýiş';
+
+  @override
+  String get trendsNothingBefore => 'Heniz deňeşdirer ýaly öňki aý ýok.';
+
+  @override
+  String trendsVsMonth(String month) {
+    return 'Deňeşdirme: $month';
+  }
+
+  @override
+  String trendsVsSameDays(String month) {
+    return 'Deňeşdirme: $month, şol güne çenli';
+  }
+
+  @override
+  String get trendsNew => 'täze';
+
+  @override
+  String get trendsUnchanged => 'üýtgemedi';
+
+  @override
+  String get trendsBiggestChanges => 'Çykdajylarda iň uly üýtgeşmeler';
 }

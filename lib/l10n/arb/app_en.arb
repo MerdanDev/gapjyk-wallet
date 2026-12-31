@@ -511,5 +511,21 @@
   "dailyReminderTime": "Time",
   "dailyReminderNotAllowed": "Allow notifications for Gapjyk in the phone's settings",
   "dailyReminderTitle": "How was today?",
-  "dailyReminderBody": "Take a moment to record what you spent."
+  "dailyReminderBody": "Take a moment to record what you spent.",
+  "overallBudget": "Whole month",
+  "overallBudgetOverTitle": "Monthly budget reached",
+  "overallBudgetOverBody": "You've reached your monthly budget of {limit}.",
+  "@overallBudgetOverBody": {"placeholders": {"limit": {"type": "String"}}},
+  "overallBudgetWarnTitle": "Monthly budget alert",
+  "overallBudgetWarnBody": "You've used {spent} of your {limit} monthly budget.",
+  "@overallBudgetWarnBody": {"placeholders": {"spent": {"type": "String"}, "limit": {"type": "String"}}},
+  "trends": "Trends",
+  "trendsNothingBefore": "No earlier month to compare with yet.",
+  "trendsVsMonth": "Compared with {month}",
+  "@trendsVsMonth": {"placeholders": {"month": {"type": "String"}}},
+  "trendsVsSameDays": "Compared with {month}, up to the same day",
+  "@trendsVsSameDays": {"placeholders": {"month": {"type": "String"}}},
+  "trendsNew": "new",
+  "trendsUnchanged": "no change",
+  "trendsBiggestChanges": "Biggest changes in spending"
 }

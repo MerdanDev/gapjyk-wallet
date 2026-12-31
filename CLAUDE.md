@@ -106,6 +106,8 @@ Lint: `very_good_analysis`.
   store or forget. **Deeper notes → app lock**.
 - **Deleting a transaction asks nothing and offers Undo** (`deleteEntryWithUndo`). Deletions without
   an undo (categories for good, rules, reminders) still ask.
+- **A running month is compared up to the same day of the last one** (Trends, `compareMonths`) —
+  against a whole month, spending would look low until the last day.
 - **Hot paths stay synchronous Dart, not SQL queries** — measured first: the cost was avoidable
   work, search needs translated names SQL can't match, and async reads meant rewriting every screen.
 

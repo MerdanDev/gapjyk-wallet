@@ -160,6 +160,10 @@ work off the pre-`runApp` path unless the first frame genuinely needs it — a
 blocking call there is what stranded the app on the splash screen (FCM
 `getToken`, fixed in 2.1.0).
 
+**Reminders** (daily and one-off) use exact alarms only where no permission is needed, before
+Android 12: there Android may hold an inexact one set a day ahead for up to 18 hours (measured
+on Android 10). `DailyReminderCubit.start` schedules the daily one again at every open.
+
 **Measure startup on a release build only.** On a Huawei MAR-LX1M (Android 10) release starts
 in about 0.8 s, of which our Dart code is about 0.25 s; profile and debug builds are debuggable
 and take 3-8 s, mostly Android opening unshrunk dex files. Wait 8 s before killing the app, or
