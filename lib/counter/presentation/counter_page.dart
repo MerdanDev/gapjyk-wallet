@@ -84,6 +84,9 @@ class _CounterPageState extends State<CounterPage> {
                           previous.dateFilter != current.dateFilter,
                       builder: (context, state) {
                         return SegmentedButton<DateFilter>(
+                          // Beside the icon, the check mark overflows a
+                          // narrow phone.
+                          showSelectedIcon: false,
                           segments: DateFilter.values
                               .map(
                                 (e) => ButtonSegment<DateFilter>(

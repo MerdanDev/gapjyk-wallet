@@ -52,7 +52,8 @@ Lint: `very_good_analysis`.
   isolate in random order. Each test builds its own state: `app = await createTestApp()` in
   `setUp` (not in a `testWidgets` body: it waits on real time), then `pumpApp(w, app: app)`.
 - **`bootstrap.dart` must not block the first frame** — a blocking pre-`runApp` call strands
-  the app on the splash screen. Allowed list and `_guard`: **Deeper notes → backup**.
+  the app on the splash screen. Allowed list, `_guard`, how to
+  measure startup, and why some phones skip Impeller: **Deeper notes → backup**.
 - **Report a swallowed failure with `CrashReporter.report`, never `FirebaseCrashlytics`** — error
   messages quote amounts and descriptions, so only type, code and stack go out.
 - **A transaction's date is `updatedAt` (via `IncomeExpense.occurredAt`), not `createdAt`.**

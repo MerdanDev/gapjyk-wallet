@@ -9,6 +9,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.FlutterShellArgs
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
@@ -40,6 +41,22 @@ class MainActivity : FlutterActivity() {
 
     /** Reply for an in-flight storage permission request, if any. */
     private var pendingPermissionResult: MethodChannel.Result? = null
+
+    /**
+     * Draws with Skia where Impeller would use OpenGL: there it compiles every
+     * shader before the first frame, which held the first launch after each
+     * install or update for about 2 seconds. Phones on Vulkan keep Impeller.
+     */
+    override fun getFlutterShellArgs(): FlutterShellArgs =
+        super.getFlutterShellArgs().apply {
+            if (impellerUsesOpenGl()) add(FlutterShellArgs.ARG_DISABLE_IMPELLER)
+        }
+
+    /** The main cases in Flutter's `android_context_dynamic_impeller.cc`. */
+    private fun impellerUsesOpenGl(): Boolean =
+        Build.MANUFACTURER.equals("HUAWEI", ignoreCase = true) ||
+            (Build.VERSION.SDK_INT < Build.VERSION_CODES.S &&
+                Build.HARDWARE.startsWith("mt", ignoreCase = true))
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

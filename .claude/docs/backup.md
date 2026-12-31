@@ -159,6 +159,17 @@ work off the pre-`runApp` path unless the first frame genuinely needs it — a
 blocking call there is what stranded the app on the splash screen (FCM
 `getToken`, fixed in 2.1.0).
 
+**Measure startup on a release build only.** On a Huawei MAR-LX1M (Android 10) release starts
+in about 0.8 s, of which our Dart code is about 0.25 s; profile and debug builds are debuggable
+and take 3-8 s, mostly Android opening unshrunk dex files. Wait 8 s before killing the app, or
+the driver's shader cache isn't saved and every launch looks like the first one.
+
+**First launch after an install or update** also compiles shaders. Impeller on OpenGL does all of
+them before the first frame (3.3 s to start; 1.5 s with Skia), so `MainActivity` turns Impeller off
+on phones where Flutter picks OpenGL: Huawei, and MediaTek below Android 12. The
+`ImpellerLazyShaderInitialization` manifest flag does not help: OpenGL ignores it in 3.41.9.
+Flutter has deprecated the opt-out, so check it still works, or is still needed, on each upgrade.
+
 ## Tests
 `test/core/office_encryption_test.dart` covers the format (with a low
 `spinCount` for speed); `test/home/backup_restore_flow_test.dart` the unlock

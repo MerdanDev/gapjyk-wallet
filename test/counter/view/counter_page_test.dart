@@ -19,6 +19,20 @@ void main() {
       expect(find.byType(CounterPage), findsOneWidget);
     });
 
+    testWidgets('the date filter fits a narrow phone', (tester) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(360, 770);
+      addTearDown(tester.view.reset);
+      await tester.pumpApp(const CounterPage(), app: app);
+      for (final filter in DateFilter.values) {
+        if (filter == DateFilter.custom) continue; // Opens a date picker.
+        await tester.tap(find.byIcon(filter.iconData));
+        // An overflow fails the test.
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('the date filter and search narrow the list and totals',
         (tester) async {
       await tester.runAsync(() async {
