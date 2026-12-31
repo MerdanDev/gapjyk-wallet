@@ -27,11 +27,11 @@ img.Image prepareForOcr(
   );
 }
 
-/// Turns a photo of a receipt into a clean page for Tesseract: the
-/// [straightenReceiptPhoto] page with shadows evened out and faint print
-/// mended.
+/// Turns a photo of a receipt into a clean page for Tesseract: straightened,
+/// with shadows evened out and faint print mended.
 ///
-/// Pure Dart and CPU-heavy: call it in an isolate.
+/// Returns one grey byte per pixel. Pure Dart and CPU-heavy: call it in an
+/// isolate.
 img.Image cleanReceiptPhoto(img.Image photo) {
   final page = _straighten(photo);
   final pixels = page.getBytes();
@@ -42,21 +42,9 @@ img.Image cleanReceiptPhoto(img.Image photo) {
 
 /// Finds the paper in a photo of a receipt, blanks everything around it (a
 /// wooden table's grain reads as text), straightens it and scales the text to
-/// a size OCR reads well. The print itself is left as it was: PP-OCR reads it
-/// better that way. A photo where no paper stands out is used whole.
+/// a size OCR reads well. A photo where no paper stands out is used whole.
 ///
-/// Returns one grey byte per pixel. CPU-heavy: call it in an isolate.
-img.Image straightenReceiptPhoto(img.Image photo) {
-  final page = _straighten(photo);
-  final pixels = page.getBytes();
-  for (var i = 0; i < pixels.length; i++) {
-    if (pixels[i] == 0) pixels[i] = 255;
-  }
-  return page;
-}
-
-/// The straightened page, with 0 for every pixel off the paper and nowhere
-/// else.
+/// The result has 0 for every pixel off the paper and nowhere else.
 img.Image _straighten(img.Image photo) {
   final w = photo.width;
   final h = photo.height;

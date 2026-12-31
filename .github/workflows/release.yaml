@@ -10,8 +10,8 @@ on:
   push:
     tags:
       - "v*"
-  # Manual runs build and upload nothing, so the workflow can be exercised
-  # without spending a version number.
+  # Manual runs publish nothing: they leave the APK and the Play bundle as
+  # artifacts of the run, to test before spending a version number.
   workflow_dispatch:
 
 jobs:
@@ -101,6 +101,20 @@ jobs:
           mv build/app/outputs/flutter-apk/app-production-release.apk \
              "gapjyk-wallet-${{ steps.version.outputs.name }}.apk"
 
+      # For Google Play, uploaded there by hand. All ABIs: see above.
+      - name: 📦 Build Play bundle
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/release-keystore.jks
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEYSTORE_PRIVATE_KEY_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PRIVATE_KEY_PASSWORD }}
+        run: |
+          flutter build appbundle --release \
+            --flavor production \
+            --target lib/main_production.dart
+          mv build/app/outputs/bundle/productionRelease/app-production-release.aab \
+             "gapjyk-wallet-${{ steps.version.outputs.name }}.aab"
+
       # always(), so a failed build does not leave the decoded key on the runner.
       - name: 🧹 Remove keystore
         if: always()
@@ -111,6 +125,14 @@ jobs:
         with:
           name: gapjyk-wallet-apk
           path: gapjyk-wallet-*.apk
+          if-no-files-found: error
+
+      # An artifact of the run, not part of the public release.
+      - name: ⬆️ Upload Play bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: gapjyk-wallet-aab
+          path: gapjyk-wallet-*.aab
           if-no-files-found: error
 
   release:

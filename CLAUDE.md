@@ -3,7 +3,7 @@
 **What it is:** Flutter personal-finance app — balance tracking, budgets, a transaction
 calendar, and receipt scanning (OCR). Ships on Play Store. Scaffolded with Very Good CLI.
 **Stack:** Flutter · bloc + flutter_bloc (state) · Firebase (core/analytics/messaging/crashlytics) ·
-flutter_onnxruntime + flutter_tesseract_ocr (receipt OCR) · syncfusion_flutter_charts · flutter_local_notifications ·
+flutter_tesseract_ocr (receipt OCR) · syncfusion_flutter_charts · flutter_local_notifications ·
 home_widget · drift/SQLite (data) · shared_preferences (settings) · flutter_secure_storage +
 pointycastle (backup password/encryption) · google_sign_in + http (Drive sync) · intl/l10n.
 Lint: `very_good_analysis`.
@@ -19,7 +19,7 @@ Lint: `very_good_analysis`.
 | Localizations | `flutter gen-l10n` after ARB edits (`lib/l10n/arb/`) |
 | DB codegen | `dart run build_runner build` after editing `lib/core/database/`; commit the `.g.dart` |
 | Build | `flutter build appbundle --flavor production --target lib/main_production.dart` |
-| Release APK | tag `vX.Y.Z` matching `pubspec.yaml`; `release.yaml` builds and publishes it |
+| Release | tag `vX.Y.Z` matching `pubspec.yaml`: `release.yaml` publishes the APK and keeps the Play bundle as the run's `gapjyk-wallet-aab` artifact. Run by hand, it only builds both |
 
 ## Architecture
 - **Feature-first** (`lib/{counter,home,onboarding,l10n}`, shared code in `lib/core`), each
@@ -39,8 +39,8 @@ Lint: `very_good_analysis`.
 - `lib/counter/` is the **core transactions feature** despite its scaffold name (only
   `CounterCubit` is scaffold). `CounterBloc.state.entries`: every entry, unfiltered; the main
   page's list: `TransactionFilterCubit`; `BudgetAlerts.check` wraps user edits, not restores.
-- **Receipt scan has two engines**: PP-OCRv5 (development builds only, on trial) and Tesseract,
-  its fallback and the only one in production. Load **Deeper notes → receipts** before touching it.
+- **Receipts are read by Tesseract**; PP-OCRv5 read better but was taken out for its size. Load
+  **Deeper notes → receipts** before touching either.
 - **Dev builds back up to a separate "Gapjyk Dev" Drive folder** (`DriveClient.folderName`, by
   `appFlavor`): both flavors share a Google project, so in one folder they overwrote each other.
   A build run without `--flavor` counts as production.
@@ -117,8 +117,8 @@ Lint: `very_good_analysis`.
   happens when a period ends. Load when touching `WidgetService` or the native widgets.
 - [storage](.claude/docs/storage.md) — SQLite schema, the one-time migration from
   SharedPreferences, incremental writes, test databases. Load when touching persistence.
-- [receipts](.claude/docs/receipts.md) — the two OCR engines, image clean-up, what was measured,
-  and what enabling PP-OCRv5 in production takes. Load when touching receipt scanning.
+- [receipts](.claude/docs/receipts.md) — Tesseract, image clean-up, what was measured, and how
+  to bring PP-OCRv5 back. Load when touching receipt scanning.
 - [app lock](.claude/docs/app-lock.md) — when it locks, hidden amounts, and what `MainActivity` must
   stay. Load when touching either, or the Android activity or themes.
 - [crash reporting](.claude/docs/crash-reporting.md) — what is sent and never sent, what counts as

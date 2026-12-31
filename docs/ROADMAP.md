@@ -15,7 +15,7 @@ are not commitments. Remove each item when it ships.
 |---|---|
 | Transactions | Multiple accounts (cash/card) with transfers, tags, split transactions |
 | Budgets | Weekly or yearly periods, carrying unspent money over, savings goals |
-| Receipt scanning | Read the date and merchant (suggest a category), include photos in backups, PP-OCRv5 in production too (on trial in development builds) |
+| Receipt scanning | Read the date and merchant (suggest a category), include photos in backups, a better reader than Tesseract (PP-OCRv5 was tried, see `.claude/docs/receipts.md`) |
 | Calendar and charts | Tap a day to add an entry already dated, yearly trends |
 | Reminders | Editing reminders |
 | Privacy and settings | "Delete all data" |
