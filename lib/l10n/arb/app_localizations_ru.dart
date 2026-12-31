@@ -1230,4 +1230,49 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get dailyReminderBody => 'Найдите минуту, чтобы записать расходы.';
+
+  @override
+  String get overallBudget => 'Весь месяц';
+
+  @override
+  String get overallBudgetOverTitle => 'Месячный бюджет исчерпан';
+
+  @override
+  String overallBudgetOverBody(String limit) {
+    return 'Вы достигли месячного бюджета $limit.';
+  }
+
+  @override
+  String get overallBudgetWarnTitle => 'Месячный бюджет на исходе';
+
+  @override
+  String overallBudgetWarnBody(String spent, String limit) {
+    return 'Потрачено $spent из месячного бюджета $limit.';
+  }
+
+  @override
+  String get trends => 'Динамика';
+
+  @override
+  String get trendsNothingBefore =>
+      'Пока нет предыдущего месяца для сравнения.';
+
+  @override
+  String trendsVsMonth(String month) {
+    return 'Сравнение: $month';
+  }
+
+  @override
+  String trendsVsSameDays(String month) {
+    return 'Сравнение: $month, по тот же день';
+  }
+
+  @override
+  String get trendsNew => 'новое';
+
+  @override
+  String get trendsUnchanged => 'без изменений';
+
+  @override
+  String get trendsBiggestChanges => 'Где расходы изменились сильнее всего';
 }

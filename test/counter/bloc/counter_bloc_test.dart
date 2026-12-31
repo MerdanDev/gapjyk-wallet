@@ -221,7 +221,7 @@ void main() {
         required spentBefore,
         required spentAfter,
       }) async {
-        alerts.add((category.uuid, spentBefore, spentAfter));
+        alerts.add((category!.uuid, spentBefore, spentAfter));
       });
       app.budgets.setBudget(categoryUuid: categoryUuid, limitCents: 10000);
     });

@@ -40,6 +40,9 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
     return null;
   }
 
+  /// The limit on all of a month's spending, or null if none is set.
+  CategoryBudget? get overall => budgetFor(overallBudgetId);
+
   /// Creates or updates the monthly limit for [categoryUuid], in cents. A
   /// non-positive limit clears the budget instead (treated as "no limit").
   void setBudget({required String categoryUuid, required int limitCents}) {
@@ -121,6 +124,10 @@ class BudgetCubit extends Cubit<List<CategoryBudget>> {
     };
     final update = <CategoryBudget>[];
     for (final b in state) {
+      if (b.categoryUuid == overallBudgetId) {
+        update.add(b);
+        continue;
+      }
       final category = categories.resolve(b.categoryUuid);
       if (category == null) continue;
       if (category.uuid == b.categoryUuid) {
@@ -158,3 +165,15 @@ int spentThisMonth(
   }
   return total;
 }
+
+/// All of this calendar month's spending in [entries], in positive cents.
+int totalSpentThisMonth(Iterable<IncomeExpense> entries) {
+  final now = DateTime.now();
+  return totalSpent(entries.where((e) => isSameMonth(now, e.occurredAt)));
+}
+
+/// The expenses among [entries], in positive cents.
+int totalSpent(Iterable<IncomeExpense> entries) => entries.fold(
+      0,
+      (total, e) => e.amountCents < 0 ? total - e.amountCents : total,
+    );

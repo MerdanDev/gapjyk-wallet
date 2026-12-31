@@ -1,9 +1,15 @@
 import 'package:equatable/equatable.dart';
 import 'package:wallet/core/money.dart';
 
+/// Stands in for a category uuid in the budget that covers all spending.
+/// Kept as an ordinary budget row, so the database and backups need nothing
+/// new; a version of the app without it drops the row as an orphan.
+const String overallBudgetId = 'overall';
+
 /// A monthly spending limit for a single expense category.
 ///
-/// [categoryUuid] links the budget to its `CounterCategory`; the limit resets
+/// [categoryUuid] links the budget to its `CounterCategory`, or is
+/// [overallBudgetId]; the limit resets
 /// implicitly every calendar month (spending is recomputed from the current
 /// month's transactions, so no per-period record is stored).
 class CategoryBudget extends Equatable {

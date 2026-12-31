@@ -2361,6 +2361,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Take a moment to record what you spent.'**
   String get dailyReminderBody;
+
+  /// No description provided for @overallBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole month'**
+  String get overallBudget;
+
+  /// No description provided for @overallBudgetOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly budget reached'**
+  String get overallBudgetOverTitle;
+
+  /// No description provided for @overallBudgetOverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached your monthly budget of {limit}.'**
+  String overallBudgetOverBody(String limit);
+
+  /// No description provided for @overallBudgetWarnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly budget alert'**
+  String get overallBudgetWarnTitle;
+
+  /// No description provided for @overallBudgetWarnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used {spent} of your {limit} monthly budget.'**
+  String overallBudgetWarnBody(String spent, String limit);
+
+  /// No description provided for @trends.
+  ///
+  /// In en, this message translates to:
+  /// **'Trends'**
+  String get trends;
+
+  /// No description provided for @trendsNothingBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier month to compare with yet.'**
+  String get trendsNothingBefore;
+
+  /// No description provided for @trendsVsMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with {month}'**
+  String trendsVsMonth(String month);
+
+  /// No description provided for @trendsVsSameDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Compared with {month}, up to the same day'**
+  String trendsVsSameDays(String month);
+
+  /// No description provided for @trendsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'new'**
+  String get trendsNew;
+
+  /// No description provided for @trendsUnchanged.
+  ///
+  /// In en, this message translates to:
+  /// **'no change'**
+  String get trendsUnchanged;
+
+  /// No description provided for @trendsBiggestChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Biggest changes in spending'**
+  String get trendsBiggestChanges;
 }
 
 class _AppLocalizationsDelegate

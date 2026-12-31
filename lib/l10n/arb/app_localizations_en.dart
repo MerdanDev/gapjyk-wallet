@@ -1226,4 +1226,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dailyReminderBody => 'Take a moment to record what you spent.';
+
+  @override
+  String get overallBudget => 'Whole month';
+
+  @override
+  String get overallBudgetOverTitle => 'Monthly budget reached';
+
+  @override
+  String overallBudgetOverBody(String limit) {
+    return 'You\'ve reached your monthly budget of $limit.';
+  }
+
+  @override
+  String get overallBudgetWarnTitle => 'Monthly budget alert';
+
+  @override
+  String overallBudgetWarnBody(String spent, String limit) {
+    return 'You\'ve used $spent of your $limit monthly budget.';
+  }
+
+  @override
+  String get trends => 'Trends';
+
+  @override
+  String get trendsNothingBefore => 'No earlier month to compare with yet.';
+
+  @override
+  String trendsVsMonth(String month) {
+    return 'Compared with $month';
+  }
+
+  @override
+  String trendsVsSameDays(String month) {
+    return 'Compared with $month, up to the same day';
+  }
+
+  @override
+  String get trendsNew => 'new';
+
+  @override
+  String get trendsUnchanged => 'no change';
+
+  @override
+  String get trendsBiggestChanges => 'Biggest changes in spending';
 }

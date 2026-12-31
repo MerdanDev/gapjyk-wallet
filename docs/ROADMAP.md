@@ -14,8 +14,8 @@ are not commitments. Remove each item when it ships.
 | Area | Ideas |
 |---|---|
 | Transactions | Multiple accounts (cash/card) with transfers, tags, split transactions |
-| Budgets | Weekly or yearly periods, carrying unspent money over, an overall monthly budget, savings goals |
+| Budgets | Weekly or yearly periods, carrying unspent money over, savings goals |
 | Receipt scanning | Read the date and merchant (suggest a category), include photos in backups, PP-OCRv5 in production too (on trial in development builds) |
-| Calendar and charts | Tap a day to add an entry already dated, month-over-month and yearly trends |
+| Calendar and charts | Tap a day to add an entry already dated, yearly trends |
 | Reminders | Editing reminders |
 | Privacy and settings | "Delete all data" |

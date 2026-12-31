@@ -422,5 +422,17 @@
   "dailyReminderTime": "Время",
   "dailyReminderNotAllowed": "Разрешите уведомления для Gapjyk в настройках телефона",
   "dailyReminderTitle": "Как прошёл день?",
-  "dailyReminderBody": "Найдите минуту, чтобы записать расходы."
+  "dailyReminderBody": "Найдите минуту, чтобы записать расходы.",
+  "overallBudget": "Весь месяц",
+  "overallBudgetOverTitle": "Месячный бюджет исчерпан",
+  "overallBudgetOverBody": "Вы достигли месячного бюджета {limit}.",
+  "overallBudgetWarnTitle": "Месячный бюджет на исходе",
+  "overallBudgetWarnBody": "Потрачено {spent} из месячного бюджета {limit}.",
+  "trends": "Динамика",
+  "trendsNothingBefore": "Пока нет предыдущего месяца для сравнения.",
+  "trendsVsMonth": "Сравнение: {month}",
+  "trendsVsSameDays": "Сравнение: {month}, по тот же день",
+  "trendsNew": "новое",
+  "trendsUnchanged": "без изменений",
+  "trendsBiggestChanges": "Где расходы изменились сильнее всего"
 }

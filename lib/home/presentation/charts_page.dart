@@ -16,7 +16,9 @@ import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
 import 'package:wallet/counter/presentation/widgets/budget_editor.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
+import 'package:wallet/home/presentation/budget_page.dart';
 import 'package:wallet/home/presentation/category_chart_view.dart';
+import 'package:wallet/home/presentation/trends_view.dart';
 import 'package:wallet/l10n/l10n.dart';
 
 class CandleChartPage extends StatefulWidget {
@@ -45,9 +47,8 @@ class CandleChartPageState extends State<CandleChartPage> {
     // the budget-progress list has room to breathe on tall phones.
     final areaHeight =
         (MediaQuery.sizeOf(context).height * 0.68).clamp(420.0, 720.0);
-    final chartHeight = areaHeight - 90;
     return DefaultTabController(
-      length: 3,
+      length: 4,
       initialIndex: current,
       child: Scaffold(
         appBar: AppBar(
@@ -58,19 +59,19 @@ class CandleChartPageState extends State<CandleChartPage> {
                 current = value;
               });
             },
+            // Four of them: long names shrink rather than being cut off.
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
             tabs: [
-              Tab(
-                text: context.l10n.balance,
-                icon: const Icon(Icons.show_chart),
-              ),
-              Tab(
-                text: context.l10n.categories,
-                icon: const Icon(Icons.space_dashboard_outlined),
-              ),
-              Tab(
-                text: context.l10n.budgets,
-                icon: const Icon(Icons.savings_outlined),
-              ),
+              for (final (name, icon) in [
+                (context.l10n.balance, Icons.show_chart),
+                (context.l10n.categories, Icons.space_dashboard_outlined),
+                (context.l10n.budgets, Icons.savings_outlined),
+                (context.l10n.trends, Icons.bar_chart),
+              ])
+                Tab(
+                  icon: Icon(icon),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(name)),
+                ),
             ],
           ),
         ),
@@ -92,7 +93,6 @@ class CandleChartPageState extends State<CandleChartPage> {
                     final pageData = pageDataList[index];
                     final locale = context.l10n.localeName;
                     return Column(
-                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
                         const SizedBox(
@@ -111,8 +111,7 @@ class CandleChartPageState extends State<CandleChartPage> {
                         const SizedBox(
                           height: 16,
                         ),
-                        SizedBox(
-                          height: chartHeight,
+                        Expanded(
                           child: Padding(
                             padding: const EdgeInsets.only(right: 16, left: 6),
                             child: switch (current) {
@@ -127,7 +126,10 @@ class CandleChartPageState extends State<CandleChartPage> {
                                   onTypeChanged: (type) =>
                                       setState(() => categoryType = type),
                                 ),
-                              _ => RadialChartWidget(data: pageData.data),
+                              2 => RadialChartWidget(data: pageData.data),
+                              _ => TrendsView(
+                                  months: pageDataList.sublist(index),
+                                ),
                             },
                           ),
                         ),
@@ -202,19 +204,9 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
       }
     }
 
+    final overall = OverallBudgetTile(spentCents: totalSpent(widget.data));
     if (budgeted.isEmpty && unbudgeted.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            context.l10n.budgetChartUnassignedNotice,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ),
-      );
+      return ListView(children: [overall]);
     }
 
     final amountText = context.watchAmountText();
@@ -231,6 +223,7 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       children: [
+        overall,
         if (slices.isNotEmpty) ...[
           const SizedBox(height: 8),
           _BudgetRings(

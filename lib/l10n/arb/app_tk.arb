@@ -422,5 +422,17 @@
   "dailyReminderTime": "Wagt",
   "dailyReminderNotAllowed": "Telefonyň sazlamalarynda Gapjyk üçin bildirişlere rugsat beriň",
   "dailyReminderTitle": "Günüňiz nähili geçdi?",
-  "dailyReminderBody": "Çykdajylaryňyzy ýazmaga bir minut wagt tapyň."
+  "dailyReminderBody": "Çykdajylaryňyzy ýazmaga bir minut wagt tapyň.",
+  "overallBudget": "Tutuş aý",
+  "overallBudgetOverTitle": "Aýlyk býujet doldy",
+  "overallBudgetOverBody": "Siz {limit} aýlyk býujetiňize ýetdiňiz.",
+  "overallBudgetWarnTitle": "Aýlyk býujet barada duýduryş",
+  "overallBudgetWarnBody": "{limit} aýlyk býujetiňizden {spent} sarp etdiňiz.",
+  "trends": "Üýtgeýiş",
+  "trendsNothingBefore": "Heniz deňeşdirer ýaly öňki aý ýok.",
+  "trendsVsMonth": "Deňeşdirme: {month}",
+  "trendsVsSameDays": "Deňeşdirme: {month}, şol güne çenli",
+  "trendsNew": "täze",
+  "trendsUnchanged": "üýtgemedi",
+  "trendsBiggestChanges": "Çykdajylarda iň uly üýtgeşmeler"
 }

@@ -161,6 +161,19 @@ class NotificationService {
     return notificationsPlugin.cancel(id: id);
   }
 
+  /// Exact where that needs no permission of the user's (before Android 12):
+  /// there an inexact alarm set a day ahead may come many hours late. Later
+  /// versions keep an inexact one within about an hour.
+  Future<AndroidScheduleMode> _scheduleMode() async {
+    final exact = await notificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.canScheduleExactNotifications();
+    return exact ?? false
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
   /// Shows a notification every day at [hour]:[minute], replacing the one
   /// scheduled with the same [id].
   Future<void> scheduleDaily({
@@ -169,7 +182,7 @@ class NotificationService {
     required int minute,
     required String title,
     required String body,
-  }) {
+  }) async {
     final now = DateTime.now();
     var next = DateTime(now.year, now.month, now.day, hour, minute);
     if (!next.isAfter(now)) {
@@ -181,7 +194,7 @@ class NotificationService {
       body: body,
       scheduledDate: tz.TZDateTime.from(next, tz.local),
       notificationDetails: notificationDetails(),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: await _scheduleMode(),
       matchDateTimeComponents: DateTimeComponents.time,
     );
   }
@@ -202,7 +215,7 @@ class NotificationService {
         tz.local,
       ),
       notificationDetails: notificationDetails(),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: await _scheduleMode(),
     );
   }
 }

@@ -53,6 +53,12 @@ schema, or anything that reads/writes transactions, categories or budgets.
 - When it can't open, `bootstrap` shows `DatabaseErrorApp` (try again) and runs
   nothing else, so no backup of an empty app replaces a good one.
 
+## The overall budget
+A `CategoryBudget` whose `categoryUuid` is `overallBudgetId` (`'overall'`), read
+with `BudgetCubit.overall`. An ordinary row, so the schema and the backup sheet
+needed no change; older versions prune it as an orphan. Code that goes through
+`BudgetCubit.state` must expect a budget without a category.
+
 ## Deleting an entry
 - A swipe sends `RemoveEvent(undoable: true)`; Undo sends `UndoRemoveEvent`, which
   stamps `editedAt` so a backup made in between can't delete it again on a merge.
