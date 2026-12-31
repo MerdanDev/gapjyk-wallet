@@ -10,6 +10,7 @@ import 'package:home_widget/home_widget.dart';
 import 'package:intl/intl.dart';
 import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/core/week_start_cubit.dart';
@@ -53,6 +54,7 @@ class WidgetService {
     required CounterCategoryCubit categories,
     required BudgetCubit budgets,
     required CurrencyCubit currency,
+    required HideAmountsCubit hideAmounts,
     required LocalizationCubit localization,
     required WeekStartCubit weekStart,
     required WidgetPeriodCubit period,
@@ -60,6 +62,7 @@ class WidgetService {
         _categories = categories,
         _budgets = budgets,
         _currency = currency,
+        _hideAmounts = hideAmounts,
         _localization = localization,
         _weekStart = weekStart,
         _period = period;
@@ -68,6 +71,7 @@ class WidgetService {
   final CounterCategoryCubit _categories;
   final BudgetCubit _budgets;
   final CurrencyCubit _currency;
+  final HideAmountsCubit _hideAmounts;
   final LocalizationCubit _localization;
   final WeekStartCubit _weekStart;
   final WidgetPeriodCubit _period;
@@ -166,6 +170,7 @@ class WidgetService {
       _categories.stream,
       _budgets.stream,
       _currency.stream,
+      _hideAmounts.stream,
       _localization.stream,
       _weekStart.stream,
       _period.stream,
@@ -204,6 +209,8 @@ class WidgetService {
   Future<void> _pushTotals() async {
     final entries = _bloc.state.entries;
     final symbol = _currency.state;
+    final hidden = _hideAmounts.state;
+    final amountText = amountTextFor(symbol, hidden: hidden);
     final all = totalsIn(entries, null);
     final balance = all.income - all.expense;
     final period = _period.state.periodAround(
@@ -214,24 +221,34 @@ class WidgetService {
 
     // Most edits (a description, say) leave the totals alone; only push when
     // something the widget shows has changed.
-    final shown =
-        (balance, totals, symbol, _localization.state, _period.state, period);
+    final shown = (
+      balance,
+      totals,
+      symbol,
+      hidden,
+      _localization.state,
+      _period.state,
+      period
+    );
     if (shown == _lastTotals) return;
     _lastTotals = shown;
     try {
       // In the app's own language, which can differ from the phone's.
       final l10n = _localizations();
       await _save({
-        _kBalance: formatAmount(balance, symbol),
-        _kIncome: formatAmount(totals.income, symbol),
-        _kExpense: formatAmount(totals.expense, symbol),
-        _kZero: formatAmount(0, symbol),
+        _kBalance: amountText(balance),
+        _kIncome: amountText(totals.income),
+        _kExpense: amountText(totals.expense),
+        _kZero: amountText(0),
         _kPeriodLabel: widgetPeriodLabel(l10n, _period.state),
         _kPeriodEnd: _millis(period?.$2),
         _kAddExpenseLabel: l10n.addExpense,
         _kAddIncomeLabel: l10n.addIncome,
       });
-      await HomeWidget.saveWidgetData<bool>(_kBalanceNegative, balance < 0);
+      await HomeWidget.saveWidgetData<bool>(
+        _kBalanceNegative,
+        !hidden && balance < 0,
+      );
       await _update(_balanceWidget);
     } on Object catch (error, stack) {
       _lastTotals = null;
@@ -245,6 +262,8 @@ class WidgetService {
   Future<void> _pushCharts() async {
     final entries = _bloc.state.entries;
     final symbol = _currency.state;
+    final hidden = _hideAmounts.state;
+    final amountText = amountTextFor(symbol, hidden: hidden);
     final month = latestExpenseMonth(entries, DateTime.now());
     final totals = totalsIn(entries, month);
     final l10n = _localizations();
@@ -259,15 +278,15 @@ class WidgetService {
       l10n,
     );
 
-    final shown = (totals, symbol, _localization.state, month);
+    final shown = (totals, symbol, hidden, _localization.state, month);
     if (shown == _lastCharts && listEquals(slices, _lastSlices)) return;
     _lastCharts = shown;
     _lastSlices = slices;
     try {
       await _save({
         _kChartTitle: await _monthName(month.$1),
-        _kChartIncome: formatAmount(totals.income, symbol),
-        _kChartExpense: formatAmount(totals.expense, symbol),
+        _kChartIncome: amountText(totals.income),
+        _kChartExpense: amountText(totals.expense),
         _kChartEmpty: l10n.noData,
       });
       for (final chart in CategoryChart.values) {
@@ -294,6 +313,8 @@ class WidgetService {
   Future<void> _pushBudgets() async {
     final entries = _bloc.state.entries;
     final symbol = _currency.state;
+    final hidden = _hideAmounts.state;
+    final amountText = amountTextFor(symbol, hidden: hidden);
     final now = DateTime.now();
     final l10n = _localizations();
     final slices = <ChartSlice>[];
@@ -309,8 +330,8 @@ class WidgetService {
           cents: spent,
           limitCents: limit,
           note: l10n.budgetSpentOfLimit(
-            formatAmount(spent, symbol),
-            formatAmount(limit, symbol),
+            amountText(spent),
+            amountText(limit),
           ),
         ),
       );
@@ -319,7 +340,7 @@ class WidgetService {
       (a, b) => (b.cents / b.limitCents!).compareTo(a.cents / a.limitCents!),
     );
 
-    final shown = (symbol, _localization.state, now.year, now.month);
+    final shown = (symbol, hidden, _localization.state, now.year, now.month);
     if (shown == _lastBudgets && listEquals(slices, _lastBudgetSlices)) return;
     _lastBudgets = shown;
     _lastBudgetSlices = slices;

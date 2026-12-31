@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/analytics_service.dart';
+import 'package:wallet/core/app_lock_gate.dart';
 import 'package:wallet/core/color_schemes.g.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
@@ -41,7 +42,7 @@ class App extends StatelessWidget {
       builder: (context, child) {
         return LocalizationOverride(
           builder: (context) {
-            return child ?? const SizedBox.shrink();
+            return AppLockGate(child: child ?? const SizedBox.shrink());
           },
         );
       },

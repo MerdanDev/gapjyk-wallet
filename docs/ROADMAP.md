@@ -18,4 +18,4 @@ are not commitments. Remove each item when it ships.
 | Receipt scanning | Read the date and merchant (suggest a category), include photos in backups, PP-OCRv5 in production too (on trial in development builds) |
 | Calendar and charts | Tap a day to add an entry already dated, month-over-month and yearly trends |
 | Reminders | A recurring daily "log your expenses" reminder, editing reminders |
-| Privacy and settings | App lock (PIN or biometrics), a hide-balance toggle, "Delete all data" |
+| Privacy and settings | "Delete all data" |

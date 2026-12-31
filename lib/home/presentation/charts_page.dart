@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
+import 'package:wallet/core/money.dart';
 import 'package:wallet/core/utils.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
@@ -216,7 +217,7 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
       );
     }
 
-    final symbol = context.read<CurrencyCubit>().state;
+    final amountText = context.watchAmountText();
     // Largest budget outermost so the most prominent ring is the biggest limit.
     final slices = [
       for (final c in budgeted)
@@ -244,7 +245,7 @@ class _RadialChartWidgetState extends State<RadialChartWidget> {
             _BudgetLegendRow(
               slice: slices[i],
               color: budgetSliceColor(slices[i].category, i),
-              symbol: symbol,
+              amountText: amountText,
               onTap: () => _edit(
                 slices[i].category,
                 context.read<BudgetCubit>().budgetFor(slices[i].category.uuid),
@@ -469,13 +470,13 @@ class _BudgetLegendRow extends StatelessWidget {
   const _BudgetLegendRow({
     required this.slice,
     required this.color,
-    required this.symbol,
+    required this.amountText,
     required this.onTap,
   });
 
   final _BudgetSlice slice;
   final Color color;
-  final String symbol;
+  final AmountText amountText;
   final VoidCallback onTap;
 
   @override
@@ -484,10 +485,9 @@ class _BudgetLegendRow extends StatelessWidget {
     final over = slice.over;
     final dotColor = over ? cls.error : color;
     final label = over
-        ? context.l10n
-            .budgetOverAmount(formatAmount(slice.spent - slice.limit, symbol))
+        ? context.l10n.budgetOverAmount(amountText(slice.spent - slice.limit))
         : context.l10n.budgetRemainingAmount(
-            formatAmount(slice.limit - slice.spent, symbol),
+            amountText(slice.limit - slice.spent),
           );
 
     return InkWell(
@@ -534,8 +534,8 @@ class _BudgetLegendRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     '${context.l10n.budgetSpentOfLimit(
-                      formatAmount(slice.spent, symbol),
-                      formatAmount(slice.limit, symbol),
+                      amountText(slice.spent),
+                      amountText(slice.limit),
                     )}  •  $label',
                     style: TextStyle(color: cls.onSurfaceVariant, fontSize: 12),
                   ),
@@ -670,13 +670,16 @@ class _BalanceChartWidgetState extends State<BalanceChartWidget> {
     final endedNegative = dataSource.isNotEmpty && dataSource.last.balance < 0;
     final lineColor = endedNegative ? cls.error : cls.primary;
 
+    final hidden = context.watch<HideAmountsCubit>().state;
     final tooltip = TooltipBehavior(
       enable: true,
-      format: '${context.l10n.day}: point.x\n'
-          '${context.l10n.balance}: point.y',
+      format: '${context.l10n.day}: point.x'
+          '${hidden ? '' : '\n${context.l10n.balance}: point.y'}',
     );
     return SfCartesianChart(
       primaryXAxis: const CategoryAxis(),
+      // The shape of the month stays; its scale is an amount.
+      primaryYAxis: NumericAxis(isVisible: !hidden),
       tooltipBehavior: tooltip,
       series: <CartesianSeries<_BalancePoint, String>>[
         SplineAreaSeries<_BalancePoint, String>(

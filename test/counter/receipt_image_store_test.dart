@@ -55,6 +55,7 @@ void main() {
           categories: app.categories,
           localization: app.localization,
           currency: app.currency,
+          hideAmounts: app.hideAmounts,
         ),
         receiptImages: store,
       );

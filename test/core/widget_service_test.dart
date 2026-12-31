@@ -65,6 +65,20 @@ void main() {
     expect(saved['period_end'], '');
   });
 
+  test('hidden amounts are hidden on the widgets too', () async {
+    await app.hideAmounts.toggle();
+    await app.widgets.sync();
+    for (final key in [
+      'balance', 'income', 'expense', 'zero', //
+      'chart_income', 'chart_expense',
+    ]) {
+      expect(saved[key], contains('••••'), reason: key);
+    }
+    await app.hideAmounts.toggle();
+    await app.widgets.sync();
+    expect(saved['zero'], startsWith('0.00'));
+  });
+
   test('pushes again only when something shown changes', () async {
     await app.widgets.sync();
     expect(updated, hasLength(5));

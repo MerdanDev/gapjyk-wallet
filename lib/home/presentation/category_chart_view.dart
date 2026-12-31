@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:wallet/core/currency_cubit.dart';
+import 'package:wallet/core/hide_amounts_cubit.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
@@ -55,7 +55,7 @@ class CategoryChartView extends StatelessWidget {
     final categories = context.watch<CounterCategoryCubit>();
     final budgets = context.watch<BudgetCubit>();
     final chart = context.watch<CategoryChartCubit>().state;
-    final symbol = context.watch<CurrencyCubit>().state;
+    final amountText = context.watchAmountText();
 
     final shares = categoryBreakdown(
       data,
@@ -163,13 +163,13 @@ class CategoryChartView extends StatelessWidget {
                   ? null
                   : Text(
                       l10n.budgetSpentOfLimit(
-                        formatAmount(share.cents, symbol),
-                        formatAmount(share.limitCents!, symbol),
+                        amountText(share.cents),
+                        amountText(share.limitCents!),
                       ),
                       style: share.over ? TextStyle(color: cls.error) : null,
                     ),
               trailing: Text(
-                '${formatAmount(share.cents, symbol)}'
+                '${amountText(share.cents)}'
                 '  •  ${(share.cents * 100 / total).round()}%',
               ),
               onTap: editBudget(share),
