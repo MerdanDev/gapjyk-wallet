@@ -217,7 +217,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get onbRemindersBody =>
-      'Включите напоминания, чтобы не забывать записывать расходы. Управлять ими можно позже.';
+      'Короткое напоминание каждый вечер в 20:00, чтобы не забывать записывать расходы. Время можно изменить или отключить напоминание позже.';
 
   @override
   String get day => 'день';
@@ -1198,4 +1198,36 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get showAmounts => 'Показать суммы';
+
+  @override
+  String get databaseErrorTitle => 'Не удалось открыть данные';
+
+  @override
+  String get databaseErrorBody =>
+      'Они по-прежнему на этом телефоне, ничего не изменено. Попробуйте ещё раз или перезагрузите телефон. Если вы установили старую версию приложения, обновите её. Не удаляйте приложение: данные будут удалены вместе с ним.';
+
+  @override
+  String get tryAgain => 'Повторить';
+
+  @override
+  String get transactionDeleted => 'Операция удалена';
+
+  @override
+  String get dailyReminder => 'Ежедневное напоминание';
+
+  @override
+  String get dailyReminderSubtitle => 'Напомнит записать расходы за день';
+
+  @override
+  String get dailyReminderTime => 'Время';
+
+  @override
+  String get dailyReminderNotAllowed =>
+      'Разрешите уведомления для Gapjyk в настройках телефона';
+
+  @override
+  String get dailyReminderTitle => 'Как прошёл день?';
+
+  @override
+  String get dailyReminderBody => 'Найдите минуту, чтобы записать расходы.';
 }

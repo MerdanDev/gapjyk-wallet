@@ -13,9 +13,9 @@ are not commitments. Remove each item when it ships.
 
 | Area | Ideas |
 |---|---|
-| Transactions | Multiple accounts (cash/card) with transfers, tags, split transactions, an undo snackbar on delete |
+| Transactions | Multiple accounts (cash/card) with transfers, tags, split transactions |
 | Budgets | Weekly or yearly periods, carrying unspent money over, an overall monthly budget, savings goals |
 | Receipt scanning | Read the date and merchant (suggest a category), include photos in backups, PP-OCRv5 in production too (on trial in development builds) |
 | Calendar and charts | Tap a day to add an entry already dated, month-over-month and yearly trends |
-| Reminders | A recurring daily "log your expenses" reminder, editing reminders |
+| Reminders | Editing reminders |
 | Privacy and settings | "Delete all data" |

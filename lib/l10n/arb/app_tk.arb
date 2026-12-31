@@ -102,7 +102,7 @@
   "onbCategoriesTitle": "Kategoriýalar bilen tertipläň",
   "onbCategoriesBody": "Başlangyç kategoriýalary goşduk. Olary islän wagtyňyz sazlamalarda döredip, üýtgedip ýa-da pozup bilersiňiz.",
   "onbRemindersTitle": "Ýatdan çykarmaň",
-  "onbRemindersBody": "Çykdajylaryňyzy ýazmagy ýatdan çykarmazlyk üçin ýatlatmalary açyň. Olary soňra dolandyryp bilersiňiz.",
+  "onbRemindersBody": "Çykdajylaryňyzy ýazmagy ýatdan çykarmazlyk üçin her agşam 20:00-da gysga ýatlatma. Wagtyny soňra üýtgedip ýa-da ýatlatmany öçürip bilersiňiz.",
   "day": "gün",
   "delete": "Öçürmek",
   "deleteForAll": "Şeýle hem {name} üçin pozuň",
@@ -412,5 +412,15 @@
   "unlock": "Gulpy aç",
   "hideAmounts": "Möçberleri gizle",
   "hideAmountsSubtitle": "Programmada, baş ekran widjetlerinde we býujet duýduryşlarynda",
-  "showAmounts": "Möçberleri görkez"
+  "showAmounts": "Möçberleri görkez",
+  "databaseErrorTitle": "Maglumatlar açylmady",
+  "databaseErrorBody": "Olar henizem şu telefonda, hiç zat üýtgedilmedi. Gaýtadan synanyşyň ýa-da telefony täzeden açyň. Programmanyň köne wersiýasyny guran bolsaňyz, ony täzeläň. Programmany pozmaň: maglumatlar hem pozular.",
+  "tryAgain": "Gaýtadan synanyş",
+  "transactionDeleted": "Amal pozuldy",
+  "dailyReminder": "Gündelik ýatlatma",
+  "dailyReminderSubtitle": "Günüň çykdajylaryny ýazmagy ýatladar",
+  "dailyReminderTime": "Wagt",
+  "dailyReminderNotAllowed": "Telefonyň sazlamalarynda Gapjyk üçin bildirişlere rugsat beriň",
+  "dailyReminderTitle": "Günüňiz nähili geçdi?",
+  "dailyReminderBody": "Çykdajylaryňyzy ýazmaga bir minut wagt tapyň."
 }

@@ -113,9 +113,14 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 6;
 
+  // Each schema version has its own step, run in order, so a phone on any
+  // older one reaches this one. Everything happens in one transaction with
+  // the version number: an upgrade that fails, or is killed halfway, leaves
+  // the database as it was, and the next launch tries again. Drift alone sets
+  // the version afterwards, and a repeated step would then fail for good.
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (m) async {
+        onCreate: (m) => transaction(() async {
           await m.createAll();
           // Date filters, charts and budgets key off the picked time and the
           // category, so index both for when they move into SQL queries.
@@ -125,44 +130,56 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(
             'CREATE INDEX entries_category_uuid ON entries (category_uuid)',
           );
-        },
+          await _setVersion(schemaVersion);
+        }),
         onUpgrade: (m, from, to) async {
-          if (from < 2) {
-            // Money moved from REAL decimal units to INTEGER cents. The tables
-            // are rebuilt (indexes included) with each amount converted.
-            await m.alterTable(
-              TableMigration(
-                entries,
-                columnTransformer: {
-                  entries.amountCents: const CustomExpression<int>(
-                    'CAST(ROUND(amount * 100) AS INTEGER)',
-                  ),
-                },
-                newColumns: [entries.amountCents, entries.receiptImage],
-              ),
-            );
-            await m.alterTable(
-              TableMigration(
-                budgets,
-                columnTransformer: {
-                  budgets.limitCents: const CustomExpression<int>(
-                    'CAST(ROUND(limit_amount * 100) AS INTEGER)',
-                  ),
-                },
-                newColumns: [budgets.limitCents],
-              ),
-            );
+          // An older app over a newer one. Going on would mark the database
+          // as old, and the next update would repeat steps already taken.
+          if (from > to) {
+            throw StateError('Database version $from is newer than $to');
           }
-          if (from < 3) await m.createTable(deletedEntries);
-          if (from < 4) {
-            await m.addColumn(categories, categories.parentUuid);
-            await m.addColumn(categories, categories.archived);
-          }
-          // From v1 the rebuild above already created it.
-          if (from >= 2 && from < 5) {
-            await m.addColumn(entries, entries.receiptImage);
-          }
-          if (from < 6) await m.createTable(recurringEntries);
+          await transaction(() async {
+            if (from < 2) {
+              // Money moved from REAL decimal units to INTEGER cents. The
+              // tables are rebuilt (indexes included), each amount converted.
+              await m.alterTable(
+                TableMigration(
+                  entries,
+                  columnTransformer: {
+                    entries.amountCents: const CustomExpression<int>(
+                      'CAST(ROUND(amount * 100) AS INTEGER)',
+                    ),
+                  },
+                  newColumns: [entries.amountCents, entries.receiptImage],
+                ),
+              );
+              await m.alterTable(
+                TableMigration(
+                  budgets,
+                  columnTransformer: {
+                    budgets.limitCents: const CustomExpression<int>(
+                      'CAST(ROUND(limit_amount * 100) AS INTEGER)',
+                    ),
+                  },
+                  newColumns: [budgets.limitCents],
+                ),
+              );
+            }
+            if (from < 3) await m.createTable(deletedEntries);
+            if (from < 4) {
+              await m.addColumn(categories, categories.parentUuid);
+              await m.addColumn(categories, categories.archived);
+            }
+            // From v1 the rebuild above already created it.
+            if (from >= 2 && from < 5) {
+              await m.addColumn(entries, entries.receiptImage);
+            }
+            if (from < 6) await m.createTable(recurringEntries);
+            await _setVersion(to);
+          });
         },
       );
+
+  Future<void> _setVersion(int version) =>
+      customStatement('PRAGMA user_version = $version');
 }

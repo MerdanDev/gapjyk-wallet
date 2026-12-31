@@ -1,0 +1,6 @@
+CREATE TABLE "budgets" ("category_uuid" TEXT NOT NULL, "limit_cents" INTEGER NOT NULL, "created_at" TEXT NOT NULL, "updated_at" TEXT NOT NULL, "position" INTEGER NOT NULL, PRIMARY KEY ("category_uuid"));
+CREATE TABLE "categories" ("uuid" TEXT NOT NULL, "name" TEXT NOT NULL, "name_key" TEXT NULL, "type" TEXT NOT NULL, "color_code" INTEGER NULL, "icon_code" INTEGER NULL, "created_at" TEXT NOT NULL, "updated_at" TEXT NOT NULL, "position" INTEGER NOT NULL, PRIMARY KEY ("uuid"));
+CREATE TABLE "entries" ("uuid" TEXT NOT NULL, "amount_cents" INTEGER NOT NULL, "description" TEXT NULL, "category_uuid" TEXT NULL, "created_at" TEXT NOT NULL, "updated_at" TEXT NOT NULL, "edited_at" TEXT NULL, "position" INTEGER NOT NULL, PRIMARY KEY ("uuid"));
+CREATE INDEX entries_category_uuid ON entries (category_uuid);
+CREATE INDEX entries_updated_at ON entries (updated_at);
+PRAGMA user_version = 2;

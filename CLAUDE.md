@@ -79,7 +79,8 @@ Lint: `very_good_analysis`.
 - **Show amounts with `context.watchAmountText()`, not `formatAmount`** — or "Hide amounts" misses them.
 - **Data lives in SQLite (drift) behind `CounterRepository`.** The SharedPreferences JSON keys
   (`incomeExpenseList`, …) are a frozen pre-migration copy: never read or write data there.
-  Schema change → bump `schemaVersion` with a migration. See **Deeper notes → storage**.
+  **Every schema change gets its own `schemaVersion` and upgrade step** (released phones are on 3 and
+  4), plus `test/fixtures/schemas/v<N>.sql`; never edit an old step. **Deeper notes → storage**.
 
 ## Decisions
 - **Auto-backup writes on app open and close only** (no on-every-change / debounce) — the user
@@ -103,6 +104,8 @@ Lint: `very_good_analysis`.
   while it's closed), one per missed date. Rules: **Deeper notes → storage**.
 - **The app lock is the phone's own screen lock**, no PIN of our own — the user's choice; nothing to
   store or forget. **Deeper notes → app lock**.
+- **Deleting a transaction asks nothing and offers Undo** (`deleteEntryWithUndo`). Deletions without
+  an undo (categories for good, rules, reminders) still ask.
 - **Hot paths stay synchronous Dart, not SQL queries** — measured first: the cost was avoidable
   work, search needs translated names SQL can't match, and async reads meant rewriting every screen.
 

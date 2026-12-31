@@ -23,6 +23,7 @@ import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/counter/infrastructure/receipt_image_store.dart';
 import 'package:wallet/home/application/category_chart_cubit.dart';
+import 'package:wallet/home/application/daily_reminder_cubit.dart';
 import 'package:wallet/home/application/notification_cubit.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/arb/app_localizations.dart';
@@ -45,10 +46,13 @@ class AppDependencies {
     DeviceAuth? deviceAuth,
   }) {
     this.receiptImages = receiptImages ?? ReceiptImageStore();
-    reminders = NotificationCubit(notifications ?? NotificationService());
+    final notificationService = notifications ?? NotificationService();
+    reminders = NotificationCubit(notificationService);
     currency = CurrencyCubit();
     localization =
         LocalizationCubit(deviceLanguage: deviceLocale?.call().languageCode);
+    dailyReminder =
+        DailyReminderCubit(notificationService, localization: localization);
     weekStart = WeekStartCubit(deviceLocale: deviceLocale);
     theme = ThemeModeCubit();
     hideAmounts = HideAmountsCubit();
@@ -132,6 +136,7 @@ class AppDependencies {
   late final BackupService backup;
   late final WidgetService widgets;
   late final NotificationCubit reminders;
+  late final DailyReminderCubit dailyReminder;
 
   /// Makes every object above readable from [child] and its routes. Placed
   /// above `MaterialApp`, so pushed routes and dialogs see them too.
@@ -161,6 +166,7 @@ class AppDependencies {
           BlocProvider.value(value: filter),
           BlocProvider.value(value: savedFilters),
           BlocProvider.value(value: reminders),
+          BlocProvider.value(value: dailyReminder),
           BlocProvider(create: (_) => CounterCubit()),
         ],
         child: child,
@@ -183,6 +189,7 @@ class AppDependencies {
     await appLock.close();
     await widgetPeriod.close();
     await categoryChart.close();
+    await dailyReminder.close();
     await localization.close();
     await currency.close();
     await reminders.close();
