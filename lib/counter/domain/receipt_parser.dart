@@ -75,6 +75,9 @@ final _hasCents = RegExp(r'[.,]\d{2}$');
 /// A decimal part OCR split off: `120. 00`.
 final _splitCents = RegExp(r'(\d[.,]) (\d{2})(?![\d.,])');
 
+/// An amount at the end of a line whose decimal separator OCR missed.
+final _lostSeparator = RegExp(r'(?<![\d.,])(\d{1,6}) (\d{2})\s*$');
+
 /// A line holding an amount with cents and nothing else.
 final _amountOnly =
     RegExp(r'^[^\p{L}\d]*[\d., ]*\d[.,]\d{2}[^\p{L}\d]*$', unicode: true);
@@ -140,7 +143,16 @@ double? parseTotalFromLines(List<String> lines) {
     final paid = amounts[largest];
     final total = amounts[largest - 1];
     final change = amounts.skip(largest + 1);
-    if (change.any((c) => (total + c - paid).abs() < 0.005)) return total;
+    bool addsUp(double total) =>
+        change.any((c) => (total + c - paid).abs() < 0.005);
+    if (addsUp(total)) return total;
+    // The total's own comma may be lost: `68 70`. Too weak a sign by itself.
+    for (final line in cleaned.reversed) {
+      final match = _lostSeparator.firstMatch(line);
+      if (match == null) continue;
+      final total = double.parse('${match[1]}.${match[2]}');
+      if (total > 0 && addsUp(total)) return total;
+    }
   }
   return amounts[largest];
 }

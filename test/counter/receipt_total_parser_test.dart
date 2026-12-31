@@ -155,6 +155,23 @@ void main() {
       expect(parseTotalFromLines(lines), 35.50);
     });
 
+    test('fallback finds a total without its comma by the change', () {
+      // A real receipt: "Jemi: 68,70", 80 paid, 11,30 back.
+      const lines = [
+        '3.2% LLP 0067 у   17,70   Е. 0   17,70',
+        'YUMURTGA 1 30',
+        '6872 40   1,70 0   51,00',
+        'Jenks: 68 70',
+        'Télept: 80,00',
+        'NAGT DAL ев: 0,00',
+        'OR télepi: 0,00',
+        'Gaylargy: 11,30',
+      ];
+      expect(parseTotalFromLines(lines), 68.70);
+      // Without the change to prove it, `68 70` could be anything.
+      expect(parseTotalFromLines(lines.sublist(0, 5)), 80);
+    });
+
     test('a lone row of three columns is not a table', () {
       expect(
         receiptToMarkdown('10-10-90   10-11-11   16-00-16'),
