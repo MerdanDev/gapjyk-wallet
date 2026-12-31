@@ -1,4 +1,4 @@
-import 'dart:math' show max, pi;
+import 'dart:math' show max, min, pi, sqrt2;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -302,16 +302,24 @@ class _BudgetSlice {
 }
 
 /// Shared geometry so the painter and tap hit-testing agree on where each
-/// concentric ring sits.
-class _RingGeometry {
-  _RingGeometry(this.side, this.count);
+/// concentric ring sits, and how much of the middle stays free for the text.
+@visibleForTesting
+class BudgetRingGeometry {
+  BudgetRingGeometry(this.side, this.count);
 
   final double side;
   final int count;
 
   double get maxRadius => side / 2 - 6;
-  double get stroke => ((maxRadius * 0.62) / count).clamp(6.0, 20.0);
-  double get gap => stroke * 0.4;
+
+  /// The rings and the gaps between them share the outer 60% of the radius.
+  double get stroke =>
+      min(20, maxRadius * 0.6 / (count + (count - 1) * _gapShare));
+  double get gap => stroke * _gapShare;
+  static const double _gapShare = 0.4;
+
+  /// Radius of the clear middle, inside the innermost ring.
+  double get holeRadius => outerRadius(count - 1) - stroke;
 
   double outerRadius(int i) => maxRadius - i * (stroke + gap);
   double centerRadius(int i) => outerRadius(i) - stroke / 2;
@@ -360,6 +368,7 @@ class _BudgetRings extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final side = constraints.maxWidth.clamp(0.0, 280.0);
+          final hole = BudgetRingGeometry(side, ringSlices.length).holeRadius;
           return SizedBox(
             width: side,
             height: side,
@@ -375,22 +384,30 @@ class _BudgetRings extends StatelessWidget {
                   trackColor: cls.surfaceContainerHighest,
                 ),
                 child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${(ratio * 100).round()}%',
-                        style: TextStyle(
-                          fontSize: 30,
-                          fontWeight: FontWeight.bold,
-                          color: over ? cls.error : cls.onSurface,
-                        ),
+                  // The largest square inside the rings; long percentages and
+                  // large system fonts shrink to fit it.
+                  child: SizedBox.square(
+                    dimension: hole * sqrt2,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${(ratio * 100).round()}%',
+                            style: TextStyle(
+                              fontSize: 30,
+                              fontWeight: FontWeight.bold,
+                              color: over ? cls.error : cls.onSurface,
+                            ),
+                          ),
+                          Text(
+                            context.l10n.budgets,
+                            style: TextStyle(color: cls.onSurfaceVariant),
+                          ),
+                        ],
                       ),
-                      Text(
-                        context.l10n.budgets,
-                        style: TextStyle(color: cls.onSurfaceVariant),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -403,7 +420,7 @@ class _BudgetRings extends StatelessWidget {
 
   /// The ring index under [p], or null when the tap missed every band.
   int? _ringHit(Offset p, double side, int count) {
-    final geo = _RingGeometry(side, count);
+    final geo = BudgetRingGeometry(side, count);
     final distance = (p - Offset(side / 2, side / 2)).distance;
     for (var i = 0; i < count; i++) {
       final outer = geo.outerRadius(i);
@@ -428,7 +445,7 @@ class _BudgetRingsPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final geo = _RingGeometry(size.shortestSide, rings.length);
+    final geo = BudgetRingGeometry(size.shortestSide, rings.length);
     final center = Offset(size.width / 2, size.height / 2);
 
     for (var i = 0; i < rings.length; i++) {
