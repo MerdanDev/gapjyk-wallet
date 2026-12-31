@@ -92,11 +92,33 @@ class SelectUpdateCategory extends CounterEvent {
 }
 
 class RemoveEvent extends CounterEvent {
-  RemoveEvent(this.uuid);
+  RemoveEvent(this.uuid, {this.undoable = false});
   final String uuid;
 
+  /// Leaves the receipt photo for [UndoRemoveEvent]; a [RemoveFinalEvent]
+  /// follows when the offer to undo is over.
+  final bool undoable;
+
   @override
-  List<Object?> get props => [uuid];
+  List<Object?> get props => [uuid, undoable];
+}
+
+/// Puts back an entry removed with [RemoveEvent].
+class UndoRemoveEvent extends CounterEvent {
+  UndoRemoveEvent(this.entry);
+  final IncomeExpense entry;
+
+  @override
+  List<Object?> get props => [entry];
+}
+
+/// Deletes the photo an undoable [RemoveEvent] left behind.
+class RemoveFinalEvent extends CounterEvent {
+  RemoveFinalEvent(this.entry);
+  final IncomeExpense entry;
+
+  @override
+  List<Object?> get props => [entry];
 }
 
 /// The category list changed. Entries of a deleted category move to the

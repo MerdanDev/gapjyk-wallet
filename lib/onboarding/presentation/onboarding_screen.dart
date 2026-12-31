@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/core/currency_cubit.dart';
-import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
+import 'package:wallet/home/application/daily_reminder_cubit.dart';
 import 'package:wallet/home/home.dart';
 import 'package:wallet/home/presentation/backup_restore_flow.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
@@ -341,9 +341,8 @@ class _RemindersPageState extends State<_RemindersPage> {
   bool _requested = false;
 
   Future<void> _enable() async {
-    await NotificationService().requestPermissions();
-    if (!mounted) return;
-    setState(() => _requested = true);
+    final on = await context.read<DailyReminderCubit>().turnOn();
+    if (mounted && on) setState(() => _requested = true);
   }
 
   @override

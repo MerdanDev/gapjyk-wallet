@@ -499,7 +499,7 @@ abstract class AppLocalizations {
   /// No description provided for @onbRemindersBody.
   ///
   /// In en, this message translates to:
-  /// **'Turn on reminders so you never forget to record your spending. You can manage them later.'**
+  /// **'A short reminder every evening at 20:00, so you never forget to record your spending. You can change the time or turn it off later.'**
   String get onbRemindersBody;
 
   /// No description provided for @day.
@@ -2301,6 +2301,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show amounts'**
   String get showAmounts;
+
+  /// No description provided for @databaseErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data couldn\'t be opened'**
+  String get databaseErrorTitle;
+
+  /// No description provided for @databaseErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is still on this phone, and nothing was changed. Try again, or restart the phone. If you installed an older version of the app, update it. Don\'t uninstall the app: that would delete the data.'**
+  String get databaseErrorBody;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @transactionDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction deleted'**
+  String get transactionDeleted;
+
+  /// No description provided for @dailyReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminder'**
+  String get dailyReminder;
+
+  /// No description provided for @dailyReminderSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A nudge to record the day\'s spending'**
+  String get dailyReminderSubtitle;
+
+  /// No description provided for @dailyReminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get dailyReminderTime;
+
+  /// No description provided for @dailyReminderNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications for Gapjyk in the phone\'s settings'**
+  String get dailyReminderNotAllowed;
+
+  /// No description provided for @dailyReminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was today?'**
+  String get dailyReminderTitle;
+
+  /// No description provided for @dailyReminderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a moment to record what you spent.'**
+  String get dailyReminderBody;
 }
 
 class _AppLocalizationsDelegate

@@ -35,6 +35,30 @@ schema, or anything that reads/writes transactions, categories or budgets.
   with `deleted` set, its marker in a merge. The SharedPreferences fallback
   keeps rules for the session only.
 
+## Upgrades
+- Released versions: v2.4.0 and v2.5.0 have schema 3, v2.6.0 has 4; before
+  that, the JSON store.
+- **One step per version, in one transaction with `user_version`.** Drift sets
+  the version only after `onUpgrade`; without ours inside the transaction, an
+  app killed in between would repeat a step and never open again.
+- To change the schema: bump `schemaVersion`, add an `if (from < N)` step, and
+  run `test/counter/schema_upgrade_test.dart`. It fails with the text to save as
+  `test/fixtures/schemas/v<N>.sql`, then upgrades from every recorded version and
+  compares the result with a fresh install. (`drift_dev schema` does not build
+  with our drift version, hence the plain SQL.)
+- `alterTable` and `createTable` use today's table, not the one of their step:
+  a new column in a table an old step rebuilds must be skipped there, as
+  `receipt_image` is for v1.
+- A newer database under an older app is refused, not opened.
+- When it can't open, `bootstrap` shows `DatabaseErrorApp` (try again) and runs
+  nothing else, so no backup of an empty app replaces a good one.
+
+## Deleting an entry
+- A swipe sends `RemoveEvent(undoable: true)`; Undo sends `UndoRemoveEvent`, which
+  stamps `editedAt` so a backup made in between can't delete it again on a merge.
+- The receipt photo goes when the offer ends (`RemoveFinalEvent`). An app killed
+  in those seconds leaves the file behind, which is harmless.
+
 ## Recurring transactions
 - `RecurringCubit.postDue()` turns due occurrences into ordinary entries
   (`PostRecurringEvent`). Called first after `runApp`, on resume, and after an
@@ -78,9 +102,7 @@ and always rewritten when changed. A category rename touches no entry.
 - No downgrade path: an older build would read the frozen JSON.
 
 ## Schema changes
-Bump `schemaVersion`, add an `onUpgrade` step (test it from a hand-built
-old schema, as `sqlite_storage_test.dart` does for v1), run
-`dart run build_runner build`, commit `app_database.g.dart`.
+See **Upgrades** above.
 
 ## Tests
 `createTestApp` opens `CounterRepository.open(database: testDatabase())`, a

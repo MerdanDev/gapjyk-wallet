@@ -216,7 +216,7 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get onbRemindersBody =>
-      'Çykdajylaryňyzy ýazmagy ýatdan çykarmazlyk üçin ýatlatmalary açyň. Olary soňra dolandyryp bilersiňiz.';
+      'Çykdajylaryňyzy ýazmagy ýatdan çykarmazlyk üçin her agşam 20:00-da gysga ýatlatma. Wagtyny soňra üýtgedip ýa-da ýatlatmany öçürip bilersiňiz.';
 
   @override
   String get day => 'gün';
@@ -1191,4 +1191,37 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get showAmounts => 'Möçberleri görkez';
+
+  @override
+  String get databaseErrorTitle => 'Maglumatlar açylmady';
+
+  @override
+  String get databaseErrorBody =>
+      'Olar henizem şu telefonda, hiç zat üýtgedilmedi. Gaýtadan synanyşyň ýa-da telefony täzeden açyň. Programmanyň köne wersiýasyny guran bolsaňyz, ony täzeläň. Programmany pozmaň: maglumatlar hem pozular.';
+
+  @override
+  String get tryAgain => 'Gaýtadan synanyş';
+
+  @override
+  String get transactionDeleted => 'Amal pozuldy';
+
+  @override
+  String get dailyReminder => 'Gündelik ýatlatma';
+
+  @override
+  String get dailyReminderSubtitle => 'Günüň çykdajylaryny ýazmagy ýatladar';
+
+  @override
+  String get dailyReminderTime => 'Wagt';
+
+  @override
+  String get dailyReminderNotAllowed =>
+      'Telefonyň sazlamalarynda Gapjyk üçin bildirişlere rugsat beriň';
+
+  @override
+  String get dailyReminderTitle => 'Günüňiz nähili geçdi?';
+
+  @override
+  String get dailyReminderBody =>
+      'Çykdajylaryňyzy ýazmaga bir minut wagt tapyň.';
 }

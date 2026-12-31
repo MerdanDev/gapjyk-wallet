@@ -161,6 +161,31 @@ class NotificationService {
     return notificationsPlugin.cancel(id: id);
   }
 
+  /// Shows a notification every day at [hour]:[minute], replacing the one
+  /// scheduled with the same [id].
+  Future<void> scheduleDaily({
+    required int id,
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+  }) {
+    final now = DateTime.now();
+    var next = DateTime(now.year, now.month, now.day, hour, minute);
+    if (!next.isAfter(now)) {
+      next = DateTime(now.year, now.month, now.day + 1, hour, minute);
+    }
+    return notificationsPlugin.zonedSchedule(
+      id: id,
+      title: title,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(next, tz.local),
+      notificationDetails: notificationDetails(),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
   Future<void> scheduleNotification({
     required DateTime scheduledNotificationDateTime,
     int id = 0,

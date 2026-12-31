@@ -56,6 +56,20 @@ class SingletonSharedPreference {
     return instance._pref.setString(KeyData.notificationList, data);
   }
 
+  static bool loadDailyReminderOn() =>
+      instance._pref.getBool(KeyData.dailyReminderOn) ?? false;
+
+  static int? loadDailyReminderMinutes() =>
+      instance._pref.getInt(KeyData.dailyReminderMinutes);
+
+  static Future<void> setDailyReminder({
+    required bool on,
+    required int minutes,
+  }) async {
+    await instance._pref.setBool(KeyData.dailyReminderOn, on);
+    await instance._pref.setInt(KeyData.dailyReminderMinutes, minutes);
+  }
+
   static String? loadDateFilter() {
     return instance._pref.getString(KeyData.dateFilterState);
   }

@@ -11,6 +11,7 @@ import 'package:wallet/app/app_dependencies.dart';
 import 'package:wallet/core/analytics_service.dart';
 import 'package:wallet/core/backup_service.dart';
 import 'package:wallet/core/crash_reporter.dart';
+import 'package:wallet/core/database_error_app.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
@@ -77,12 +78,34 @@ Future<void> bootstrap(
   final pref = await SharedPreferences.getInstance();
   SingletonSharedPreference.init(pref);
 
+  await _start(builder, onPrefsReady: onPrefsReady);
+}
+
+/// Opens the data and shows the app, or a way to try again.
+Future<void> _start(
+  FutureOr<Widget> Function() builder, {
+  FutureOr<void> Function(CounterRepository repository)? onPrefsReady,
+}) async {
   // Also before runApp: the blocs and cubits read their initial lists from
   // it synchronously. Local I/O only (open, and on the first launch after
   // the upgrade a one-time copy of the JSON store), so not time-boxed like
   // the network-bound steps; a failure before that copy falls back to
   // SharedPreferences inside open.
-  final repository = await CounterRepository.open();
+  final CounterRepository repository;
+  try {
+    repository = await CounterRepository.open();
+  } on Object catch (error, stack) {
+    // Without this the app would stay on the splash screen. Nothing else
+    // runs, so no backup of an empty app replaces a good one.
+    log('Opening the database failed: $error', stackTrace: stack);
+    CrashReporter.report(error, stack, step: 'open database', fatal: true);
+    runApp(
+      DatabaseErrorApp(
+        onRetry: () => _start(builder, onPrefsReady: onPrefsReady),
+      ),
+    );
+    return;
+  }
 
   // Optional hook (dev flavor only) to prime storage before the blocs and
   // cubits read their initial state — e.g. seeding demo data.
@@ -122,6 +145,7 @@ Future<void> _initInBackground(AppDependencies dependencies) async {
     'NotificationService.init',
     notificationService.initNotification,
   );
+  await _guard('DailyReminderCubit.start', dependencies.dailyReminder.start);
   // Wire FCM up after the local plugin so its Android channels already exist
   // and foreground pushes can be rendered through the same plugin.
   await _guard(

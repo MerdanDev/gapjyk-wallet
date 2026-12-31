@@ -59,6 +59,7 @@ dev_dependencies:
   mocktail: ^1.0.4
   # Test-only: a fake url_launcher, to check the links the app opens.
   plugin_platform_interface: ^2.1.8
+  sqlite3: ^3.5.2
   url_launcher_platform_interface: ^2.3.2
   very_good_analysis: ^10.0.0
 

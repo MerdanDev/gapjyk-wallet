@@ -102,7 +102,7 @@
   "onbCategoriesTitle": "Organize with categories",
   "onbCategoriesBody": "We've added a starter set of categories. Create, edit, or remove them anytime from Settings.",
   "onbRemindersTitle": "Stay on track",
-  "onbRemindersBody": "Turn on reminders so you never forget to record your spending. You can manage them later.",
+  "onbRemindersBody": "A short reminder every evening at 20:00, so you never forget to record your spending. You can change the time or turn it off later.",
   "day": "day",
   "delete": "Delete",
   "deleteForAll": "Also delete for {name}",
@@ -501,5 +501,15 @@
   "unlock": "Unlock",
   "hideAmounts": "Hide amounts",
   "hideAmountsSubtitle": "In the app, on home screen widgets and in budget alerts",
-  "showAmounts": "Show amounts"
+  "showAmounts": "Show amounts",
+  "databaseErrorTitle": "Your data couldn't be opened",
+  "databaseErrorBody": "It is still on this phone, and nothing was changed. Try again, or restart the phone. If you installed an older version of the app, update it. Don't uninstall the app: that would delete the data.",
+  "tryAgain": "Try again",
+  "transactionDeleted": "Transaction deleted",
+  "dailyReminder": "Daily reminder",
+  "dailyReminderSubtitle": "A nudge to record the day's spending",
+  "dailyReminderTime": "Time",
+  "dailyReminderNotAllowed": "Allow notifications for Gapjyk in the phone's settings",
+  "dailyReminderTitle": "How was today?",
+  "dailyReminderBody": "Take a moment to record what you spent."
 }

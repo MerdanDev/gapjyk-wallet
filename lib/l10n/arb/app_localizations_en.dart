@@ -216,7 +216,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onbRemindersBody =>
-      'Turn on reminders so you never forget to record your spending. You can manage them later.';
+      'A short reminder every evening at 20:00, so you never forget to record your spending. You can change the time or turn it off later.';
 
   @override
   String get day => 'day';
@@ -1194,4 +1194,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showAmounts => 'Show amounts';
+
+  @override
+  String get databaseErrorTitle => 'Your data couldn\'t be opened';
+
+  @override
+  String get databaseErrorBody =>
+      'It is still on this phone, and nothing was changed. Try again, or restart the phone. If you installed an older version of the app, update it. Don\'t uninstall the app: that would delete the data.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get transactionDeleted => 'Transaction deleted';
+
+  @override
+  String get dailyReminder => 'Daily reminder';
+
+  @override
+  String get dailyReminderSubtitle => 'A nudge to record the day\'s spending';
+
+  @override
+  String get dailyReminderTime => 'Time';
+
+  @override
+  String get dailyReminderNotAllowed =>
+      'Allow notifications for Gapjyk in the phone\'s settings';
+
+  @override
+  String get dailyReminderTitle => 'How was today?';
+
+  @override
+  String get dailyReminderBody => 'Take a moment to record what you spent.';
 }

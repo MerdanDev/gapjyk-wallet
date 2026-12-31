@@ -138,13 +138,36 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       (event, emit) {
         final index = _entries.indexWhere((e) => e.uuid == event.uuid);
         if (index == -1) return;
-        _deletePhoto(_entries.removeAt(index));
+        final removed = _entries.removeAt(index);
+        if (!event.undoable) _deletePhoto(removed);
         _deletions[event.uuid] = DateTime.now();
         _save();
         _saveDeletions();
         emit(_loaded());
       },
     );
+
+    on<UndoRemoveEvent>((event, emit) {
+      if (_entries.any((e) => e.uuid == event.entry.uuid)) return;
+      _deletions.remove(event.entry.uuid);
+      // Edited now: a backup made in between holds its delete marker, and
+      // merging that must not delete it again.
+      _entries.addAll(
+        _withDefaultCategories([
+          event.entry.copyWith(editedAt: DateTime.now()),
+        ]),
+      );
+      _save();
+      _saveDeletions();
+      emit(_loaded());
+    });
+
+    on<RemoveFinalEvent>((event, emit) {
+      final photo = event.entry.receiptImage;
+      // Back by another way, such as a restore.
+      if (_entries.any((e) => e.receiptImage == photo)) return;
+      _deletePhoto(event.entry);
+    });
 
     on<CategoriesChanged>((event, emit) {
       // A merged category's entries follow it; a deleted one's take the

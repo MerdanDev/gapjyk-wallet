@@ -7,6 +7,10 @@ class KeyData {
   static const String counterCategoryList = 'counterCategoryList';
   static const String categoryBudgetList = 'categoryBudgetList';
   static const String notificationList = 'notificationList';
+
+  /// The daily reminder, and its time in minutes after midnight.
+  static const String dailyReminderOn = 'dailyReminderOn';
+  static const String dailyReminderMinutes = 'dailyReminderMinutes';
   static const String dateFilterState = 'dateFilterState';
   static const String defaultCategoriesSeeded = 'defaultCategoriesSeeded';
   static const String currencySymbol = 'currencySymbol';

@@ -267,6 +267,8 @@ class _CategoryTile extends StatelessWidget {
       ..showSnackBar(
         SnackBar(
           content: Text(l10n.categoryArchived(category.displayName(l10n))),
+          // With an action it would otherwise stay until dismissed.
+          persist: false,
           action: SnackBarAction(
             label: l10n.undo,
             onPressed: () => cubit.unarchiveCategory(category.uuid),
