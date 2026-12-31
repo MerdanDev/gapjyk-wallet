@@ -476,6 +476,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get privacyPolicy => 'Политика конфиденциальности';
 
   @override
+  String openPageFailed(String url) {
+    return 'Не удалось открыть страницу. Её адрес: $url';
+  }
+
+  @override
   String get profile => 'Профил';
 
   @override

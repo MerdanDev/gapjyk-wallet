@@ -35,20 +35,20 @@ void main() {
   });
   tearDown(() => UrlLauncherPlatform.instance = original);
 
-  Future<void> tapRate(WidgetTester tester) async {
+  Future<void> tap(WidgetTester tester, String tile) async {
     await tester.pumpApp(const SettingsPage(), app: app);
     await tester.scrollUntilVisible(
-      find.text('Rate the app'),
+      find.text(tile),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Rate the app'));
+    await tester.tap(find.text(tile));
     await tester.pumpAndSettle();
   }
 
   testWidgets("rating opens the production app's Play Store listing",
       (tester) async {
-    await tapRate(tester);
+    await tap(tester, 'Rate the app');
 
     // Regression: the link was built from the running package name, which
     // in dev builds (`dev.merdan.wallet.dev`) has no listing.
@@ -67,11 +67,25 @@ void main() {
   testWidgets('says so when nothing can open the listing', (tester) async {
     launcher.opens = false;
 
-    await tapRate(tester);
+    await tap(tester, 'Rate the app');
 
     expect(
       find.text("Couldn't open the store. Please try again later."),
       findsOneWidget,
     );
+  });
+
+  testWidgets('opens the privacy policy, or shows its address', (tester) async {
+    const page = 'https://merdandev.github.io/gapjyk-wallet/';
+    await tap(tester, 'Privacy Policy');
+    expect(
+      launcher.launched,
+      equals([(page, PreferredLaunchMode.externalApplication)]),
+    );
+    expect(find.byType(SnackBar), findsNothing);
+
+    launcher.opens = false;
+    await tap(tester, 'Privacy Policy');
+    expect(find.textContaining(page), findsOneWidget);
   });
 }

@@ -474,6 +474,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicy => 'Privacy Policy';
 
   @override
+  String openPageFailed(String url) {
+    return 'Couldn\'t open the page. You can find it at $url';
+  }
+
+  @override
   String get profile => 'Profile';
 
   @override

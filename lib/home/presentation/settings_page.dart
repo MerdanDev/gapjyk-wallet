@@ -35,6 +35,12 @@ final Uri _playStoreListing = Uri.parse(
   'https://play.google.com/store/apps/details?id=dev.merdan.wallet',
 );
 
+/// The privacy policy: `index.html` at the root of this repo, served by GitHub
+/// Pages. The Play listing links to the same page.
+final Uri _privacyPolicyPage = Uri.parse(
+  'https://merdandev.github.io/gapjyk-wallet/',
+);
+
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -317,16 +323,18 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
-  Future<void> _rateApp(BuildContext context) async {
+  /// Opens [page] outside the app, or shows [failedMessage]. Outside, so the
+  /// Play Store app takes its own link where installed (a browser otherwise).
+  Future<void> _open(
+    BuildContext context,
+    Uri page, {
+    required String failedMessage,
+  }) async {
     final messenger = ScaffoldMessenger.of(context);
-    final failedMessage = context.l10n.rateAppFailed;
-    // The listing itself, not the in-app review prompt, which Play may
-    // silently throttle. Outside the app, so the Play Store app takes the
-    // link where installed (a browser otherwise).
     bool opened;
     try {
       opened = await launchUrl(
-        _playStoreListing,
+        page,
         mode: LaunchMode.externalApplication,
       );
     } on Object {
@@ -568,7 +576,22 @@ class _SettingsPageState extends State<SettingsPage> {
             leading: const Icon(Icons.star_outline),
             title: Text(context.l10n.rateApp),
             subtitle: Text(context.l10n.rateAppSubtitle),
-            onTap: () => _rateApp(context),
+            // The listing itself, not the in-app review prompt, which Play
+            // may silently throttle.
+            onTap: () => _open(
+              context,
+              _playStoreListing,
+              failedMessage: context.l10n.rateAppFailed,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.privacy_tip_outlined),
+            title: Text(context.l10n.privacyPolicy),
+            onTap: () => _open(
+              context,
+              _privacyPolicyPage,
+              failedMessage: context.l10n.openPageFailed('$_privacyPolicyPage'),
+            ),
           ),
         ],
       ),

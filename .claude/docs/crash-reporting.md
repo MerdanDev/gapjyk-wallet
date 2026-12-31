@@ -11,8 +11,9 @@ error the path. So never call `FirebaseCrashlytics` directly, and never build `s
 
 Crashlytics adds, itself: device model, OS and app version, an installation id, and (as Analytics
 is on) recent `screen_view` events. A crash in native Java/Swift code is caught by its SDK, so that
-exception's own message is sent as it is. The Play data-safety form and the privacy policy (hosted
-outside this repo) have to say that crash logs and diagnostics are collected.
+exception's own message is sent as it is. The privacy policy (`index.html` at the repo root, which
+the Play listing links to as merdandev.github.io/gapjyk-wallet) describes all this, with Analytics,
+messaging and Drive: change it, and the Play data-safety form, whenever what is sent changes.
 
 ## What is reported
 - Fatal: Flutter framework errors and everything uncaught (`bootstrap.dart`), including a

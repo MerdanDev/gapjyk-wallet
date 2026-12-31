@@ -470,7 +470,12 @@ class AppLocalizationsTk extends AppLocalizations {
   String get posts => 'Paýlaşmalar';
 
   @override
-  String get privacyPolicy => 'Gizlinlik syýasatynda görüň';
+  String get privacyPolicy => 'Gizlinlik syýasaty';
+
+  @override
+  String openPageFailed(String url) {
+    return 'Sahypany açyp bolmady. Salgysy: $url';
+  }
 
   @override
   String get profile => 'Profil';

@@ -994,6 +994,12 @@ abstract class AppLocalizations {
   /// **'Privacy Policy'**
   String get privacyPolicy;
 
+  /// No description provided for @openPageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the page. You can find it at {url}'**
+  String openPageFailed(String url);
+
   /// No description provided for @profile.
   ///
   /// In en, this message translates to:
