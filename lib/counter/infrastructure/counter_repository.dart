@@ -12,6 +12,7 @@ import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/domain/recurring_entry.dart';
 import 'package:wallet/counter/domain/transaction_criteria.dart';
 import 'package:wallet/counter/infrastructure/sqlite_store.dart';
 
@@ -39,6 +40,9 @@ class CounterRepository {
   /// Delete markers in the SharedPreferences fallback, which has no place
   /// for them: they last only for the session there.
   List<EntryDeletion> _legacyDeletions = [];
+
+  /// Likewise the rules for repeating transactions.
+  List<RecurringEntry> _legacyRecurring = [];
 
   /// Whether SQLite is the active store.
   bool get usesSqlite => _store != null;
@@ -220,6 +224,15 @@ class CounterRepository {
     if (store != null) return [...store.deletions];
     return [..._legacyDeletions];
   }
+
+  Future<void> setRecurringEntries(List<RecurringEntry> data) async {
+    final store = _store;
+    if (store != null) return store.saveRecurring(data);
+    _legacyRecurring = [...data];
+  }
+
+  List<RecurringEntry> getRecurringEntries() =>
+      [...?_store?.recurring, if (_store == null) ..._legacyRecurring];
 
   Future<bool> setDateFilter(DateFilter dateFilter) async {
     return SingletonSharedPreference.setDateFilter(dateFilter.name);

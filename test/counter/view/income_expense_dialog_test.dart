@@ -226,6 +226,9 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      // Clear of the save button, which floats over the end of the form.
+      await tester.ensureVisible(remove);
+      await tester.pump();
       expect(find.byType(ReceiptThumbnail), findsOneWidget);
       await tester.tap(remove);
       await tester.pump();

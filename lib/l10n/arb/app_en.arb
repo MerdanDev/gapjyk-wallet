@@ -474,5 +474,22 @@
   "allTime": "All time",
   "chartTreemap": "Treemap",
   "chartDonut": "Donut",
-  "chartBars": "Bars"
+  "chartBars": "Bars",
+  "recurring": "Recurring transactions",
+  "recurringSubtitle": "Rent, salary and others, added automatically",
+  "recurringEmpty": "Nothing repeats yet. Add rent, a salary or a subscription here, and it is added for you on its day.",
+  "repeat": "Repeat",
+  "repeatNever": "Never",
+  "repeatDaily": "Every day",
+  "repeatWeekly": "Every week",
+  "repeatMonthly": "Every month",
+  "repeatYearly": "Every year",
+  "nextOn": "next {date}",
+  "@nextOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "paused": "paused",
+  "nextDate": "Next date"
 }

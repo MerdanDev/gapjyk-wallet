@@ -9,7 +9,8 @@ onboarding/settings backup UI.
   Transactions, Categories, Budgets, Settings) plus legacy-CSV import. `xlsx` is
   the required export format; keep it spreadsheet-openable. A Deleted tab
   (uuid, deletedAt) carries delete markers since version 3; older files have
-  none, and older app versions ignore the tab. Both auto and manual backups
+  none, and older app versions ignore the tab. The Recurring tab came with
+  version 4. Both auto and manual backups
   are built by `BackupService.encodeCurrent()`.
 - Settings → "Back up" takes `BackupService.encodeForExport()` (protected if a
   password is set) and hands it to `FilePicker.saveFile`. Every restore — the

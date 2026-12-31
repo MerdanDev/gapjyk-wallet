@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,26 +8,47 @@ import 'package:intl/intl.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/cubit/recurring_cubit.dart';
 import 'package:wallet/counter/domain/amount_input.dart';
 import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/domain/recurring_entry.dart';
 import 'package:wallet/counter/infrastructure/receipt_image_store.dart';
 import 'package:wallet/counter/infrastructure/receipt_scanner_service.dart';
 import 'package:wallet/counter/presentation/widgets/add_category_dialog.dart';
 import 'package:wallet/counter/presentation/widgets/category_icon_widget.dart';
+import 'package:wallet/counter/presentation/widgets/delete_dialog.dart';
 import 'package:wallet/counter/presentation/widgets/receipt_photo.dart';
 import 'package:wallet/l10n/l10n.dart';
 
+/// "Every month"; [recurrence] null is "Never".
+String recurrenceLabel(AppLocalizations l10n, Recurrence? recurrence) =>
+    switch (recurrence) {
+      null => l10n.repeatNever,
+      Recurrence.daily => l10n.repeatDaily,
+      Recurrence.weekly => l10n.repeatWeekly,
+      Recurrence.monthly => l10n.repeatMonthly,
+      Recurrence.yearly => l10n.repeatYearly,
+    };
+
+/// Adds a transaction, or edits one ([IncomeExpenseDialog.value]) or the rule
+/// for one that repeats ([IncomeExpenseDialog.rule]).
 class IncomeExpenseDialog extends StatefulWidget {
   const IncomeExpenseDialog({
     required this.isMinus,
     this.value,
+    this.rule,
+    this.repeats,
     super.key,
-  });
+  }) : assert(value == null || rule == null, 'edits one thing');
 
   final bool isMinus;
   final IncomeExpense? value;
+  final RecurringEntry? rule;
+
+  /// The repetition picked at first for a new transaction.
+  final Recurrence? repeats;
 
   /// Builds the receipt scanner. Swappable so tests can scan without a camera.
   @visibleForTesting
@@ -63,10 +86,56 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
   /// for a new entry, or the existing value when editing.
   late DateTime _when;
 
+  late Recurrence? _repeats = widget.rule?.repeats ?? widget.repeats;
+
+  Future<void> _pickRepeats() async {
+    final picked = await showDialog<(Recurrence?,)>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(context.l10n.repeat),
+        children: [
+          // A rule always repeats; to end it there is delete.
+          for (final option in [
+            if (widget.rule == null) null,
+            ...Recurrence.values,
+          ])
+            ListTile(
+              title: Text(recurrenceLabel(context.l10n, option)),
+              trailing: option == _repeats ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, (option,)),
+            ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _repeats = picked.$1;
+      // Only something that repeats can start in the future.
+      final now = DateTime.now();
+      if (_repeats == null && _when.isAfter(now)) _when = now;
+    });
+  }
+
+  Future<void> _deleteRule() async {
+    final recurring = context.read<RecurringCubit>();
+    final navigator = Navigator.of(context);
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (_) => const DeleteDialog(),
+    );
+    if (!(sure ?? false)) return;
+    recurring.delete(widget.rule!.uuid);
+    navigator.pop();
+  }
+
   /// Opens the Material date picker then the time picker, combining both into
   /// [_when]. Cancelling either step leaves the current value unchanged.
   Future<void> _pickWhen() async {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    // A rule's next date can't be moved into the past.
+    final earliest = widget.rule == null ? DateTime(2000) : today;
+    final latest = _repeats == null ? now : DateTime(now.year + 10);
     final date = await showDatePicker(
       context: context,
       initialDate: _when,
@@ -74,8 +143,8 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
       // date: the picker asserts initialDate is within range, so a
       // future-dated entry (e.g. from a restored backup) or one before 2000
       // crashed the date picker when edited.
-      firstDate: _when.isBefore(DateTime(2000)) ? _when : DateTime(2000),
-      lastDate: _when.isAfter(now) ? _when : now,
+      firstDate: _when.isBefore(earliest) ? _when : earliest,
+      lastDate: _when.isAfter(latest) ? _when : latest,
     );
     if (date == null || !mounted) return;
     final time = await showTimePicker(
@@ -219,6 +288,40 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
     }
     final bloc = context.read<CounterBloc>();
     final navigator = Navigator.of(context);
+    final cents = widget.isMinus ? -amount : amount;
+    final repeats = _repeats;
+    final rule = widget.rule;
+    if (rule != null || (repeats != null && widget.value == null)) {
+      final recurring = context.read<RecurringCubit>();
+      final text = description.trim().isEmpty ? null : description;
+      if (rule != null) {
+        unawaited(
+          recurring.edit(
+            rule.uuid,
+            amountCents: cents,
+            repeats: repeats!,
+            next: _when,
+            description: text,
+            categoryUuid: category?.uuid,
+          ),
+        );
+        navigator.pop();
+        return;
+      }
+      final later = _when.isAfter(DateTime.now());
+      recurring.add(
+        amountCents: cents,
+        repeats: repeats!,
+        first: _when,
+        description: text,
+        categoryUuid: category?.uuid,
+      );
+      if (later) {
+        navigator.pop();
+        return;
+      }
+      // Its first occurrence is this transaction, saved below as usual.
+    }
     String? receiptImage;
     if (_newPhoto != null) {
       _saving = true;
@@ -237,7 +340,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
       bloc.add(
         UpdateIncomeExpenseEvent(
           uuid: widget.value!.uuid,
-          amountCents: widget.isMinus ? -amount : amount,
+          amountCents: cents,
           // Passed as-is: an emptied field clears the description.
           description: description,
           category: category,
@@ -248,7 +351,7 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
     } else {
       bloc.add(
         IncomeExpenseEvent(
-          amountCents: widget.isMinus ? -amount : amount,
+          amountCents: cents,
           description: description.isNotEmpty ? description : null,
           category: category,
           updatedAt: _when,
@@ -261,20 +364,21 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
 
   @override
   void initState() {
-    if (widget.value != null) {
-      final (whole, fraction) = splitAmount(widget.value!.amountCents);
+    final value = widget.value;
+    final rule = widget.rule;
+    final amountCents = value?.amountCents ?? rule?.amountCents;
+    if (amountCents != null) {
+      final (whole, fraction) = splitAmount(amountCents);
       mainController.text = whole;
       secondaryController.text = fraction;
       // The live category object: the dropdown matches its selection by
       // equality.
       category = context
           .read<CounterCategoryCubit>()
-          .byUuid(widget.value!.categoryUuid);
+          .byUuid(value?.categoryUuid ?? rule?.categoryUuid);
     }
-    if (widget.value?.description != null) {
-      descriptionController.text = widget.value!.description!;
-    }
-    _when = widget.value?.updatedAt ?? DateTime.now();
+    descriptionController.text = value?.description ?? rule?.description ?? '';
+    _when = value?.updatedAt ?? rule?.nextAt ?? DateTime.now();
     super.initState();
   }
 
@@ -296,7 +400,16 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
     final width = MediaQuery.of(context).size.width;
     return Dialog.fullscreen(
       child: Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(
+          actions: [
+            if (widget.rule != null)
+              IconButton(
+                tooltip: context.l10n.delete,
+                onPressed: _deleteRule,
+                icon: const Icon(Icons.delete_outline),
+              ),
+          ],
+        ),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         floatingActionButton: SizedBox(
           width: MediaQuery.of(context).size.width,
@@ -314,35 +427,37 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
         body: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _scanning ? null : _scanReceipt,
-                    icon: _scanning
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.document_scanner),
-                    label: Text(
-                      _scanning
-                          ? context.l10n.scanningReceipt
-                          : context.l10n.scanReceipt,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
+            // A rule has no receipt: each time brings its own.
+            if (widget.rule == null)
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _scanning ? null : _scanReceipt,
+                      icon: _scanning
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.document_scanner),
+                      label: Text(
+                        _scanning
+                            ? context.l10n.scanningReceipt
+                            : context.l10n.scanReceipt,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: context.l10n.scanInfo,
-                  onPressed: _showScanInfo,
-                  icon: const Icon(Icons.info_outline),
-                ),
-              ],
-            ),
+                  IconButton(
+                    tooltip: context.l10n.scanInfo,
+                    onPressed: _showScanInfo,
+                    icon: const Icon(Icons.info_outline),
+                  ),
+                ],
+              ),
             const SizedBox(height: 20),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -521,7 +636,9 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
             Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                context.l10n.dateTime,
+                widget.rule == null
+                    ? context.l10n.dateTime
+                    : context.l10n.nextDate,
                 style: Theme.of(context).textTheme.labelLarge,
               ),
             ),
@@ -539,6 +656,21 @@ class _IncomeExpenseDialogState extends State<IncomeExpenseDialog> {
                 alignment: Alignment.centerLeft,
               ),
             ),
+            if (widget.value == null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _pickRepeats,
+                icon: const Icon(Icons.repeat),
+                label: Text(
+                  '${context.l10n.repeat}: '
+                  '${recurrenceLabel(context.l10n, _repeats)}',
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  alignment: Alignment.centerLeft,
+                ),
+              ),
+            ],
             const SizedBox(height: 20),
             TextField(
               controller: descriptionController,

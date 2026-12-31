@@ -64,6 +64,20 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
       emit(_loaded());
     });
 
+    on<PostRecurringEvent>((event, emit) {
+      final known = {for (final e in _entries) e.uuid, ..._deletions.keys};
+      final entries = _withDefaultCategories([
+        for (final e in event.entries)
+          if (!known.contains(e.uuid)) e,
+      ]);
+      if (entries.isNotEmpty) {
+        _alerts.check(_entries, () => _entries.addAll(entries));
+        _save();
+        emit(_loaded());
+      }
+      event._saved.complete();
+    });
+
     on<UpdateIncomeExpenseEvent>(
       (event, emit) {
         final now = DateTime.now();

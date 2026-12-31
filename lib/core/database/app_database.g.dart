@@ -1565,6 +1565,616 @@ class DeletedEntriesCompanion extends UpdateCompanion<DeletionRow> {
   }
 }
 
+class $RecurringEntriesTable extends RecurringEntries
+    with TableInfo<$RecurringEntriesTable, RecurringRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecurringEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+      'uuid', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _amountCentsMeta =
+      const VerificationMeta('amountCents');
+  @override
+  late final GeneratedColumn<int> amountCents = GeneratedColumn<int>(
+      'amount_cents', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  static const VerificationMeta _descriptionMeta =
+      const VerificationMeta('description');
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+      'description', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _categoryUuidMeta =
+      const VerificationMeta('categoryUuid');
+  @override
+  late final GeneratedColumn<String> categoryUuid = GeneratedColumn<String>(
+      'category_uuid', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _repeatsMeta =
+      const VerificationMeta('repeats');
+  @override
+  late final GeneratedColumn<String> repeats = GeneratedColumn<String>(
+      'repeats', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _anchorAtMeta =
+      const VerificationMeta('anchorAt');
+  @override
+  late final GeneratedColumn<String> anchorAt = GeneratedColumn<String>(
+      'anchor_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _nextAtMeta = const VerificationMeta('nextAt');
+  @override
+  late final GeneratedColumn<String> nextAt = GeneratedColumn<String>(
+      'next_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _pausedMeta = const VerificationMeta('paused');
+  @override
+  late final GeneratedColumn<bool> paused = GeneratedColumn<bool>(
+      'paused', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("paused" IN (0, 1))'));
+  static const VerificationMeta _deletedMeta =
+      const VerificationMeta('deleted');
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+      'deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: true,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("deleted" IN (0, 1))'));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _positionMeta =
+      const VerificationMeta('position');
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+      'position', aliasedName, false,
+      type: DriftSqlType.int, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [
+        uuid,
+        amountCents,
+        description,
+        categoryUuid,
+        repeats,
+        anchorAt,
+        nextAt,
+        paused,
+        deleted,
+        createdAt,
+        updatedAt,
+        position
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recurring_entries';
+  @override
+  VerificationContext validateIntegrity(Insertable<RecurringRow> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+          _uuidMeta, uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta));
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('amount_cents')) {
+      context.handle(
+          _amountCentsMeta,
+          amountCents.isAcceptableOrUnknown(
+              data['amount_cents']!, _amountCentsMeta));
+    } else if (isInserting) {
+      context.missing(_amountCentsMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+          _descriptionMeta,
+          description.isAcceptableOrUnknown(
+              data['description']!, _descriptionMeta));
+    }
+    if (data.containsKey('category_uuid')) {
+      context.handle(
+          _categoryUuidMeta,
+          categoryUuid.isAcceptableOrUnknown(
+              data['category_uuid']!, _categoryUuidMeta));
+    }
+    if (data.containsKey('repeats')) {
+      context.handle(_repeatsMeta,
+          repeats.isAcceptableOrUnknown(data['repeats']!, _repeatsMeta));
+    } else if (isInserting) {
+      context.missing(_repeatsMeta);
+    }
+    if (data.containsKey('anchor_at')) {
+      context.handle(_anchorAtMeta,
+          anchorAt.isAcceptableOrUnknown(data['anchor_at']!, _anchorAtMeta));
+    } else if (isInserting) {
+      context.missing(_anchorAtMeta);
+    }
+    if (data.containsKey('next_at')) {
+      context.handle(_nextAtMeta,
+          nextAt.isAcceptableOrUnknown(data['next_at']!, _nextAtMeta));
+    } else if (isInserting) {
+      context.missing(_nextAtMeta);
+    }
+    if (data.containsKey('paused')) {
+      context.handle(_pausedMeta,
+          paused.isAcceptableOrUnknown(data['paused']!, _pausedMeta));
+    } else if (isInserting) {
+      context.missing(_pausedMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(_deletedMeta,
+          deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta));
+    } else if (isInserting) {
+      context.missing(_deletedMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(_positionMeta,
+          position.isAcceptableOrUnknown(data['position']!, _positionMeta));
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  RecurringRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecurringRow(
+      uuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}uuid'])!,
+      amountCents: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}amount_cents'])!,
+      description: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}description']),
+      categoryUuid: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}category_uuid']),
+      repeats: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}repeats'])!,
+      anchorAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}anchor_at'])!,
+      nextAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}next_at'])!,
+      paused: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}paused'])!,
+      deleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}deleted'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}updated_at'])!,
+      position: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}position'])!,
+    );
+  }
+
+  @override
+  $RecurringEntriesTable createAlias(String alias) {
+    return $RecurringEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class RecurringRow extends DataClass implements Insertable<RecurringRow> {
+  final String uuid;
+  final int amountCents;
+  final String? description;
+  final String? categoryUuid;
+  final String repeats;
+  final String anchorAt;
+  final String nextAt;
+  final bool paused;
+  final bool deleted;
+  final String createdAt;
+  final String updatedAt;
+  final int position;
+  const RecurringRow(
+      {required this.uuid,
+      required this.amountCents,
+      this.description,
+      this.categoryUuid,
+      required this.repeats,
+      required this.anchorAt,
+      required this.nextAt,
+      required this.paused,
+      required this.deleted,
+      required this.createdAt,
+      required this.updatedAt,
+      required this.position});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    map['amount_cents'] = Variable<int>(amountCents);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || categoryUuid != null) {
+      map['category_uuid'] = Variable<String>(categoryUuid);
+    }
+    map['repeats'] = Variable<String>(repeats);
+    map['anchor_at'] = Variable<String>(anchorAt);
+    map['next_at'] = Variable<String>(nextAt);
+    map['paused'] = Variable<bool>(paused);
+    map['deleted'] = Variable<bool>(deleted);
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  RecurringEntriesCompanion toCompanion(bool nullToAbsent) {
+    return RecurringEntriesCompanion(
+      uuid: Value(uuid),
+      amountCents: Value(amountCents),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      categoryUuid: categoryUuid == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryUuid),
+      repeats: Value(repeats),
+      anchorAt: Value(anchorAt),
+      nextAt: Value(nextAt),
+      paused: Value(paused),
+      deleted: Value(deleted),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      position: Value(position),
+    );
+  }
+
+  factory RecurringRow.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecurringRow(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      amountCents: serializer.fromJson<int>(json['amountCents']),
+      description: serializer.fromJson<String?>(json['description']),
+      categoryUuid: serializer.fromJson<String?>(json['categoryUuid']),
+      repeats: serializer.fromJson<String>(json['repeats']),
+      anchorAt: serializer.fromJson<String>(json['anchorAt']),
+      nextAt: serializer.fromJson<String>(json['nextAt']),
+      paused: serializer.fromJson<bool>(json['paused']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'amountCents': serializer.toJson<int>(amountCents),
+      'description': serializer.toJson<String?>(description),
+      'categoryUuid': serializer.toJson<String?>(categoryUuid),
+      'repeats': serializer.toJson<String>(repeats),
+      'anchorAt': serializer.toJson<String>(anchorAt),
+      'nextAt': serializer.toJson<String>(nextAt),
+      'paused': serializer.toJson<bool>(paused),
+      'deleted': serializer.toJson<bool>(deleted),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  RecurringRow copyWith(
+          {String? uuid,
+          int? amountCents,
+          Value<String?> description = const Value.absent(),
+          Value<String?> categoryUuid = const Value.absent(),
+          String? repeats,
+          String? anchorAt,
+          String? nextAt,
+          bool? paused,
+          bool? deleted,
+          String? createdAt,
+          String? updatedAt,
+          int? position}) =>
+      RecurringRow(
+        uuid: uuid ?? this.uuid,
+        amountCents: amountCents ?? this.amountCents,
+        description: description.present ? description.value : this.description,
+        categoryUuid:
+            categoryUuid.present ? categoryUuid.value : this.categoryUuid,
+        repeats: repeats ?? this.repeats,
+        anchorAt: anchorAt ?? this.anchorAt,
+        nextAt: nextAt ?? this.nextAt,
+        paused: paused ?? this.paused,
+        deleted: deleted ?? this.deleted,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        position: position ?? this.position,
+      );
+  RecurringRow copyWithCompanion(RecurringEntriesCompanion data) {
+    return RecurringRow(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      amountCents:
+          data.amountCents.present ? data.amountCents.value : this.amountCents,
+      description:
+          data.description.present ? data.description.value : this.description,
+      categoryUuid: data.categoryUuid.present
+          ? data.categoryUuid.value
+          : this.categoryUuid,
+      repeats: data.repeats.present ? data.repeats.value : this.repeats,
+      anchorAt: data.anchorAt.present ? data.anchorAt.value : this.anchorAt,
+      nextAt: data.nextAt.present ? data.nextAt.value : this.nextAt,
+      paused: data.paused.present ? data.paused.value : this.paused,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringRow(')
+          ..write('uuid: $uuid, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('description: $description, ')
+          ..write('categoryUuid: $categoryUuid, ')
+          ..write('repeats: $repeats, ')
+          ..write('anchorAt: $anchorAt, ')
+          ..write('nextAt: $nextAt, ')
+          ..write('paused: $paused, ')
+          ..write('deleted: $deleted, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      uuid,
+      amountCents,
+      description,
+      categoryUuid,
+      repeats,
+      anchorAt,
+      nextAt,
+      paused,
+      deleted,
+      createdAt,
+      updatedAt,
+      position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecurringRow &&
+          other.uuid == this.uuid &&
+          other.amountCents == this.amountCents &&
+          other.description == this.description &&
+          other.categoryUuid == this.categoryUuid &&
+          other.repeats == this.repeats &&
+          other.anchorAt == this.anchorAt &&
+          other.nextAt == this.nextAt &&
+          other.paused == this.paused &&
+          other.deleted == this.deleted &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.position == this.position);
+}
+
+class RecurringEntriesCompanion extends UpdateCompanion<RecurringRow> {
+  final Value<String> uuid;
+  final Value<int> amountCents;
+  final Value<String?> description;
+  final Value<String?> categoryUuid;
+  final Value<String> repeats;
+  final Value<String> anchorAt;
+  final Value<String> nextAt;
+  final Value<bool> paused;
+  final Value<bool> deleted;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<int> position;
+  final Value<int> rowid;
+  const RecurringEntriesCompanion({
+    this.uuid = const Value.absent(),
+    this.amountCents = const Value.absent(),
+    this.description = const Value.absent(),
+    this.categoryUuid = const Value.absent(),
+    this.repeats = const Value.absent(),
+    this.anchorAt = const Value.absent(),
+    this.nextAt = const Value.absent(),
+    this.paused = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecurringEntriesCompanion.insert({
+    required String uuid,
+    required int amountCents,
+    this.description = const Value.absent(),
+    this.categoryUuid = const Value.absent(),
+    required String repeats,
+    required String anchorAt,
+    required String nextAt,
+    required bool paused,
+    required bool deleted,
+    required String createdAt,
+    required String updatedAt,
+    required int position,
+    this.rowid = const Value.absent(),
+  })  : uuid = Value(uuid),
+        amountCents = Value(amountCents),
+        repeats = Value(repeats),
+        anchorAt = Value(anchorAt),
+        nextAt = Value(nextAt),
+        paused = Value(paused),
+        deleted = Value(deleted),
+        createdAt = Value(createdAt),
+        updatedAt = Value(updatedAt),
+        position = Value(position);
+  static Insertable<RecurringRow> custom({
+    Expression<String>? uuid,
+    Expression<int>? amountCents,
+    Expression<String>? description,
+    Expression<String>? categoryUuid,
+    Expression<String>? repeats,
+    Expression<String>? anchorAt,
+    Expression<String>? nextAt,
+    Expression<bool>? paused,
+    Expression<bool>? deleted,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (amountCents != null) 'amount_cents': amountCents,
+      if (description != null) 'description': description,
+      if (categoryUuid != null) 'category_uuid': categoryUuid,
+      if (repeats != null) 'repeats': repeats,
+      if (anchorAt != null) 'anchor_at': anchorAt,
+      if (nextAt != null) 'next_at': nextAt,
+      if (paused != null) 'paused': paused,
+      if (deleted != null) 'deleted': deleted,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecurringEntriesCompanion copyWith(
+      {Value<String>? uuid,
+      Value<int>? amountCents,
+      Value<String?>? description,
+      Value<String?>? categoryUuid,
+      Value<String>? repeats,
+      Value<String>? anchorAt,
+      Value<String>? nextAt,
+      Value<bool>? paused,
+      Value<bool>? deleted,
+      Value<String>? createdAt,
+      Value<String>? updatedAt,
+      Value<int>? position,
+      Value<int>? rowid}) {
+    return RecurringEntriesCompanion(
+      uuid: uuid ?? this.uuid,
+      amountCents: amountCents ?? this.amountCents,
+      description: description ?? this.description,
+      categoryUuid: categoryUuid ?? this.categoryUuid,
+      repeats: repeats ?? this.repeats,
+      anchorAt: anchorAt ?? this.anchorAt,
+      nextAt: nextAt ?? this.nextAt,
+      paused: paused ?? this.paused,
+      deleted: deleted ?? this.deleted,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (amountCents.present) {
+      map['amount_cents'] = Variable<int>(amountCents.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (categoryUuid.present) {
+      map['category_uuid'] = Variable<String>(categoryUuid.value);
+    }
+    if (repeats.present) {
+      map['repeats'] = Variable<String>(repeats.value);
+    }
+    if (anchorAt.present) {
+      map['anchor_at'] = Variable<String>(anchorAt.value);
+    }
+    if (nextAt.present) {
+      map['next_at'] = Variable<String>(nextAt.value);
+    }
+    if (paused.present) {
+      map['paused'] = Variable<bool>(paused.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecurringEntriesCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('amountCents: $amountCents, ')
+          ..write('description: $description, ')
+          ..write('categoryUuid: $categoryUuid, ')
+          ..write('repeats: $repeats, ')
+          ..write('anchorAt: $anchorAt, ')
+          ..write('nextAt: $nextAt, ')
+          ..write('paused: $paused, ')
+          ..write('deleted: $deleted, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1572,12 +2182,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CategoriesTable categories = $CategoriesTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final $DeletedEntriesTable deletedEntries = $DeletedEntriesTable(this);
+  late final $RecurringEntriesTable recurringEntries =
+      $RecurringEntriesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [entries, categories, budgets, deletedEntries];
+      [entries, categories, budgets, deletedEntries, recurringEntries];
 }
 
 typedef $$EntriesTableCreateCompanionBuilder = EntriesCompanion Function({
@@ -2357,6 +2969,286 @@ typedef $$DeletedEntriesTableProcessedTableManager = ProcessedTableManager<
     ),
     DeletionRow,
     PrefetchHooks Function()>;
+typedef $$RecurringEntriesTableCreateCompanionBuilder
+    = RecurringEntriesCompanion Function({
+  required String uuid,
+  required int amountCents,
+  Value<String?> description,
+  Value<String?> categoryUuid,
+  required String repeats,
+  required String anchorAt,
+  required String nextAt,
+  required bool paused,
+  required bool deleted,
+  required String createdAt,
+  required String updatedAt,
+  required int position,
+  Value<int> rowid,
+});
+typedef $$RecurringEntriesTableUpdateCompanionBuilder
+    = RecurringEntriesCompanion Function({
+  Value<String> uuid,
+  Value<int> amountCents,
+  Value<String?> description,
+  Value<String?> categoryUuid,
+  Value<String> repeats,
+  Value<String> anchorAt,
+  Value<String> nextAt,
+  Value<bool> paused,
+  Value<bool> deleted,
+  Value<String> createdAt,
+  Value<String> updatedAt,
+  Value<int> position,
+  Value<int> rowid,
+});
+
+class $$RecurringEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $RecurringEntriesTable> {
+  $$RecurringEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get amountCents => $composableBuilder(
+      column: $table.amountCents, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get categoryUuid => $composableBuilder(
+      column: $table.categoryUuid, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get repeats => $composableBuilder(
+      column: $table.repeats, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get anchorAt => $composableBuilder(
+      column: $table.anchorAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get nextAt => $composableBuilder(
+      column: $table.nextAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get paused => $composableBuilder(
+      column: $table.paused, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+      column: $table.deleted, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get position => $composableBuilder(
+      column: $table.position, builder: (column) => ColumnFilters(column));
+}
+
+class $$RecurringEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $RecurringEntriesTable> {
+  $$RecurringEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+      column: $table.uuid, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get amountCents => $composableBuilder(
+      column: $table.amountCents, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get categoryUuid => $composableBuilder(
+      column: $table.categoryUuid,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get repeats => $composableBuilder(
+      column: $table.repeats, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get anchorAt => $composableBuilder(
+      column: $table.anchorAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get nextAt => $composableBuilder(
+      column: $table.nextAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get paused => $composableBuilder(
+      column: $table.paused, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+      column: $table.deleted, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get position => $composableBuilder(
+      column: $table.position, builder: (column) => ColumnOrderings(column));
+}
+
+class $$RecurringEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RecurringEntriesTable> {
+  $$RecurringEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCents => $composableBuilder(
+      column: $table.amountCents, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+      column: $table.description, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryUuid => $composableBuilder(
+      column: $table.categoryUuid, builder: (column) => column);
+
+  GeneratedColumn<String> get repeats =>
+      $composableBuilder(column: $table.repeats, builder: (column) => column);
+
+  GeneratedColumn<String> get anchorAt =>
+      $composableBuilder(column: $table.anchorAt, builder: (column) => column);
+
+  GeneratedColumn<String> get nextAt =>
+      $composableBuilder(column: $table.nextAt, builder: (column) => column);
+
+  GeneratedColumn<bool> get paused =>
+      $composableBuilder(column: $table.paused, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+}
+
+class $$RecurringEntriesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $RecurringEntriesTable,
+    RecurringRow,
+    $$RecurringEntriesTableFilterComposer,
+    $$RecurringEntriesTableOrderingComposer,
+    $$RecurringEntriesTableAnnotationComposer,
+    $$RecurringEntriesTableCreateCompanionBuilder,
+    $$RecurringEntriesTableUpdateCompanionBuilder,
+    (
+      RecurringRow,
+      BaseReferences<_$AppDatabase, $RecurringEntriesTable, RecurringRow>
+    ),
+    RecurringRow,
+    PrefetchHooks Function()> {
+  $$RecurringEntriesTableTableManager(
+      _$AppDatabase db, $RecurringEntriesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecurringEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecurringEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecurringEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> uuid = const Value.absent(),
+            Value<int> amountCents = const Value.absent(),
+            Value<String?> description = const Value.absent(),
+            Value<String?> categoryUuid = const Value.absent(),
+            Value<String> repeats = const Value.absent(),
+            Value<String> anchorAt = const Value.absent(),
+            Value<String> nextAt = const Value.absent(),
+            Value<bool> paused = const Value.absent(),
+            Value<bool> deleted = const Value.absent(),
+            Value<String> createdAt = const Value.absent(),
+            Value<String> updatedAt = const Value.absent(),
+            Value<int> position = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              RecurringEntriesCompanion(
+            uuid: uuid,
+            amountCents: amountCents,
+            description: description,
+            categoryUuid: categoryUuid,
+            repeats: repeats,
+            anchorAt: anchorAt,
+            nextAt: nextAt,
+            paused: paused,
+            deleted: deleted,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            position: position,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String uuid,
+            required int amountCents,
+            Value<String?> description = const Value.absent(),
+            Value<String?> categoryUuid = const Value.absent(),
+            required String repeats,
+            required String anchorAt,
+            required String nextAt,
+            required bool paused,
+            required bool deleted,
+            required String createdAt,
+            required String updatedAt,
+            required int position,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              RecurringEntriesCompanion.insert(
+            uuid: uuid,
+            amountCents: amountCents,
+            description: description,
+            categoryUuid: categoryUuid,
+            repeats: repeats,
+            anchorAt: anchorAt,
+            nextAt: nextAt,
+            paused: paused,
+            deleted: deleted,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+            position: position,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$RecurringEntriesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $RecurringEntriesTable,
+    RecurringRow,
+    $$RecurringEntriesTableFilterComposer,
+    $$RecurringEntriesTableOrderingComposer,
+    $$RecurringEntriesTableAnnotationComposer,
+    $$RecurringEntriesTableCreateCompanionBuilder,
+    $$RecurringEntriesTableUpdateCompanionBuilder,
+    (
+      RecurringRow,
+      BaseReferences<_$AppDatabase, $RecurringEntriesTable, RecurringRow>
+    ),
+    RecurringRow,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2369,4 +3261,6 @@ class $AppDatabaseManager {
       $$BudgetsTableTableManager(_db, _db.budgets);
   $$DeletedEntriesTableTableManager get deletedEntries =>
       $$DeletedEntriesTableTableManager(_db, _db.deletedEntries);
+  $$RecurringEntriesTableTableManager get recurringEntries =>
+      $$RecurringEntriesTableTableManager(_db, _db.recurringEntries);
 }

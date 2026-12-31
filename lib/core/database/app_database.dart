@@ -83,13 +83,35 @@ class DeletedEntries extends Table {
   Set<Column<Object>> get primaryKey => {uuid};
 }
 
-@DriftDatabase(tables: [Entries, Categories, Budgets, DeletedEntries])
+/// The rules for repeating transactions (schema v6). See `RecurringEntry`.
+@DataClassName('RecurringRow')
+class RecurringEntries extends Table {
+  TextColumn get uuid => text()();
+  IntColumn get amountCents => integer()();
+  TextColumn get description => text().nullable()();
+  TextColumn get categoryUuid => text().nullable()();
+  TextColumn get repeats => text()();
+  TextColumn get anchorAt => text()();
+  TextColumn get nextAt => text()();
+  BoolColumn get paused => boolean()();
+  BoolColumn get deleted => boolean()();
+  TextColumn get createdAt => text()();
+  TextColumn get updatedAt => text()();
+  IntColumn get position => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {uuid};
+}
+
+@DriftDatabase(
+  tables: [Entries, Categories, Budgets, DeletedEntries, RecurringEntries],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
       : super(executor ?? driftDatabase(name: 'wallet'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -140,6 +162,7 @@ class AppDatabase extends _$AppDatabase {
           if (from >= 2 && from < 5) {
             await m.addColumn(entries, entries.receiptImage);
           }
+          if (from < 6) await m.createTable(recurringEntries);
         },
       );
 }

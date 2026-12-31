@@ -14,6 +14,7 @@ import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
 import 'package:wallet/counter/cubit/counter_cubit.dart';
+import 'package:wallet/counter/cubit/recurring_cubit.dart';
 import 'package:wallet/counter/cubit/saved_filters_cubit.dart';
 import 'package:wallet/counter/cubit/transaction_filter_cubit.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
@@ -62,6 +63,11 @@ class AppDependencies {
       alerts: alerts,
       receiptImages: this.receiptImages,
     );
+    recurring = RecurringCubit(
+      repository,
+      transactions: bloc,
+      categories: categories,
+    );
     filter = TransactionFilterCubit(
       repository: repository,
       transactions: bloc,
@@ -75,6 +81,7 @@ class AppDependencies {
       bloc: bloc,
       categories: categories,
       budgets: budgets,
+      recurring: recurring,
       currency: currency,
       drive: drive,
     );
@@ -101,6 +108,7 @@ class AppDependencies {
   late final BudgetCubit budgets;
   late final BudgetAlerts alerts;
   late final CounterBloc bloc;
+  late final RecurringCubit recurring;
   late final TransactionFilterCubit filter;
   late final SavedFiltersCubit savedFilters;
   late final DriveSync drive;
@@ -130,6 +138,7 @@ class AppDependencies {
           BlocProvider.value(value: categories),
           BlocProvider.value(value: budgets),
           BlocProvider.value(value: bloc),
+          BlocProvider.value(value: recurring),
           BlocProvider.value(value: filter),
           BlocProvider.value(value: savedFilters),
           BlocProvider.value(value: reminders),
@@ -145,6 +154,7 @@ class AppDependencies {
   Future<void> close() async {
     await savedFilters.close();
     await filter.close();
+    await recurring.close();
     await bloc.close();
     await budgets.close();
     await categories.close();

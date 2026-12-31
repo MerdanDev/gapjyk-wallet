@@ -217,6 +217,7 @@ void main() {
         bloc: app.bloc,
         categories: app.categories,
         budgets: app.budgets,
+        recurring: app.recurring,
         currency: app.currency,
       );
       expect(

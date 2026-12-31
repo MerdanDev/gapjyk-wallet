@@ -20,6 +20,7 @@ import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/home/presentation/backup_restore_flow.dart';
 import 'package:wallet/home/presentation/budget_page.dart';
 import 'package:wallet/home/presentation/category_screen.dart';
+import 'package:wallet/home/presentation/recurring_page.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/l10n.dart';
 
@@ -434,6 +435,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               );
             },
+          ),
+          ListTile(
+            leading: const Icon(Icons.repeat),
+            title: Text(context.l10n.recurring),
+            subtitle: Text(context.l10n.recurringSubtitle),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const RecurringPage()),
+            ),
           ),
           _SectionTitle(context.l10n.settingsReceipts),
           ListTile(
