@@ -91,8 +91,8 @@ Lint: `very_good_analysis`.
   drives the week filter and calendar columns.
 - **What a scan saves is a setting (`ScanSave`: amount, + text, + photo, both)** — amount only by
   default, as the OCR text is long and noisy. Text is stored as Markdown, laid out on tap.
-- **The month's categories are drawn as the user picks** (treemap by default, donut, bars; budgets
-  shown on each), and the home-screen chart widget follows that pick — one choice, in one place.
+- **The user picks the chart** (treemap by default, donut, bars; budgets shown): in the app on the
+  Charts page, on the home screen by which widget they add — one per chart, plus budget status.
 - **Home tabs switch only from the bottom bar** (no swipe) — swiping fought swipe-to-delete
   and the calendar's month paging.
 - **Categories are archived, not deleted** — a swipe archives (with Undo); deleting for good
@@ -102,7 +102,7 @@ Lint: `very_good_analysis`.
 
 ## Deeper notes
 - [roadmap](docs/ROADMAP.md) — agreed architecture changes and feature ideas; load when planning.
-- [home-screen widgets](docs/home_widget_setup.md) — the two widgets, how data reaches them, what
+- [home-screen widgets](docs/home_widget_setup.md) — the five widgets, how data reaches them, what
   happens when a period ends. Load when touching `WidgetService` or the native widgets.
 - [storage](.claude/docs/storage.md) — SQLite schema, the one-time migration from
   SharedPreferences, incremental writes, test databases. Load when touching persistence.

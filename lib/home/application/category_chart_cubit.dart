@@ -2,8 +2,8 @@ import 'package:bloc/bloc.dart';
 import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/home/domain/category_breakdown.dart';
 
-/// The chart the user picked for the month's categories. The home-screen
-/// chart widget draws the same one.
+/// The chart the user picked for the month's categories. The
+/// home-screen widgets don't follow it: there is one for each chart.
 class CategoryChartCubit extends Cubit<CategoryChart> {
   CategoryChartCubit()
       : super(_parse(SingletonSharedPreference.loadCategoryChart()));

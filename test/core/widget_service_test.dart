@@ -27,7 +27,7 @@ void main() {
       if (call.method == 'saveWidgetData') {
         saved[args!['id'] as String] = args['data'];
       } else if (call.method == 'updateWidget') {
-        updated.add(args!['android'] as String);
+        updated.add(args!['qualifiedAndroidName'] as String);
       }
       return null;
     });
@@ -67,9 +67,9 @@ void main() {
 
   test('pushes again only when something shown changes', () async {
     await app.widgets.sync();
-    expect(updated, ['WalletWidgetProvider', 'ChartWidgetProvider']);
+    expect(updated, hasLength(5));
     await app.widgets.sync();
-    expect(updated, hasLength(2));
+    expect(updated, hasLength(5));
   });
 
   test('the period defaults to this month and is remembered', () async {
@@ -90,11 +90,25 @@ void main() {
         .map((f) => f.readAsStringSync())
         .join();
     // The label of the icon-only income button is not shown on either side.
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     for (final key in saved.keys.toSet()..remove('add_income')) {
       expect(kotlin, contains('"$key"'));
     }
     for (final provider in updated) {
-      expect(kotlin, contains('class $provider : '));
+      // In full: a development build's app id is not the classes' package.
+      const package = 'dev.merdan.wallet.';
+      expect(provider, startsWith(package));
+      final name = provider.substring(package.length);
+      expect(kotlin, matches(RegExp('class $name ?:')));
+      expect(manifest, contains('android:name=".$name"'));
     }
+  });
+
+  test('the chart widgets name the month in the language of the app', () async {
+    await app.localization.changeLocale('tk');
+    await app.widgets.sync();
+    expect(saved['chart_title'], contains('${DateTime.now().year}'));
+    expect(saved['budget_title'], startsWith('Býujetler · '));
   });
 }

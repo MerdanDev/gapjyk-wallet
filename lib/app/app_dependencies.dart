@@ -86,7 +86,6 @@ class AppDependencies {
       localization: localization,
       weekStart: weekStart,
       period: widgetPeriod,
-      chart: categoryChart,
     );
   }
 

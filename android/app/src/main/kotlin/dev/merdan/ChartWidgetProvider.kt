@@ -10,11 +10,16 @@ import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
 
 /**
- * Home-screen widget with this month's income and expense and a chart of its
- * expenses. `WidgetService` on the Flutter side draws the chart and saves it
- * as a picture, so it looks the same as on the app's Charts page.
+ * A home-screen widget showing a picture that `WidgetService` on the Flutter
+ * side draws and saves, so it looks the same as in the app. A tap opens the
+ * app. The arguments are the keys of the saved values.
  */
-class ChartWidgetProvider : HomeWidgetProvider() {
+abstract class PictureWidgetProvider(
+    private val titleKey: String,
+    private val imageKey: String,
+    private val emptyKey: String,
+    private val showsTotals: Boolean,
+) : HomeWidgetProvider() {
 
     override fun onUpdate(
         context: Context,
@@ -22,31 +27,24 @@ class ChartWidgetProvider : HomeWidgetProvider() {
         appWidgetIds: IntArray,
         widgetData: SharedPreferences,
     ) {
-        val monthOver = widgetData.isPast("chart_end")
-        val chart = if (monthOver) {
-            null
-        } else {
-            widgetData.getString("chart_image", null)?.let(BitmapFactory::decodeFile)
-        }
+        val picture = widgetData.getString(imageKey, null)?.let(BitmapFactory::decodeFile)
         val views = RemoteViews(context.packageName, R.layout.chart_widget).apply {
-            setTextViewText(R.id.chart_widget_title, widgetData.getString("chart_title", ""))
-            setTextViewText(
-                R.id.chart_widget_income,
-                widgetData.figure("chart_income", monthOver),
+            setTextViewText(R.id.chart_widget_title, widgetData.getString(titleKey, ""))
+            setViewVisibility(
+                R.id.chart_widget_totals,
+                if (showsTotals) View.VISIBLE else View.GONE,
             )
-            setTextViewText(
-                R.id.chart_widget_expense,
-                widgetData.figure("chart_expense", monthOver),
-            )
-            setTextViewText(R.id.chart_widget_empty, widgetData.getString("chart_empty", "—"))
-            setImageViewBitmap(R.id.chart_widget_image, chart)
+            setTextViewText(R.id.chart_widget_income, widgetData.getString("chart_income", "—"))
+            setTextViewText(R.id.chart_widget_expense, widgetData.getString("chart_expense", "—"))
+            setTextViewText(R.id.chart_widget_empty, widgetData.getString(emptyKey, "—"))
+            setImageViewBitmap(R.id.chart_widget_image, picture)
             setViewVisibility(
                 R.id.chart_widget_image,
-                if (chart == null) View.GONE else View.VISIBLE,
+                if (picture == null) View.GONE else View.VISIBLE,
             )
             setViewVisibility(
                 R.id.chart_widget_empty,
-                if (chart == null) View.VISIBLE else View.GONE,
+                if (picture == null) View.VISIBLE else View.GONE,
             )
             setOnClickPendingIntent(
                 R.id.chart_widget_root,
@@ -56,3 +54,18 @@ class ChartWidgetProvider : HomeWidgetProvider() {
         appWidgetIds.forEach { appWidgetManager.updateAppWidget(it, views) }
     }
 }
+
+/** A month's income and expense, and its expenses by category in one chart. */
+abstract class ExpenseChartProvider(imageKey: String) :
+    PictureWidgetProvider("chart_title", imageKey, "chart_empty", showsTotals = true)
+
+/** The treemap. */
+class ChartWidgetProvider : ExpenseChartProvider("chart_image_treemap")
+
+class DonutWidgetProvider : ExpenseChartProvider("chart_image_donut")
+
+class BarsWidgetProvider : ExpenseChartProvider("chart_image_bars")
+
+/** How much of each budget this month has used. */
+class BudgetWidgetProvider :
+    PictureWidgetProvider("budget_title", "budget_image", "budget_empty", showsTotals = false)

@@ -13,6 +13,7 @@ class ChartSlice {
     required this.color,
     required this.cents,
     this.limitCents,
+    this.note,
   });
 
   final String label;
@@ -23,6 +24,9 @@ class ChartSlice {
 
   /// The category's budget, if any: drawn as how much of it is used.
   final int? limitCents;
+
+  /// Text beside the label in a list of budgets.
+  final String? note;
 
   bool get over => limitCents != null && cents > limitCents!;
 
@@ -37,10 +41,11 @@ class ChartSlice {
       other.label == label &&
       other.color == color &&
       other.cents == cents &&
-      other.limitCents == limitCents;
+      other.limitCents == limitCents &&
+      other.note == note;
 
   @override
-  int get hashCode => Object.hash(label, color, cents, limitCents);
+  int get hashCode => Object.hash(label, color, cents, limitCents, note);
 }
 
 /// Draws [slices] (largest first) as a [chart]. Used on the Charts page and,
@@ -328,23 +333,100 @@ List<Rect> treemapRects(Size size, List<int> values) {
   return rects;
 }
 
+/// Budgets as rows of a name, [ChartSlice.note] and how much is used.
+class BudgetStatusPainter extends CustomPainter {
+  const BudgetStatusPainter({
+    required this.slices,
+    required this.textColor,
+    required this.overColor,
+  });
+
+  final List<ChartSlice> slices;
+  final Color textColor;
+  final Color overColor;
+
+  static const double rowHeight = 32;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final (i, slice) in slices.indexed) {
+      final y = i * rowHeight;
+      if (y + rowHeight > size.height + 0.5) return;
+      final note = CategoryChartPainter._text(
+        slice.note ?? '',
+        slice.over ? overColor : textColor,
+        size.width * 0.6,
+        bold: slice.over,
+      );
+      CategoryChartPainter._text(
+        slice.label,
+        textColor,
+        size.width - note.width - 8,
+        bold: true,
+      ).paint(canvas, Offset(0, y));
+      note.paint(canvas, Offset(size.width - note.width, y));
+
+      final color = slice.over ? overColor : slice.color;
+      final bar = Rect.fromLTWH(0, y + note.height + 3, size.width, 8);
+      CategoryChartPainter._bar(canvas, bar, 1, color.withValues(alpha: 0.25));
+      final used = slice.used ?? 0;
+      if (used > 0) CategoryChartPainter._bar(canvas, bar, used, color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(BudgetStatusPainter old) =>
+      old.textColor != textColor ||
+      old.overColor != overColor ||
+      !listEquals(old.slices, slices);
+}
+
+/// Readable on both the light and the dark widget background.
+const _widgetTextColor = Color(0xFF7A7A7A);
+const _widgetOverColor = Color(0xFFE53935);
+
 /// The chart as a PNG with a clear background, for the home-screen widget.
 Future<Uint8List> renderCategoryChart(
   CategoryChart chart,
   List<ChartSlice> slices, {
   required Size size,
   double pixelRatio = 3,
-}) async {
+}) =>
+    _render(
+      CategoryChartPainter(
+        chart: chart,
+        slices: slices,
+        textColor: _widgetTextColor,
+        overColor: _widgetOverColor,
+        legend: true,
+      ),
+      size,
+      pixelRatio,
+    );
+
+/// The budgets as a PNG with a clear background, as high as they need.
+Future<Uint8List> renderBudgetStatus(
+  List<ChartSlice> slices, {
+  required double width,
+  double pixelRatio = 3,
+}) =>
+    _render(
+      BudgetStatusPainter(
+        slices: slices,
+        textColor: _widgetTextColor,
+        overColor: _widgetOverColor,
+      ),
+      Size(width, slices.length * BudgetStatusPainter.rowHeight),
+      pixelRatio,
+    );
+
+Future<Uint8List> _render(
+  CustomPainter painter,
+  Size size,
+  double pixelRatio,
+) async {
   final recorder = ui.PictureRecorder();
-  final canvas = Canvas(recorder)..scale(pixelRatio);
-  CategoryChartPainter(
-    chart: chart,
-    slices: slices,
-    // Readable on both the light and the dark widget background.
-    textColor: const Color(0xFF7A7A7A),
-    overColor: const Color(0xFFE53935),
-    legend: true,
-  ).paint(canvas, size);
+  painter.paint(Canvas(recorder)..scale(pixelRatio), size);
   final picture = recorder.endRecording();
   final image = await picture.toImage(
     (size.width * pixelRatio).round(),

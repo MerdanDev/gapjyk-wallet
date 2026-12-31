@@ -89,6 +89,26 @@ void main() {
     });
   });
 
+  test('latestExpenseMonth falls back to the last month with expenses', () {
+    final now = DateTime(2026, 12, 31, 14);
+    const december = 12;
+    (DateTime, DateTime) month(int m) =>
+        (DateTime(2026, m), DateTime(2026, m + 1));
+    expect(latestExpenseMonth([], now), month(december));
+    final past = [
+      _entry(-5, 'a', DateTime(2026, 8, 31, 23, 59)),
+      _entry(-5, 'a', DateTime(2026, 3)),
+      // Neither income nor a later month counts.
+      _entry(500, 'a', now),
+      _entry(-5, 'a', DateTime(2027)),
+    ];
+    expect(latestExpenseMonth(past, now), month(8));
+    expect(
+      latestExpenseMonth([...past, _entry(-5, 'a', now)], now),
+      month(december),
+    );
+  });
+
   group('treemapRects', () {
     const size = Size(300, 200);
 
@@ -137,6 +157,22 @@ void main() {
     });
   });
 
+  testWidgets('renders budgets as high as their rows', (tester) async {
+    await tester.runAsync(() async {
+      final png = await renderBudgetStatus(
+        const [
+          ChartSlice(label: 'A', color: Colors.red, cents: 9, limitCents: 6),
+          ChartSlice(label: 'B', color: Colors.blue, cents: 0, limitCents: 6),
+        ],
+        width: 320,
+        pixelRatio: 1,
+      );
+      final codec = await ui.instantiateImageCodec(png);
+      final image = (await codec.getNextFrame()).image;
+      expect((image.width, image.height), (320, 64));
+    });
+  });
+
   group('CategoryChartView', () {
     late AppDependencies app;
     setUp(() async => app = await createTestApp());
@@ -162,7 +198,7 @@ void main() {
         ('Bars', CategoryChart.bars),
         ('Treemap', CategoryChart.treemap),
       ]) {
-        await tester.tap(find.byTooltip(name));
+        await tester.tap(find.text(name));
         await tester.pumpAndSettle();
         expect(app.categoryChart.state, chart);
         expect(tester.takeException(), isNull);

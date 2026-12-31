@@ -2,57 +2,60 @@
 //  ChartWidget.swift
 //  WalletWidget
 //
-//  Home-screen widget: this month's income and expense, and a chart of its
-//  expenses. The app draws the chart (`WidgetService` on the Dart side) and
-//  saves it as a picture in the App Group. A tap opens the app.
+//  Home-screen widgets showing a picture the app draws (`WidgetService` on the
+//  Dart side) and saves in the App Group: a month's expenses in three kinds of
+//  chart, and the state of the budgets. A tap opens the app.
 //
 
 import SwiftUI
 import WidgetKit
 
-struct ChartEntry: TimelineEntry {
+struct PictureEntry: TimelineEntry {
     let date: Date
     let title: String
-    let income: String
-    let expense: String
+    /// Nil on the budget widget, which has no totals.
+    let income: String?
+    let expense: String?
     let emptyText: String
-    let chart: UIImage?
+    let picture: UIImage?
 }
 
-struct ChartProvider: TimelineProvider {
-    /// What to show from `date` on: once the month is over, zeros and no chart.
-    private func load(at date: Date = Date()) -> ChartEntry {
+struct PictureProvider: TimelineProvider {
+    // The keys of the values the app saves.
+    let titleKey: String
+    let imageKey: String
+    let emptyKey: String
+    var showsTotals = true
+
+    private func load() -> PictureEntry {
         let defaults = UserDefaults(suiteName: appGroupId)
-        let isOver = periodEnd(defaults, "chart_end").map { date >= $0 } ?? false
-        let path = isOver ? nil : defaults?.string(forKey: "chart_image")
-        return ChartEntry(
-            date: date,
-            title: defaults?.string(forKey: "chart_title") ?? "",
-            income: defaults?.string(forKey: isOver ? "zero" : "chart_income") ?? "—",
-            expense: defaults?.string(forKey: isOver ? "zero" : "chart_expense") ?? "—",
-            emptyText: defaults?.string(forKey: "chart_empty") ?? "—",
-            chart: path.flatMap { UIImage(contentsOfFile: $0) }
+        let text = { (key: String) in defaults?.string(forKey: key) }
+        return PictureEntry(
+            date: Date(),
+            title: text(titleKey) ?? "",
+            income: showsTotals ? text("chart_income") ?? "—" : nil,
+            expense: showsTotals ? text("chart_expense") ?? "—" : nil,
+            emptyText: text(emptyKey) ?? "—",
+            picture: text(imageKey).flatMap { UIImage(contentsOfFile: $0) }
         )
     }
 
-    func placeholder(in context: Context) -> ChartEntry {
-        ChartEntry(date: Date(), title: "", income: "—", expense: "—", emptyText: "—", chart: nil)
+    func placeholder(in context: Context) -> PictureEntry {
+        PictureEntry(date: Date(), title: "", income: nil, expense: nil, emptyText: "—", picture: nil)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (ChartEntry) -> Void) {
+    func getSnapshot(in context: Context, completion: @escaping (PictureEntry) -> Void) {
         completion(load())
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<ChartEntry>) -> Void) {
-        var entries = [load()]
-        let end = periodEnd(UserDefaults(suiteName: appGroupId), "chart_end")
-        if let end, end > Date() { entries.append(load(at: end)) }
-        completion(Timeline(entries: entries, policy: .never))
+    func getTimeline(in context: Context, completion: @escaping (Timeline<PictureEntry>) -> Void) {
+        // The app reloads this whenever something shown changes.
+        completion(Timeline(entries: [load()], policy: .never))
     }
 }
 
-struct ChartWidgetEntryView: View {
-    var entry: ChartEntry
+struct PictureWidgetView: View {
+    var entry: PictureEntry
 
     private let expenseColor = Color(red: 0.898, green: 0.224, blue: 0.208)
     private let incomeColor = Color(red: 0.180, green: 0.490, blue: 0.196)
@@ -62,20 +65,23 @@ struct ChartWidgetEntryView: View {
             HStack(spacing: 10) {
                 Text(entry.title).foregroundColor(.secondary)
                 Spacer(minLength: 0)
-                Label(entry.income, systemImage: "arrow.up").foregroundColor(incomeColor)
-                Label(entry.expense, systemImage: "arrow.down").foregroundColor(expenseColor)
+                if let income = entry.income, let expense = entry.expense {
+                    Label(income, systemImage: "arrow.up").foregroundColor(incomeColor)
+                    Label(expense, systemImage: "arrow.down").foregroundColor(expenseColor)
+                }
             }
             .font(.system(size: 12))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
 
             Group {
-                if let chart = entry.chart {
-                    Image(uiImage: chart).resizable().scaledToFit()
+                if let picture = entry.picture {
+                    Image(uiImage: picture).resizable().scaledToFit()
                 } else {
                     Text(entry.emptyText)
                         .font(.system(size: 13))
                         .foregroundColor(.secondary)
+                        .multilineTextAlignment(.center)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -85,16 +91,49 @@ struct ChartWidgetEntryView: View {
     }
 }
 
-struct ChartWidget: Widget {
-    // Must match `WidgetService._iOSChartWidgetName` on the Dart side.
-    let kind: String = "ChartWidget"
+// Each `kind` must match its name in `WidgetService` on the Dart side.
 
+private func expenseChart(kind: String, image: String, name: LocalizedStringKey)
+    -> some WidgetConfiguration
+{
+    StaticConfiguration(
+        kind: kind,
+        provider: PictureProvider(titleKey: "chart_title", imageKey: image, emptyKey: "chart_empty")
+    ) { PictureWidgetView(entry: $0) }
+    .configurationDisplayName(name)
+    .description("A month's expenses by category.")
+    .supportedFamilies([.systemMedium, .systemLarge])
+}
+
+struct ChartWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: ChartProvider()) { entry in
-            ChartWidgetEntryView(entry: entry)
-        }
-        .configurationDisplayName("Expenses")
-        .description("This month's expenses by category.")
+        expenseChart(kind: "ChartWidget", image: "chart_image_treemap", name: "Expenses: treemap")
+    }
+}
+
+struct DonutWidget: Widget {
+    var body: some WidgetConfiguration {
+        expenseChart(kind: "DonutWidget", image: "chart_image_donut", name: "Expenses: donut")
+    }
+}
+
+struct BarsWidget: Widget {
+    var body: some WidgetConfiguration {
+        expenseChart(kind: "BarsWidget", image: "chart_image_bars", name: "Expenses: bars")
+    }
+}
+
+struct BudgetWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(
+            kind: "BudgetWidget",
+            provider: PictureProvider(
+                titleKey: "budget_title", imageKey: "budget_image", emptyKey: "budget_empty",
+                showsTotals: false
+            )
+        ) { PictureWidgetView(entry: $0) }
+        .configurationDisplayName("Budget status")
+        .description("How much of each budget this month has used.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }

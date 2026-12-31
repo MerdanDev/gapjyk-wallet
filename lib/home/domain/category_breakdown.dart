@@ -47,6 +47,30 @@ class CategoryShare extends Equatable {
   return (income: income, expense: expense);
 }
 
+/// The month, as `[start, end)`, the chart widgets show: [now]'s, or while
+/// that has no expenses the latest one before it that does, so that they
+/// aren't blank at the start of every month.
+(DateTime, DateTime) latestExpenseMonth(
+  Iterable<IncomeExpense> entries,
+  DateTime now,
+) {
+  final end = DateTime(now.year, now.month + 1);
+  DateTime? latest;
+  for (final e in entries) {
+    final at = e.occurredAt;
+    if (e.amountCents < 0 &&
+        at.isBefore(end) &&
+        (latest == null || at.isAfter(latest))) {
+      latest = at;
+    }
+  }
+  final month = latest ?? now;
+  return (
+    DateTime(month.year, month.month),
+    DateTime(month.year, month.month + 1)
+  );
+}
+
 /// The categories of the [entries] of one [type] dated in [period], largest
 /// first. A subcategory counts towards its parent, as it does for budgets.
 /// [resolve] is `CounterCategoryCubit.resolve`, [budgetFor] is

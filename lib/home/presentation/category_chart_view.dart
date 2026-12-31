@@ -77,44 +77,37 @@ class CategoryChartView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: SegmentedButton<CategoryType>(
-                showSelectedIcon: false,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                segments: [
-                  ButtonSegment(
-                    value: CategoryType.expense,
-                    label: Text(l10n.expense, maxLines: 1),
-                  ),
-                  ButtonSegment(
-                    value: CategoryType.income,
-                    label: Text(l10n.income, maxLines: 1),
-                  ),
-                ],
-                selected: {type},
-                onSelectionChanged: (picked) => onTypeChanged(picked.single),
-              ),
+        // A row each: side by side, a narrow phone cuts the labels off.
+        SegmentedButton<CategoryType>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          segments: [
+            ButtonSegment(
+              value: CategoryType.expense,
+              label: _fitted(l10n.expense),
             ),
-            const SizedBox(width: 8),
-            SegmentedButton<CategoryChart>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: [
-                for (final option in CategoryChart.values)
-                  ButtonSegment(
-                    value: option,
-                    tooltip: _chartName(l10n, option),
-                    icon: Icon(_chartIcon(option)),
-                  ),
-              ],
-              selected: {chart},
-              onSelectionChanged: (picked) =>
-                  context.read<CategoryChartCubit>().change(picked.single),
+            ButtonSegment(
+              value: CategoryType.income,
+              label: _fitted(l10n.income),
             ),
           ],
+          selected: {type},
+          onSelectionChanged: (picked) => onTypeChanged(picked.single),
+        ),
+        SegmentedButton<CategoryChart>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          segments: [
+            for (final option in CategoryChart.values)
+              ButtonSegment(
+                value: option,
+                icon: Icon(_chartIcon(option)),
+                label: _fitted(_chartName(l10n, option)),
+              ),
+          ],
+          selected: {chart},
+          onSelectionChanged: (picked) =>
+              context.read<CategoryChartCubit>().change(picked.single),
         ),
         const SizedBox(height: 12),
         if (shares.isEmpty)
@@ -185,6 +178,9 @@ class CategoryChartView extends StatelessWidget {
       ],
     );
   }
+
+  static Widget _fitted(String label) =>
+      FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1));
 
   static String _chartName(AppLocalizations l10n, CategoryChart chart) =>
       switch (chart) {

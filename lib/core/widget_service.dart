@@ -1,10 +1,14 @@
 import 'dart:async';
+import 'dart:developer';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:intl/intl.dart';
+import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/currency_cubit.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
@@ -13,15 +17,17 @@ import 'package:wallet/core/widget_period_cubit.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/domain/category_display_name.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/date_filter.dart';
 import 'package:wallet/counter/presentation/widgets/add_income_expense_dialog.dart';
-import 'package:wallet/home/application/category_chart_cubit.dart';
 import 'package:wallet/home/domain/category_breakdown.dart';
 import 'package:wallet/home/presentation/category_chart_painter.dart';
 import 'package:wallet/home/presentation/category_chart_view.dart';
+import 'package:wallet/home/presentation/charts_page.dart';
 import 'package:wallet/l10n/application/localization_cubit.dart';
 import 'package:wallet/l10n/arb/app_localizations.dart';
+import 'package:wallet/l10n/tk_intl.dart';
 
 /// Bridges the app's balance/income/expense figures to the native home-screen
 /// widgets (Android RemoteViews + iOS WidgetKit) and routes widget button taps
@@ -50,15 +56,13 @@ class WidgetService {
     required LocalizationCubit localization,
     required WeekStartCubit weekStart,
     required WidgetPeriodCubit period,
-    required CategoryChartCubit chart,
   })  : _bloc = bloc,
         _categories = categories,
         _budgets = budgets,
         _currency = currency,
         _localization = localization,
         _weekStart = weekStart,
-        _period = period,
-        _chart = chart;
+        _period = period;
 
   final CounterBloc _bloc;
   final CounterCategoryCubit _categories;
@@ -67,21 +71,22 @@ class WidgetService {
   final LocalizationCubit _localization;
   final WeekStartCubit _weekStart;
   final WidgetPeriodCubit _period;
-  final CategoryChartCubit _chart;
 
   /// iOS App Group that the Runner target and the widget extension both join.
   /// Must match the group declared in the entitlements of both targets.
   static const String _appGroupId = 'group.dev.merdan.wallet';
 
-  /// Android widget provider class, fully qualified. Used to target updates.
-  static const String _androidProviderName = 'WalletWidgetProvider';
+  /// The widgets, by their name on both sides (see [_update]).
+  static const String _balanceWidget = 'WalletWidget';
+  static const Map<CategoryChart, String> _chartWidgets = {
+    CategoryChart.treemap: 'ChartWidget',
+    CategoryChart.donut: 'DonutWidget',
+    CategoryChart.bars: 'BarsWidget',
+  };
+  static const String _budgetWidget = 'BudgetWidget';
 
-  /// iOS WidgetKit widget kind, as declared in the Swift `Widget` definition.
-  static const String _iOSWidgetName = 'WalletWidget';
-
-  /// The same two names for the chart widget.
-  static const String _androidChartProviderName = 'ChartWidgetProvider';
-  static const String _iOSChartWidgetName = 'ChartWidget';
+  /// More rows than this are too small to read on a widget.
+  static const int _maxBudgets = 6;
 
   /// Custom URI scheme the widget buttons launch the app with. The native
   /// layouts build the deep links below verbatim, so keep them in sync:
@@ -108,9 +113,13 @@ class WidgetService {
   static const String _kChartTitle = 'chart_title';
   static const String _kChartIncome = 'chart_income';
   static const String _kChartExpense = 'chart_expense';
-  static const String _kChartImage = 'chart_image';
   static const String _kChartEmpty = 'chart_empty';
-  static const String _kChartEnd = 'chart_end';
+
+  /// Followed by the name of the chart.
+  static const String _kChartImage = 'chart_image_';
+  static const String _kBudgetTitle = 'budget_title';
+  static const String _kBudgetImage = 'budget_image';
+  static const String _kBudgetEmpty = 'budget_empty';
 
   bool _initialized = false;
 
@@ -123,8 +132,10 @@ class WidgetService {
 
   /// What the widgets last received, to skip pushing the same again.
   Object? _lastTotals;
-  Object? _lastChart;
+  Object? _lastCharts;
   List<ChartSlice>? _lastSlices;
+  Object? _lastBudgets;
+  List<ChartSlice>? _lastBudgetSlices;
 
   /// Registers the app group, wires up tap handling, pushes an initial
   /// snapshot, and re-syncs whenever something the widgets show changes. Call
@@ -158,7 +169,6 @@ class WidgetService {
       _localization.stream,
       _weekStart.stream,
       _period.stream,
-      _chart.stream,
     ]) {
       changes.listen((_) => unawaited(sync()));
     }
@@ -182,7 +192,8 @@ class WidgetService {
       do {
         _syncAgain = false;
         await _pushTotals();
-        await _pushChart();
+        await _pushCharts();
+        await _pushBudgets();
       } while (_syncAgain);
     } finally {
       _syncing = false;
@@ -221,27 +232,20 @@ class WidgetService {
         _kAddIncomeLabel: l10n.addIncome,
       });
       await HomeWidget.saveWidgetData<bool>(_kBalanceNegative, balance < 0);
-      await HomeWidget.updateWidget(
-        androidName: _androidProviderName,
-        iOSName: _iOSWidgetName,
-      );
-    } catch (_) {
-      // Widget storage may be unavailable on web/desktop or if the platform
-      // channel is missing; never let that bubble into business logic. Retry
-      // with the next change.
+      await _update(_balanceWidget);
+    } on Object catch (error, stack) {
       _lastTotals = null;
+      _failed(error, stack);
     }
   }
 
-  /// This month's income and expense, and its expenses by category, drawn
-  /// here as a picture in the chart picked on the Charts page.
-  Future<void> _pushChart() async {
+  /// The chart widgets: a month's income and expense, and its expenses by
+  /// category as a picture drawn here, one per kind of chart. They name the
+  /// month, so they stay true after it ends without the app being opened.
+  Future<void> _pushCharts() async {
     final entries = _bloc.state.entries;
     final symbol = _currency.state;
-    final month = DateFilter.month.periodAround(
-      DateTime.now(),
-      firstWeekday: _weekStart.firstWeekday,
-    )!;
+    final month = latestExpenseMonth(entries, DateTime.now());
     final totals = totalsIn(entries, month);
     final l10n = _localizations();
     final slices = chartSlices(
@@ -255,40 +259,127 @@ class WidgetService {
       l10n,
     );
 
-    final shown = (totals, symbol, _localization.state, _chart.state, month);
-    if (shown == _lastChart && listEquals(slices, _lastSlices)) return;
-    _lastChart = shown;
+    final shown = (totals, symbol, _localization.state, month);
+    if (shown == _lastCharts && listEquals(slices, _lastSlices)) return;
+    _lastCharts = shown;
     _lastSlices = slices;
     try {
-      if (slices.isEmpty) {
-        // Also deletes the old picture.
-        await HomeWidget.saveWidgetData<String>(_kChartImage, null);
-      } else {
-        await HomeWidget.saveFile(
-          _kChartImage,
-          await renderCategoryChart(
-            _chart.state,
-            slices,
-            size: const Size(320, 160),
-          ),
-          extension: 'png',
-        );
-      }
       await _save({
-        _kChartTitle: l10n.thisMonth,
+        _kChartTitle: await _monthName(month.$1),
         _kChartIncome: formatAmount(totals.income, symbol),
         _kChartExpense: formatAmount(totals.expense, symbol),
         _kChartEmpty: l10n.noData,
-        _kChartEnd: _millis(month.$2),
-        _kZero: formatAmount(0, symbol),
       });
-      await HomeWidget.updateWidget(
-        androidName: _androidChartProviderName,
-        iOSName: _iOSChartWidgetName,
-      );
-    } catch (_) {
-      _lastChart = null;
+      for (final chart in CategoryChart.values) {
+        await _savePicture(
+          '$_kChartImage${chart.name}',
+          slices.isEmpty
+              ? null
+              : await renderCategoryChart(
+                  chart,
+                  slices,
+                  size: const Size(320, 160),
+                ),
+        );
+        await _update(_chartWidgets[chart]!);
+      }
+    } on Object catch (error, stack) {
+      _lastCharts = null;
+      _failed(error, stack);
     }
+  }
+
+  /// The budget widget: how much of each budget this month has used, the
+  /// fullest first.
+  Future<void> _pushBudgets() async {
+    final entries = _bloc.state.entries;
+    final symbol = _currency.state;
+    final now = DateTime.now();
+    final l10n = _localizations();
+    final slices = <ChartSlice>[];
+    for (final category in _categories.activeOf(CategoryType.expense)) {
+      final limit = _budgets.budgetFor(category.uuid)?.limitCents ?? 0;
+      if (limit <= 0) continue;
+      final spent =
+          spentThisMonth(entries, _categories.withChildren(category.uuid));
+      slices.add(
+        ChartSlice(
+          label: category.displayName(l10n),
+          color: budgetSliceColor(category, slices.length),
+          cents: spent,
+          limitCents: limit,
+          note: l10n.budgetSpentOfLimit(
+            formatAmount(spent, symbol),
+            formatAmount(limit, symbol),
+          ),
+        ),
+      );
+    }
+    slices.sort(
+      (a, b) => (b.cents / b.limitCents!).compareTo(a.cents / a.limitCents!),
+    );
+
+    final shown = (symbol, _localization.state, now.year, now.month);
+    if (shown == _lastBudgets && listEquals(slices, _lastBudgetSlices)) return;
+    _lastBudgets = shown;
+    _lastBudgetSlices = slices;
+    try {
+      await _save({
+        _kBudgetTitle: '${l10n.budgets} · ${await _monthName(now)}',
+        _kBudgetEmpty: l10n.budgetsSubtitle,
+      });
+      await _savePicture(
+        _kBudgetImage,
+        slices.isEmpty
+            ? null
+            : await renderBudgetStatus(
+                slices.take(_maxBudgets).toList(),
+                width: 320,
+              ),
+      );
+      await _update(_budgetWidget);
+    } on Object catch (error, stack) {
+      _lastBudgets = null;
+      _failed(error, stack);
+    }
+  }
+
+  /// "August 2026" in the app's language.
+  Future<String> _monthName(DateTime month) async {
+    final locale = Locale(_localization.state.languageCode);
+    // They bring the month names; right after a language change, or this
+    // early, the app may not have loaded them yet.
+    for (final delegate in <LocalizationsDelegate<Object?>>[
+      GlobalMaterialLocalizations.delegate,
+      TkMaterialLocalizations.delegate,
+    ]) {
+      if (delegate.isSupported(locale)) await delegate.load(locale);
+    }
+    return DateFormat.yMMMM(_localizations().localeName).format(month);
+  }
+
+  /// Saves a picture for the native side; null deletes the last one.
+  static Future<void> _savePicture(String key, Uint8List? png) async {
+    if (png == null) {
+      await HomeWidget.saveWidgetData<String>(key, null);
+    } else {
+      await HomeWidget.saveFile(key, png, extension: 'png');
+    }
+  }
+
+  /// Redraws the widgets named [name] (the iOS kind; on Android, the class
+  /// `<name>Provider`). The class goes in full: by default the plugin looks
+  /// for it under the app's id, which in a development build ends in `.dev`.
+  static Future<void> _update(String name) => HomeWidget.updateWidget(
+        qualifiedAndroidName: 'dev.merdan.wallet.${name}Provider',
+        iOSName: name,
+      );
+
+  /// Never lets a widget problem bubble into business logic; the next change
+  /// tries again.
+  static void _failed(Object error, StackTrace stack) {
+    log('Updating a home-screen widget failed: $error', stackTrace: stack);
+    CrashReporter.report(error, stack, step: 'home-screen widget');
   }
 
   static Future<void> _save(Map<String, String> values) async {

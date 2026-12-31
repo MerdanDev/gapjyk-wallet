@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen chart widget: this month's income and expense, and its
-     expenses by category as a picture the app draws. -->
+<!-- The chart and budget widgets: a title, a month's income and expense (not
+     on the budget widget), and a picture the app draws. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/chart_widget_root"
     android:layout_width="match_parent"
@@ -20,6 +20,7 @@
     <!-- Income and expense. The text shrinks to fit rather than being cut off:
          a cell can be narrower than a long amount. -->
     <LinearLayout
+        android:id="@+id/chart_widget_totals"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
