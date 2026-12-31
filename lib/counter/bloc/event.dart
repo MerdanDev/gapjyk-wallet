@@ -33,6 +33,21 @@ class IncomeExpenseEvent extends CounterEvent {
   List<Object?> get props => [uuid];
 }
 
+/// Adds the transactions a recurring rule has come due for. One already
+/// there, or deleted since, is skipped.
+class PostRecurringEvent extends CounterEvent {
+  PostRecurringEvent(this.entries);
+
+  final List<IncomeExpense> entries;
+  final Completer<void> _saved = Completer<void>();
+
+  /// Completes once the entries are handed to the database's write queue.
+  Future<void> get saved => _saved.future;
+
+  @override
+  List<Object?> get props => [entries];
+}
+
 class UpdateIncomeExpenseEvent extends CounterEvent {
   UpdateIncomeExpenseEvent({
     required this.uuid,

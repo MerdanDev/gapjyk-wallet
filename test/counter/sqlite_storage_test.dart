@@ -12,6 +12,7 @@ import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/domain/recurring_entry.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 
 import '../helpers/helpers.dart';
@@ -267,6 +268,8 @@ void main() {
     final repo = await reopen(db);
 
     expect(repo.getCounterCategoryList(), equals([category('food')]));
+    // Schema v6 adds the table for recurring rules.
+    expect(repo.getRecurringEntries(), isEmpty);
     // Schema v5 adds the receipt photo to entries.
     final old = repo.getIncomeExpenseList().single;
     expect((old.description, old.receiptImage), ('tea', null));
@@ -323,6 +326,30 @@ void main() {
     final restarted = await reopen(fileDb());
 
     expect(restarted.getEntryDeletions(), equals([b]));
+  });
+
+  test('recurring rules survive a restart', () async {
+    final first = await reopen(fileDb());
+    final rules = [
+      for (final (i, repeats) in Recurrence.values.indexed)
+        RecurringEntry(
+          uuid: 'rule-$i',
+          amountCents: -100 - i,
+          description: i == 0 ? null : 'rent',
+          categoryUuid: i == 0 ? null : 'food',
+          repeats: repeats,
+          anchorAt: t,
+          nextAt: t.add(Duration(days: i)),
+          paused: i == 1,
+          deleted: i == 2,
+          createdAt: t,
+          updatedAt: t,
+        ),
+    ];
+    await first.setRecurringEntries(rules);
+    await first.close();
+    final second = await reopen(fileDb());
+    expect(second.getRecurringEntries(), equals(rules));
   });
 
   test('any sequence of changes reads back exactly after a restart', () async {

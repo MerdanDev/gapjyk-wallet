@@ -2169,6 +2169,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bars'**
   String get chartBars;
+
+  /// No description provided for @recurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring transactions'**
+  String get recurring;
+
+  /// No description provided for @recurringSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent, salary and others, added automatically'**
+  String get recurringSubtitle;
+
+  /// No description provided for @recurringEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing repeats yet. Add rent, a salary or a subscription here, and it is added for you on its day.'**
+  String get recurringEmpty;
+
+  /// No description provided for @repeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat'**
+  String get repeat;
+
+  /// No description provided for @repeatNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get repeatNever;
+
+  /// No description provided for @repeatDaily.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get repeatDaily;
+
+  /// No description provided for @repeatWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every week'**
+  String get repeatWeekly;
+
+  /// No description provided for @repeatMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every month'**
+  String get repeatMonthly;
+
+  /// No description provided for @repeatYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every year'**
+  String get repeatYearly;
+
+  /// No description provided for @nextOn.
+  ///
+  /// In en, this message translates to:
+  /// **'next {date}'**
+  String nextOn(String date);
+
+  /// No description provided for @paused.
+  ///
+  /// In en, this message translates to:
+  /// **'paused'**
+  String get paused;
+
+  /// No description provided for @nextDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Next date'**
+  String get nextDate;
 }
 
 class _AppLocalizationsDelegate

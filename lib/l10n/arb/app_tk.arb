@@ -385,5 +385,22 @@
   "allTime": "Ähli döwür",
   "chartTreemap": "Plitkalar",
   "chartDonut": "Halka",
-  "chartBars": "Zolaklar"
+  "chartBars": "Zolaklar",
+  "recurring": "Gaýtalanýan amallar",
+  "recurringSubtitle": "Kärende, aýlyk we beýlekiler awtomatiki goşulýar",
+  "recurringEmpty": "Heniz gaýtalanýan zat ýok. Kärende, aýlyk ýa-da abunalyk goşuň, ol öz gününde özi goşular.",
+  "repeat": "Gaýtalamak",
+  "repeatNever": "Hiç haçan",
+  "repeatDaily": "Her gün",
+  "repeatWeekly": "Her hepde",
+  "repeatMonthly": "Her aý",
+  "repeatYearly": "Her ýyl",
+  "nextOn": "indiki {date}",
+  "@nextOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "paused": "saklandy",
+  "nextDate": "Indiki sene"
 }

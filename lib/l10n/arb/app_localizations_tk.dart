@@ -1118,4 +1118,44 @@ class AppLocalizationsTk extends AppLocalizations {
 
   @override
   String get chartBars => 'Zolaklar';
+
+  @override
+  String get recurring => 'Gaýtalanýan amallar';
+
+  @override
+  String get recurringSubtitle =>
+      'Kärende, aýlyk we beýlekiler awtomatiki goşulýar';
+
+  @override
+  String get recurringEmpty =>
+      'Heniz gaýtalanýan zat ýok. Kärende, aýlyk ýa-da abunalyk goşuň, ol öz gününde özi goşular.';
+
+  @override
+  String get repeat => 'Gaýtalamak';
+
+  @override
+  String get repeatNever => 'Hiç haçan';
+
+  @override
+  String get repeatDaily => 'Her gün';
+
+  @override
+  String get repeatWeekly => 'Her hepde';
+
+  @override
+  String get repeatMonthly => 'Her aý';
+
+  @override
+  String get repeatYearly => 'Her ýyl';
+
+  @override
+  String nextOn(String date) {
+    return 'indiki $date';
+  }
+
+  @override
+  String get paused => 'saklandy';
+
+  @override
+  String get nextDate => 'Indiki sene';
 }

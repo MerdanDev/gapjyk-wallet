@@ -1125,4 +1125,44 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get chartBars => 'Полосы';
+
+  @override
+  String get recurring => 'Регулярные операции';
+
+  @override
+  String get recurringSubtitle =>
+      'Аренда, зарплата и другое — добавляются автоматически';
+
+  @override
+  String get recurringEmpty =>
+      'Пока ничего не повторяется. Добавьте аренду, зарплату или подписку, и запись будет появляться сама в нужный день.';
+
+  @override
+  String get repeat => 'Повтор';
+
+  @override
+  String get repeatNever => 'Никогда';
+
+  @override
+  String get repeatDaily => 'Каждый день';
+
+  @override
+  String get repeatWeekly => 'Каждую неделю';
+
+  @override
+  String get repeatMonthly => 'Каждый месяц';
+
+  @override
+  String get repeatYearly => 'Каждый год';
+
+  @override
+  String nextOn(String date) {
+    return 'следующая $date';
+  }
+
+  @override
+  String get paused => 'приостановлено';
+
+  @override
+  String get nextDate => 'Следующая дата';
 }

@@ -16,6 +16,7 @@ import 'package:wallet/core/shared_preference.dart';
 import 'package:wallet/counter/bloc/bloc.dart';
 import 'package:wallet/counter/cubit/budget_cubit.dart';
 import 'package:wallet/counter/cubit/category_cubit.dart';
+import 'package:wallet/counter/cubit/recurring_cubit.dart';
 import 'package:wallet/counter/infrastructure/backup_codec.dart';
 
 /// Opt-in automatic backups.
@@ -42,6 +43,7 @@ class BackupService {
     required CounterBloc bloc,
     required CounterCategoryCubit categories,
     required BudgetCubit budgets,
+    required RecurringCubit recurring,
     required CurrencyCubit currency,
     BackupPasswordStore? passwords,
     DriveSync? drive,
@@ -49,6 +51,7 @@ class BackupService {
         _drive = drive ?? DriveSync(),
         _categories = categories,
         _budgets = budgets,
+        _recurring = recurring,
         _currency = currency,
         _passwords = passwords ?? BackupPasswordStore() {
     _passwordLoaded = _passwords.read().then((value) {
@@ -60,6 +63,7 @@ class BackupService {
   final CounterBloc _bloc;
   final CounterCategoryCubit _categories;
   final BudgetCubit _budgets;
+  final RecurringCubit _recurring;
   final CurrencyCubit _currency;
   final BackupPasswordStore _passwords;
   final DriveSync _drive;
@@ -178,11 +182,13 @@ class BackupService {
   }
 
   /// The live state as backup workbook bytes: entries, categories, budgets,
-  /// delete markers and the currency. Shared by automatic and manual backups.
+  /// recurring rules, delete markers and the currency. Shared by automatic
+  /// and manual backups.
   List<int> encodeCurrent() => encodeBackup(
         currency: _currency.state,
         categories: _categories.state,
         budgets: _budgets.state,
+        recurring: _recurring.state,
         entries: _bloc.state.entries,
         deletions: _bloc.deletions,
       );
@@ -247,6 +253,16 @@ class BackupService {
         replace: replace,
       ),
     );
+    // Last, as it adds what is due to the restored entries. A file from
+    // before there were rules says nothing about them: ours stay.
+    final recurring = backup.recurring;
+    if (recurring != null) {
+      unawaited(
+        replace
+            ? _recurring.replaceAll(recurring)
+            : _recurring.restoreBackup(recurring),
+      );
+    }
   }
 
   /// The most recent private backup file, or null when none exists. Used by

@@ -98,6 +98,8 @@ Lint: `very_good_analysis`.
   and the calendar's month paging.
 - **Categories are archived, not deleted** — a swipe archives (with Undo); deleting for good
   is offered only from the Archived section. Entries keep an archived category's label.
+- **Recurring transactions are added by themselves**, when the app opens or returns (nothing runs
+  while it's closed), one per missed date. Rules: **Deeper notes → storage**.
 - **Hot paths stay synchronous Dart, not SQL queries** — measured first: the cost was avoidable
   work, search needs translated names SQL can't match, and async reads meant rewriting every screen.
 

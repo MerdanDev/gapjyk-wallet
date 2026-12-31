@@ -385,5 +385,22 @@
   "allTime": "За всё время",
   "chartTreemap": "Плитки",
   "chartDonut": "Кольцо",
-  "chartBars": "Полосы"
+  "chartBars": "Полосы",
+  "recurring": "Регулярные операции",
+  "recurringSubtitle": "Аренда, зарплата и другое — добавляются автоматически",
+  "recurringEmpty": "Пока ничего не повторяется. Добавьте аренду, зарплату или подписку, и запись будет появляться сама в нужный день.",
+  "repeat": "Повтор",
+  "repeatNever": "Никогда",
+  "repeatDaily": "Каждый день",
+  "repeatWeekly": "Каждую неделю",
+  "repeatMonthly": "Каждый месяц",
+  "repeatYearly": "Каждый год",
+  "nextOn": "следующая {date}",
+  "@nextOn": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "paused": "приостановлено",
+  "nextDate": "Следующая дата"
 }

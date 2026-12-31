@@ -5,7 +5,7 @@ schema, or anything that reads/writes transactions, categories or budgets.
 
 ## Shape
 - Schema: `lib/core/database/app_database.dart` (drift). Tables `entries`,
-  `categories`, `budgets`. Dates are ISO-8601 **text** (`toIso8601String` /
+  `categories`, `budgets`, `deleted_entries`, `recurring_entries`. Dates are ISO-8601 **text** (`toIso8601String` /
   `DateTime.parse`), the same as the old JSON, so local times and microseconds
   round-trip and migrated data compares equal. Each table has a `position`
   column holding list order (entry order breaks ties between equal times).
@@ -29,6 +29,27 @@ schema, or anything that reads/writes transactions, categories or budgets.
 - `deleted_entries` (schema v3): a delete marker (uuid, `deleted_at`) per
   deleted entry, never pruned (see `EntryDeletion`). Written by diff. The
   SharedPreferences fallback keeps markers for the session only.
+
+- `recurring_entries` (schema v6): the rules for repeating transactions
+  (`RecurringEntry`), tiny and always rewritten. A deleted rule stays as a row
+  with `deleted` set, its marker in a merge. The SharedPreferences fallback
+  keeps rules for the session only.
+
+## Recurring transactions
+- `RecurringCubit.postDue()` turns due occurrences into ordinary entries
+  (`PostRecurringEvent`). Called first after `runApp`, on resume, and after an
+  edit or restore. It saves the entries before moving `next_at`, so a crash in
+  between repeats the work instead of losing an entry.
+- **An occurrence's entry uuid is derived from the rule and the date**
+  (`entryUuid`), and the bloc skips uuids it has or has a delete marker for.
+  Don't make it random: that is what stops duplicates after a restore.
+- Occurrences are counted from `anchor_at`, never from the last one, or a rule
+  for the 31st would drift to the 28th after February.
+- Posting never bumps `updated_at` (it decides merges). Resuming a paused rule
+  skips what was missed. A new rule's first entry, if not in the future, is
+  saved by the add dialog like any other (it may carry a receipt photo).
+- Backups: the Recurring sheet, since version 4. A file without the sheet
+  leaves the local rules alone, even with Replace.
 
 ## The repository is still synchronous
 `CounterRepository` keeps a synchronous API: `SqliteStore` holds the loaded

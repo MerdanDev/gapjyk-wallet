@@ -8,6 +8,7 @@ import 'package:wallet/counter/domain/category_budget.dart';
 import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/domain/recurring_entry.dart';
 
 /// SQLite persistence behind `CounterRepository`.
 ///
@@ -30,11 +31,13 @@ class SqliteStore {
   List<CategoryRow> _categoryRows = [];
   List<BudgetRow> _budgetRows = [];
   Map<String, DeletionRow> _deletionRows = {};
+  List<RecurringRow> _recurringRows = [];
 
   List<IncomeExpense> entries = [];
   List<CounterCategory> categories = [];
   List<CategoryBudget> budgets = [];
   List<EntryDeletion> deletions = [];
+  List<RecurringEntry> recurring = [];
 
   /// Opens [db], copies [migrateFrom] into it first when given (replacing
   /// whatever the tables held, so a repeated migration is harmless), then
@@ -105,6 +108,11 @@ class SqliteStore {
 
     _deletionRows = {for (final r in deletionRows) r.uuid: r};
     deletions = deletionRows.map(_deletion).toList();
+
+    _recurringRows = await (_db.select(_db.recurringEntries)
+          ..orderBy([(t) => OrderingTerm(expression: t.position)]))
+        .get();
+    recurring = _recurringRows.map(_recurring).nonNulls.toList();
   }
 
   Future<void> saveEntries(List<IncomeExpense> list) {
@@ -232,6 +240,23 @@ class SqliteStore {
     });
   }
 
+  Future<void> saveRecurring(List<RecurringEntry> list) {
+    recurring = [...list];
+    final rows = [
+      for (var i = 0; i < list.length; i++) _recurringRow(list[i], i),
+    ];
+    if (_sameRows(rows, _recurringRows)) return _pending;
+    _recurringRows = rows;
+    return _enqueue(() async {
+      await _db.transaction(() async {
+        await _db.delete(_db.recurringEntries).go();
+        await _db.batch(
+          (b) => b.insertAllOnConflictUpdate(_db.recurringEntries, rows),
+        );
+      });
+    });
+  }
+
   /// Markers only accumulate, except when a restore brings an entry back, so
   /// only the difference is written.
   Future<void> saveDeletions(List<EntryDeletion> list) {
@@ -346,6 +371,40 @@ class SqliteStore {
         uuid: r.uuid,
         deletedAt: DateTime.parse(r.deletedAt),
       );
+
+  static RecurringRow _recurringRow(RecurringEntry r, int position) =>
+      RecurringRow(
+        uuid: r.uuid,
+        amountCents: r.amountCents,
+        description: r.description,
+        categoryUuid: r.categoryUuid,
+        repeats: r.repeats.name,
+        anchorAt: r.anchorAt.toIso8601String(),
+        nextAt: r.nextAt.toIso8601String(),
+        paused: r.paused,
+        deleted: r.deleted,
+        createdAt: r.createdAt.toIso8601String(),
+        updatedAt: r.updatedAt.toIso8601String(),
+        position: position,
+      );
+
+  static RecurringEntry? _recurring(RecurringRow r) {
+    final repeats = Recurrence.tryParse(r.repeats);
+    if (repeats == null) return null;
+    return RecurringEntry(
+      uuid: r.uuid,
+      amountCents: r.amountCents,
+      description: r.description,
+      categoryUuid: r.categoryUuid,
+      repeats: repeats,
+      anchorAt: DateTime.parse(r.anchorAt),
+      nextAt: DateTime.parse(r.nextAt),
+      paused: r.paused,
+      deleted: r.deleted,
+      createdAt: DateTime.parse(r.createdAt),
+      updatedAt: DateTime.parse(r.updatedAt),
+    );
+  }
 
   static CategoryBudget _budget(BudgetRow r) => CategoryBudget(
         categoryUuid: r.categoryUuid,

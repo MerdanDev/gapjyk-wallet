@@ -1121,4 +1121,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chartBars => 'Bars';
+
+  @override
+  String get recurring => 'Recurring transactions';
+
+  @override
+  String get recurringSubtitle =>
+      'Rent, salary and others, added automatically';
+
+  @override
+  String get recurringEmpty =>
+      'Nothing repeats yet. Add rent, a salary or a subscription here, and it is added for you on its day.';
+
+  @override
+  String get repeat => 'Repeat';
+
+  @override
+  String get repeatNever => 'Never';
+
+  @override
+  String get repeatDaily => 'Every day';
+
+  @override
+  String get repeatWeekly => 'Every week';
+
+  @override
+  String get repeatMonthly => 'Every month';
+
+  @override
+  String get repeatYearly => 'Every year';
+
+  @override
+  String nextOn(String date) {
+    return 'next $date';
+  }
+
+  @override
+  String get paused => 'paused';
+
+  @override
+  String get nextDate => 'Next date';
 }

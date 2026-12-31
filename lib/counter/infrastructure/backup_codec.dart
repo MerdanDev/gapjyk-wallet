@@ -7,10 +7,11 @@ import 'package:wallet/counter/domain/counter_category.dart';
 import 'package:wallet/counter/domain/default_categories.dart';
 import 'package:wallet/counter/domain/entry_deletion.dart';
 import 'package:wallet/counter/domain/income_expense.dart';
+import 'package:wallet/counter/domain/recurring_entry.dart';
 
 /// Schema version written into the Settings sheet. Bump when the workbook shape
 /// changes in a way importers need to branch on.
-const int backupVersion = 3;
+const int backupVersion = 4;
 
 /// Sheet (tab) names in the exported workbook. Each data type gets its own
 /// sheet so the file opens as labelled tabs in Excel / Google Sheets / Numbers.
@@ -18,6 +19,7 @@ const String _sheetTransactions = 'Transactions';
 const String _sheetCategories = 'Categories';
 const String _sheetBudgets = 'Budgets';
 const String _sheetDeleted = 'Deleted';
+const String _sheetRecurring = 'Recurring';
 const String _sheetSettings = 'Settings';
 
 /// The full contents of a restore: transactions plus everything that gives them
@@ -30,6 +32,7 @@ class BackupData {
     this.budgets = const [],
     this.entries = const [],
     this.deletions = const [],
+    this.recurring,
     this.skippedRows = 0,
   });
 
@@ -41,6 +44,10 @@ class BackupData {
   /// Delete markers for entries deleted before the backup was taken. Files
   /// written before version 3 have none.
   final List<EntryDeletion> deletions;
+
+  /// Rules for repeating transactions; null in a file written before
+  /// version 4, which knew none.
+  final List<RecurringEntry>? recurring;
 
   /// Rows that couldn't be read (e.g. a blank amount or date in a hand-edited
   /// sheet) and were left out, so the caller can tell the user. One bad row
@@ -59,6 +66,7 @@ List<int> encodeBackup({
   required List<CategoryBudget> budgets,
   required List<IncomeExpense> entries,
   List<EntryDeletion> deletions = const [],
+  List<RecurringEntry> recurring = const [],
 }) {
   final excel = Excel.createExcel();
 
@@ -145,6 +153,38 @@ List<int> encodeBackup({
     deleted.appendRow(
       _textRow([d.uuid, d.deletedAt.toIso8601String()]),
     );
+  }
+
+  final rules = excel[_sheetRecurring]
+    ..appendRow(
+      _textRow([
+        'uuid',
+        'amount',
+        'description',
+        'categoryUuid',
+        'repeats',
+        'anchorAt',
+        'nextAt',
+        'paused',
+        'deleted',
+        'createdAt',
+        'updatedAt',
+      ]),
+    );
+  for (final r in recurring) {
+    rules.appendRow([
+      TextCellValue(r.uuid),
+      DoubleCellValue(centsToUnits(r.amountCents)),
+      TextCellValue(r.description ?? ''),
+      TextCellValue(r.categoryUuid ?? ''),
+      TextCellValue(r.repeats.name),
+      TextCellValue(r.anchorAt.toIso8601String()),
+      TextCellValue(r.nextAt.toIso8601String()),
+      BoolCellValue(r.paused),
+      BoolCellValue(r.deleted),
+      TextCellValue(r.createdAt.toIso8601String()),
+      TextCellValue(r.updatedAt.toIso8601String()),
+    ]);
   }
 
   excel[_sheetSettings]
@@ -270,6 +310,41 @@ BackupData _decodeWorkbook(Excel excel) {
     deletions.add(EntryDeletion(uuid: uuid, deletedAt: deletedAt));
   }
 
+  List<RecurringEntry>? recurring;
+  if (excel.tables.containsKey(_sheetRecurring)) {
+    recurring = [];
+    for (final row in _dataRows(excel, _sheetRecurring, 'uuid')) {
+      final uuid = _text(row, 0);
+      if (uuid == null || uuid.isEmpty) continue;
+      final amount = _num(row, 1);
+      final repeats = Recurrence.tryParse(_text(row, 4));
+      final (anchorAt, nextAt) = _datePair(_date(row, 5), _date(row, 6));
+      if (amount == null ||
+          repeats == null ||
+          anchorAt == null ||
+          nextAt == null) {
+        skipped++;
+        continue;
+      }
+      final (createdAt, updatedAt) = _datePair(_date(row, 9), _date(row, 10));
+      recurring.add(
+        RecurringEntry(
+          uuid: uuid,
+          amountCents: toCents(amount),
+          description: _blankToNull(_text(row, 2)),
+          categoryUuid: _blankToNull(_text(row, 3)),
+          repeats: repeats,
+          anchorAt: anchorAt,
+          nextAt: nextAt,
+          paused: _bool(row, 7),
+          deleted: _bool(row, 8),
+          createdAt: createdAt ?? _unknownDate,
+          updatedAt: updatedAt ?? _unknownDate,
+        ),
+      );
+    }
+  }
+
   String? currency;
   for (final row in _dataRows(excel, _sheetSettings, 'key')) {
     if (_text(row, 0) == 'currency') currency = _text(row, 1);
@@ -281,6 +356,7 @@ BackupData _decodeWorkbook(Excel excel) {
     budgets: budgets,
     entries: entries,
     deletions: deletions,
+    recurring: recurring,
     skippedRows: skipped,
   );
 }

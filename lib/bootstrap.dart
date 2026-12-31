@@ -14,6 +14,7 @@ import 'package:wallet/core/crash_reporter.dart';
 import 'package:wallet/core/notification_service.dart';
 import 'package:wallet/core/push_notification_service.dart';
 import 'package:wallet/core/shared_preference.dart';
+import 'package:wallet/counter/cubit/recurring_cubit.dart';
 import 'package:wallet/counter/infrastructure/counter_repository.dart';
 import 'package:wallet/firebase_options.dart';
 
@@ -104,6 +105,11 @@ Future<void> bootstrap(
 /// isolated by [_guard] so one failure neither aborts the rest nor surfaces to
 /// the user.
 Future<void> _initInBackground(AppDependencies dependencies) async {
+  // First, so the widgets and the backup below include what has come due.
+  await _guard('RecurringCubit.postDue', dependencies.recurring.postDue);
+  WidgetsBinding.instance
+      .addObserver(_RecurringLifecycleObserver(dependencies.recurring));
+
   await _guard('timezones', () async => tz.initializeTimeZones());
 
   await _guard('CrashReporter.init', CrashReporter.init);
@@ -147,6 +153,18 @@ class _BackupLifecycleObserver extends WidgetsBindingObserver {
     if (state == AppLifecycleState.paused) {
       unawaited(_backup.backupNow());
     }
+  }
+}
+
+/// Adds what came due while the app was in the background.
+class _RecurringLifecycleObserver extends WidgetsBindingObserver {
+  _RecurringLifecycleObserver(this._recurring);
+
+  final RecurringCubit _recurring;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_recurring.postDue());
   }
 }
 
